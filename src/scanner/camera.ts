@@ -60,3 +60,16 @@ export async function imageFileToImageData(file: Blob, maxSide = 2400): Promise<
   bmp.close();
   return ctx.getImageData(0, 0, w, h);
 }
+
+/** true se la fotocamera permette di accendere la torcia dal browser. */
+export function torchSupported(stream: MediaStream | null): boolean {
+  const track = stream?.getVideoTracks()[0];
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  return Boolean((track?.getCapabilities?.() as any)?.torch);
+}
+
+export async function setTorch(stream: MediaStream | null, on: boolean): Promise<void> {
+  const track = stream?.getVideoTracks()[0];
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  await track?.applyConstraints({ advanced: [{ torch: on } as any] });
+}

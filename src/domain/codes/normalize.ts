@@ -6,7 +6,7 @@
  */
 import { toGtin14 } from "./gtin.ts";
 import { aicFromItalian16, parseAic } from "./aic.ts";
-import { GS, looksLikeGs1, parseGs1, type Gs1Data } from "./gs1.ts";
+import { GS, hriToRaw, looksLikeGs1, parseGs1, stripGs1Prefix, type Gs1Data } from "./gs1.ts";
 
 export type CodeKey = `GTIN:${string}` | `AIC:${string}` | `PZN:${string}` | `RAW:${string}`;
 
@@ -54,6 +54,10 @@ export function normalizeCode(raw: string): NormalizedCode {
       return result;
     }
   }
+
+  // Forma leggibile senza AI 01, es. "(30)0119772": si aggiunge la forma grezza "300119772".
+  const hri = cleaned.startsWith("(") ? hriToRaw(stripGs1Prefix(cleaned).body) : null;
+  if (hri) pushUnique(keys, `RAW:${hri.replaceAll(GS, "").toUpperCase()}`);
 
   const upper = cleaned.replaceAll(GS, "").toUpperCase();
 

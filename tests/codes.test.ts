@@ -120,3 +120,7 @@ test("GS1: forma leggibile con parentesi (output dei lettori)", () => {
   assert.equal(mid?.lot, "AB");
   assert.equal(mid?.expiry?.iso, "2029-11-30");
 });
+
+test("GS1 leggibile senza GTIN: aggiunge la forma grezza", () => {
+  assert.ok(normalizeCode("(30)0012345").keys.includes("RAW:300012345"));
+});

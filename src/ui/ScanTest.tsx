@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { closeCamera, grabCenter, imageFileToImageData, openCamera, setZoom, zoomRange } from "../scanner/camera.ts";
+import { closeCamera, grabCenter, imageFileToImageData, openCamera, setTorch, setZoom, torchSupported, zoomRange } from "../scanner/camera.ts";
 import { decode, warmUpDecoder } from "../scanner/decoder.ts";
 import type { DecodedSymbol } from "../scanner/protocol.ts";
 import { normalizeCode, type NormalizedCode } from "../domain/index.ts";
@@ -54,6 +54,7 @@ export function ScanTest() {
   const [manual, setManual] = useState("");
   const [busyPhoto, setBusyPhoto] = useState(false);
   const [paused, setPaused] = useState(false);
+  const [torch, setTorchState] = useState<boolean | null>(null);
   const [oneAtATime, setOneAtATime] = useState(true);
   const oneRef = useRef(true);
   useEffect(() => { oneRef.current = oneAtATime; }, [oneAtATime]);
@@ -116,6 +117,7 @@ export function ScanTest() {
       streamRef.current = await openCamera(video);
       const caps = zoomRange(streamRef.current);
       setZoomCaps(caps); setZoomValue(caps ? caps.min : null);
+      setTorchState(torchSupported(streamRef.current) ? false : null);
       resume();
       setRunning(true);
     } catch (e) {
@@ -174,6 +176,13 @@ export function ScanTest() {
                  onChange={(e) => { void onPhoto(e.target.files?.[0]); e.target.value = ""; }} />
         </label>
       </div>
+
+      {running && torch !== null && (
+        <button onClick={() => { const on = !torch; setTorchState(on); void setTorch(streamRef.current, on).catch(() => setError("Torcia non disponibile")); }}>
+          {torch ? "Spegni torcia" : "Accendi torcia"}
+        </button>
+      )}
+      {running && torch === null && <p className="muted small">Torcia non disponibile in modalità fotocamera su questo iPhone: per i codici al buio usa "Scatta foto" con il flash.</p>}
 
       <label className="toggle">
         <input type="checkbox" checked={oneAtATime} onChange={(e) => { setOneAtATime(e.target.checked); if (!e.target.checked) resume(); }} />
