@@ -4,26 +4,34 @@ import { decode, warmUpDecoder } from "../scanner/decoder.ts";
 import type { DecodedSymbol } from "../scanner/protocol.ts";
 import { normalizeCode, type NormalizedCode } from "../domain/index.ts";
 
+interface ScanItem { symbol: DecodedSymbol; norm: NormalizedCode }
+
 interface ScanEntry {
   n: number;
   at: string;
   source: "camera" | "foto" | "manuale";
-  symbol: DecodedSymbol;
-  norm: NormalizedCode;
+  /** Codici letti nello stesso momento; se condividono una chiave sono la stessa confezione. */
+  items: ScanItem[];
   ms?: number;
 }
+
+/** true se due codici normalizzati hanno almeno una chiave in comune (stesso prodotto/livello). */
+const sameProduct = (a: NormalizedCode, b: NormalizedCode) => a.keys.some((k) => b.keys.includes(k));
 
 /** Mostra i caratteri di controllo (es. GS) in modo leggibile. */
 const visible = (s: string) => s.replace(/\u001d/g, "⟨GS⟩").replace(/[\u0000-\u001f]/g, (c) => `⟨${c.charCodeAt(0).toString(16)}⟩`);
 
 function describe(e: ScanEntry): string {
-  const g = e.norm.gs1;
-  return [
-    `#${e.n} ${e.at} [${e.source}] ${e.symbol.format} ${e.symbol.symbologyIdentifier}`,
-    `  testo: ${visible(e.symbol.text)}`,
-    `  chiavi: ${e.norm.keys.join(", ")}`,
-    g ? `  GS1: GTIN ${g.gtin ?? "-"} | lotto ${g.lot ?? "-"} | scadenza ${g.expiry?.iso ?? "-"} | produzione ${g.production?.iso ?? "-"}` : "",
-  ].filter(Boolean).join("\n");
+  const lines = [`#${e.n} ${e.at} [${e.source}] ${e.items.length} codici`];
+  e.items.forEach(({ symbol, norm }, i) => {
+    const g = norm.gs1;
+    const same = e.items.some((o, j) => j !== i && sameProduct(o.norm, norm));
+    lines.push(`  - ${symbol.format} ${symbol.symbologyIdentifier}${same ? " (stesso prodotto)" : ""}`);
+    lines.push(`    testo: ${visible(symbol.text)}`);
+    lines.push(`    chiavi: ${norm.keys.join(", ")}`);
+    if (g) lines.push(`    GS1: GTIN ${g.gtin ?? "-"} | lotto ${g.lot ?? "-"} | scadenza ${g.expiry?.iso ?? "-"} | produzione ${g.production?.iso ?? "-"}`);
+  });
+  return lines.join("\n");
 }
 
 export function ScanTest() {
@@ -31,8 +39,10 @@ export function ScanTest() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const busyRef = useRef(false);
-  const lastRef = useRef<{ text: string; t: number }>({ text: "", t: 0 });
+  /** Ultimo istante in cui ogni testo è stato visto: un codice che resta inquadrato non si conta di nuovo. */
+  const seenRef = useRef(new Map<string, number>());
   const counterRef = useRef(0);
+  const pausedRef = useRef(false);
 
   const [running, setRunning] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -43,23 +53,36 @@ export function ScanTest() {
   const [lastMs, setLastMs] = useState<number | null>(null);
   const [manual, setManual] = useState("");
   const [busyPhoto, setBusyPhoto] = useState(false);
+  const [paused, setPaused] = useState(false);
+  const [oneAtATime, setOneAtATime] = useState(true);
+  const oneRef = useRef(true);
+  useEffect(() => { oneRef.current = oneAtATime; }, [oneAtATime]);
 
   useEffect(() => { warmUpDecoder(); return () => closeCamera(streamRef.current, videoRef.current); }, []);
 
   const add = (symbols: DecodedSymbol[], source: ScanEntry["source"], ms?: number) => {
     const now = Date.now();
-    const fresh = symbols.filter((s) => source !== "camera" || s.text !== lastRef.current.text || now - lastRef.current.t > 2500);
+    // Testi diversi nello stesso fotogramma (es. EAN + DataMatrix): uno solo per testo.
+    const unique = symbols.filter((s, i) => symbols.findIndex((o) => o.text === s.text) === i);
+    let fresh = unique;
+    if (source === "camera") {
+      fresh = unique.filter((s) => now - (seenRef.current.get(s.text) ?? 0) > 3000);
+      unique.forEach((s) => seenRef.current.set(s.text, now));
+    }
     if (!fresh.length) return;
-    lastRef.current = { text: fresh[0]!.text, t: now };
+    // In modalità "una lettura alla volta" si registra tutto ciò che è nel fotogramma insieme, poi pausa.
+    const items = (source === "camera" && oneRef.current ? unique : fresh).map((symbol) => ({ symbol, norm: normalizeCode(symbol.text) }));
     setFlash(true); setTimeout(() => setFlash(false), 250);
-    setEntries((prev) => [
-      ...fresh.map((symbol) => ({
-        n: ++counterRef.current,
-        at: new Date().toLocaleTimeString("it-IT"),
-        source, symbol, norm: normalizeCode(symbol.text), ms,
-      })),
-      ...prev,
-    ]);
+    const entry: ScanEntry = { n: ++counterRef.current, at: new Date().toLocaleTimeString("it-IT"), source, items, ms };
+    setEntries((prev) => [entry, ...prev]);
+    if (source === "camera" && oneRef.current) { pausedRef.current = true; setPaused(true); }
+  };
+
+  // Alla ripresa i codici appena letti restano "visti": se sono ancora inquadrati non vengono ricontati.
+  const resume = () => {
+    const now = Date.now();
+    for (const k of seenRef.current.keys()) seenRef.current.set(k, now);
+    pausedRef.current = false; setPaused(false);
   };
 
   // Ciclo di scansione: un fotogramma alla volta, solo quando il worker è libero.
@@ -69,7 +92,7 @@ export function ScanTest() {
     const tick = async () => {
       if (stop) return;
       const video = videoRef.current, canvas = canvasRef.current;
-      if (video && canvas && !busyRef.current) {
+      if (video && canvas && !busyRef.current && !pausedRef.current) {
         const img = grabCenter(video, canvas);
         if (img) {
           busyRef.current = true;
@@ -93,6 +116,7 @@ export function ScanTest() {
       streamRef.current = await openCamera(video);
       const caps = zoomRange(streamRef.current);
       setZoomCaps(caps); setZoomValue(caps ? caps.min : null);
+      resume();
       setRunning(true);
     } catch (e) {
       setError(e instanceof Error ? `${e.name}: ${e.message}` : String(e));
@@ -135,7 +159,8 @@ export function ScanTest() {
     <div className="stack">
       <div className={`viewer ${flash ? "flash" : ""}`}>
         <video ref={videoRef} playsInline muted />
-        {running && <div className="reticle" />}
+        {running && !paused && <div className="reticle" />}
+        {running && paused && <button className="resume" onClick={resume}>Letto ✓ — Continua</button>}
         {!running && <div className="viewer-placeholder">Fotocamera spenta</div>}
       </div>
       <canvas ref={canvasRef} hidden />
@@ -149,6 +174,11 @@ export function ScanTest() {
                  onChange={(e) => { void onPhoto(e.target.files?.[0]); e.target.value = ""; }} />
         </label>
       </div>
+
+      <label className="toggle">
+        <input type="checkbox" checked={oneAtATime} onChange={(e) => { setOneAtATime(e.target.checked); if (!e.target.checked) resume(); }} />
+        Una lettura alla volta (pausa dopo ogni codice)
+      </label>
 
       {zoomCaps && zoom !== null && (
         <label className="zoom">Zoom {zoom.toFixed(1)}×
@@ -168,21 +198,29 @@ export function ScanTest() {
       <section className="card">
         <div className="row spread">
           <h2>Letture ({entries.length})</h2>
-          {entries.length > 0 && <button className="link" onClick={() => setEntries([])}>Svuota</button>}
+          {entries.length > 0 && <button className="link" onClick={() => { setEntries([]); counterRef.current = 0; }}>Svuota</button>}
         </div>
         {entries.length === 0 && <p className="muted">Inquadra un codice nel riquadro, oppure usa "Scatta foto" per i codici piccoli o su superfici curve.</p>}
         <ul className="results">
           {entries.map((e) => (
             <li key={e.n}>
-              <div className="res-head"><span className="tag">{e.symbol.format}</span> <span className="muted small">{e.source} · {e.at}{e.ms ? ` · ${e.ms} ms` : ""} {e.symbol.symbologyIdentifier}</span></div>
-              <code className="res-text">{visible(e.symbol.text)}</code>
-              <div className="keys">{e.norm.keys.map((k) => <span key={k} className="key">{k}</span>)}</div>
-              {e.norm.gs1 && (
-                <div className="gs1">
-                  GTIN {e.norm.gs1.gtin ?? "–"} · Lotto <b>{e.norm.gs1.lot ?? "–"}</b> · Scadenza <b>{e.norm.gs1.expiry?.iso ?? "–"}</b>
-                  {e.norm.gs1.production && <> · Prod. {e.norm.gs1.production.iso}</>}
-                </div>
-              )}
+              <div className="res-head"><span className="muted small">#{e.n} · {e.source} · {e.at}{e.ms ? ` · ${e.ms} ms` : ""}{e.items.length > 1 ? ` · ${e.items.length} codici` : ""}</span></div>
+              {e.items.map(({ symbol, norm }, i) => {
+                const same = e.items.some((o, j) => j !== i && sameProduct(o.norm, norm));
+                return (
+                  <div key={i} className="res-item">
+                    <div><span className="tag">{symbol.format}</span> <span className="muted small">{symbol.symbologyIdentifier}</span>{same && <span className="same"> stesso prodotto</span>}</div>
+                    <code className="res-text">{visible(symbol.text)}</code>
+                    <div className="keys">{norm.keys.map((k) => <span key={k} className="key">{k}</span>)}</div>
+                    {norm.gs1 && (
+                      <div className="gs1">
+                        GTIN {norm.gs1.gtin ?? "–"} · Lotto <b>{norm.gs1.lot ?? "–"}</b> · Scadenza <b>{norm.gs1.expiry?.iso ?? "–"}</b>
+                        {norm.gs1.production && <> · Prod. {norm.gs1.production.iso}</>}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
             </li>
           ))}
         </ul>

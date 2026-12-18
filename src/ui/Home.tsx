@@ -1,6 +1,6 @@
 import { usePwa } from "./usePwa.ts";
 
-const VERSION = "0.1.0 · fase 0–1";
+const VERSION = "0.1.1 · fase 0–1";
 
 export function Home({ onOpenScan }: { onOpenScan: () => void }) {
   const pwa = usePwa();

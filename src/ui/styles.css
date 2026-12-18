@@ -70,3 +70,8 @@ input.text { min-height: 48px; border-radius: 12px; border: 1px solid var(--line
 .key { font-family: ui-monospace, Menlo, monospace; font-size: 12px; padding: 2px 6px; border-radius: 6px; border: 1px solid var(--line); }
 .gs1 { font-size: 14px; }
 .card > .row:last-child { margin-top: 14px; }
+.resume { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); background: var(--ok); color: #fff; border: 0; min-height: 52px; padding: 0 22px; font-size: 17px; box-shadow: 0 4px 14px rgba(0,0,0,.3); }
+.toggle { display: flex; gap: 10px; align-items: center; font-size: 15px; }
+.toggle input { width: 22px; height: 22px; }
+.res-item { display: flex; flex-direction: column; gap: 6px; padding-left: 10px; border-left: 3px solid var(--line); }
+.same { color: var(--ok); font-size: 13px; font-weight: 600; }
