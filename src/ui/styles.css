@@ -114,3 +114,4 @@ input.search { width: 100%; }
 button.danger { color: var(--ko); border-color: var(--ko); }
 .danger-box { border-color: var(--ko); }
 button.more { width: 100%; margin-top: 12px; min-height: 42px; }
+button.azzera { width: 100%; margin-top: 12px; } button.danger.azzera { background: var(--ko); color: #fff; }

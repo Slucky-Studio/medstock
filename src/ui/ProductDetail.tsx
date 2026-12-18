@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { getProduct } from "../storage/catalogRepo.ts";
-import { listMovements, lotsById, productBalances } from "../storage/stockRepo.ts";
+import { listMovements, lotsById, productBalances, resetProduct } from "../storage/stockRepo.ts";
 import type { MovementRow, LotRow } from "../storage/db.ts";
 import type { MovementKind } from "./MovementForm.tsx";
 import { lotLabel } from "./MovementForm.tsx";
@@ -15,6 +15,15 @@ export function ProductDetail({ id, onMove }: { id: string; onMove: (kind: Movem
   const [bal, setBal] = useState<Bal | null>(null);
   const [moves, setMoves] = useState<MovementRow[]>([]);
   const [lots, setLots] = useState<Map<string, LotRow>>(new Map());
+  const [armed, setArmed] = useState(false);
+  const reload = () => {
+    void productBalances(id).then(setBal);
+    void listMovements(id, 1000).then(setMoves);
+  };
+  const onReset = async () => {
+    if (!armed) { setArmed(true); setTimeout(() => setArmed(false), 3000); return; }
+    setArmed(false); await resetProduct(id); reload();
+  };
   useEffect(() => {
     void getProduct(id).then(setData);
     void productBalances(id).then(setBal);
@@ -77,7 +86,8 @@ export function ProductDetail({ id, onMove }: { id: string; onMove: (kind: Movem
       )}
 
       {moves.length > 0 && (
-        <section className="card"><h2>Storico ({moves.length})</h2><MovementList rows={moves} lots={lots} pageSize={10} /></section>
+        <section className="card"><h2>Storico ({moves.length})</h2><MovementList rows={moves} lots={lots} pageSize={10} />
+          <button className="danger azzera" onClick={onReset}>{armed ? "Tocca di nuovo per azzerare" : "Azzera"}</button></section>
       )}
 
       <section className="card">

@@ -111,3 +111,12 @@ export async function resetOperationalData(): Promise<void> {
     await db.movements.clear(); await db.lots.clear(); await db.stock.clear();
   });
 }
+
+/** Azzera movimenti, lotti e giacenze di UN prodotto (decisione dell'utente); il catalogo resta. */
+export async function resetProduct(productId: string): Promise<void> {
+  await db.transaction("rw", db.movements, db.lots, db.stock, async () => {
+    await db.movements.where("productId").equals(productId).delete();
+    await db.lots.where("productId").equals(productId).delete();
+    await db.stock.where("productId").equals(productId).delete();
+  });
+}
