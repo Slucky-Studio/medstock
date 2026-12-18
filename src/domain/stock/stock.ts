@@ -56,7 +56,7 @@ export function adjustmentFor(currentQty: number, countedQty: number): { type: "
  * prima i lotti con scadenza (dalla più vicina), poi quelli senza scadenza.
  * È solo un suggerimento: l'utente può scegliere un altro lotto.
  */
-export function fefoOrder(lots: readonly Lot[], balances: ReadonlyMap<string, number>): Lot[] {
+export function fefoOrder<T extends Lot>(lots: readonly T[], balances: ReadonlyMap<string, number>): T[] {
   return lots
     .filter((l) => (balances.get(l.id) ?? 0) > 0)
     .sort((a, b) => {
@@ -68,7 +68,7 @@ export function fefoOrder(lots: readonly Lot[], balances: ReadonlyMap<string, nu
 }
 
 /** Lotti con scadenza entro `days` giorni da `today` (ISO), compresi quelli già scaduti. */
-export function lotsExpiringWithin(lots: readonly Lot[], balances: ReadonlyMap<string, number>, today: string, days: number): Lot[] {
+export function lotsExpiringWithin<T extends Lot>(lots: readonly T[], balances: ReadonlyMap<string, number>, today: string, days: number): T[] {
   const limit = new Date(`${today}T00:00:00Z`);
   limit.setUTCDate(limit.getUTCDate() + days);
   const limitIso = limit.toISOString().slice(0, 10);
