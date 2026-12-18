@@ -1,7 +1,7 @@
 {
   "name": "medstock",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -16,7 +16,8 @@
   "dependencies": {
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
-    "zxing-wasm": "^3.1.7"
+    "zxing-wasm": "^3.1.7",
+    "dexie": "^4.0.10"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",

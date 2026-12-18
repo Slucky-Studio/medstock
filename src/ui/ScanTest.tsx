@@ -3,6 +3,19 @@ import { closeCamera, grabCenter, imageFileToImageData, openCamera, setTorch, se
 import { decode, warmUpDecoder } from "../scanner/decoder.ts";
 import type { DecodedSymbol } from "../scanner/protocol.ts";
 import { normalizeCode, type NormalizedCode } from "../domain/index.ts";
+import { lookupCode, type CodeMatch } from "../storage/catalogRepo.ts";
+
+/** Prodotto del catalogo corrispondente al codice letto (se il catalogo è stato importato). */
+function MatchLine({ text, onOpen }: { text: string; onOpen: (id: string) => void }) {
+  const [m, setM] = useState<CodeMatch[] | null>(null);
+  useEffect(() => { void lookupCode(text).then(setM).catch(() => setM([])); }, [text]);
+  if (m === null) return null;
+  if (!m.length) return <div className="nomatch">Codice non presente nel catalogo</div>;
+  return <>{m.map(({ product, code }) => (
+    <button key={code.id} className="match" onClick={() => onOpen(product.id)}>
+      → {product.name} · {code.level} · {code.unitsPerScan} {product.unitLabel}{code.verify === "da-riverificare" ? " · da riverificare" : ""}
+    </button>))}</>;
+}
 
 interface ScanItem { symbol: DecodedSymbol; norm: NormalizedCode }
 
@@ -34,7 +47,7 @@ function describe(e: ScanEntry): string {
   return lines.join("\n");
 }
 
-export function ScanTest() {
+export function ScanTest({ onOpenProduct }: { onOpenProduct: (id: string) => void }) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -220,6 +233,7 @@ export function ScanTest() {
                   <div key={i} className="res-item">
                     <div><span className="tag">{symbol.format}</span> <span className="muted small">{symbol.symbologyIdentifier}</span>{same && <span className="same"> stesso prodotto</span>}</div>
                     <code className="res-text">{visible(symbol.text)}</code>
+                    <MatchLine text={symbol.text} onOpen={onOpenProduct} />
                     <div className="keys">{norm.keys.map((k) => <span key={k} className="key">{k}</span>)}</div>
                     {norm.gs1 && (
                       <div className="gs1">

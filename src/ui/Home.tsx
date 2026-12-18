@@ -1,9 +1,19 @@
+import { useEffect, useState } from "react";
 import { usePwa } from "./usePwa.ts";
+import type { Screen } from "./App.tsx";
+import { lastCatalogImport, listProducts } from "../storage/catalogRepo.ts";
 
-const VERSION = "0.1.3 · fase 0–1";
+const VERSION = "0.2.0 · fase 3 (catalogo)";
 
-export function Home({ onOpenScan }: { onOpenScan: () => void }) {
+export function Home({ go }: { go: (s: Screen) => void }) {
   const pwa = usePwa();
+  const [count, setCount] = useState<number | null>(null);
+  const [imported, setImported] = useState<string | null>(null);
+  useEffect(() => {
+    void listProducts().then((p) => setCount(p.length));
+    void lastCatalogImport().then((i) => setImported(i ? new Date(i.at).toLocaleString("it-IT") : null));
+  }, []);
+
   return (
     <div className="stack">
       {!pwa.standalone && (
@@ -12,6 +22,19 @@ export function Home({ onOpenScan }: { onOpenScan: () => void }) {
           <span>In Safari: tasto Condividi → "Aggiungi alla schermata Home". I dati salvati in Safari e quelli dell'icona sono separati.</span>
         </div>
       )}
+
+      <section className="card">
+        <h2>Catalogo</h2>
+        {count === 0 || count === null
+          ? <p>Nessun prodotto. Importa il file del catalogo per iniziare.</p>
+          : <p><b>{count}</b> prodotti attivi{imported && <span className="muted small"><br />Ultimo import: {imported}</span>}</p>}
+      </section>
+
+      <button className="primary big" onClick={() => go({ name: "products" })} disabled={!count}>Prodotti</button>
+      <div className="row">
+        <button onClick={() => go({ name: "scan" })}>Scansiona</button>
+        <button onClick={() => go({ name: "import" })}>Importa catalogo</button>
+      </div>
 
       <section className="card">
         <h2>Stato dell'app</h2>
@@ -23,14 +46,7 @@ export function Home({ onOpenScan }: { onOpenScan: () => void }) {
             pwa.persisted === true ? "Archivio protetto dalla pulizia automatica" :
             pwa.persisted === false ? "Archivio non protetto: i backup saranno importanti" : "Protezione archivio: non disponibile"} />
         </ul>
-        <p className="muted small">Versione {VERSION}</p>
-      </section>
-
-      <button className="primary big" onClick={onOpenScan}>Prova scansione codici</button>
-
-      <section className="card">
-        <h2>Cosa c'è in questa versione</h2>
-        <p>Solo la base dell'app e la prova della fotocamera. Inventario, carichi e scarichi arriveranno nelle prossime fasi. Non vengono salvati dati.</p>
+        <p className="muted small">Versione {VERSION}. Giacenze, carichi e scarichi arriveranno nella prossima fase.</p>
       </section>
     </div>
   );
