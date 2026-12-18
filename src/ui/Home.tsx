@@ -3,16 +3,20 @@ import { usePwa } from "./usePwa.ts";
 import type { Screen } from "./App.tsx";
 import { lastCatalogImport, listProducts } from "../storage/catalogRepo.ts";
 import { allTotals } from "../storage/stockRepo.ts";
+import { lastBackupAt, hasAnyData } from "../storage/backupRepo.ts";
+import { backupDue } from "../domain/index.ts";
 
-const VERSION = "0.3.2 · fase 4 (movimenti)";
+const VERSION = "0.4.0 · fase 5 (backup)";
 
 export function Home({ go }: { go: (s: Screen) => void }) {
   const pwa = usePwa();
   const [count, setCount] = useState<number | null>(null);
   const [imported, setImported] = useState<string | null>(null);
   const [toCount, setToCount] = useState(0);
+  const [due, setDue] = useState<{ last: string | null } | null>(null);
   useEffect(() => {
     void Promise.all([listProducts(), allTotals()]).then(([p, t]) => { setCount(p.length); setToCount(p.filter((x) => !t.has(x.id)).length); });
+    void Promise.all([lastBackupAt(), hasAnyData()]).then(([last, has]) => setDue(backupDue(last, new Date(), 30, has) ? { last } : null));
     void lastCatalogImport().then((i) => setImported(i ? new Date(i.at).toLocaleString("it-IT") : null));
   }, []);
 
@@ -23,6 +27,13 @@ export function Home({ go }: { go: (s: Screen) => void }) {
           <strong>Apri MEDSTOCK dall'icona sulla schermata Home.</strong>
           <span>In Safari: tasto Condividi → "Aggiungi alla schermata Home". I dati salvati in Safari e quelli dell'icona sono separati.</span>
         </div>
+      )}
+
+      {due && (
+        <button className="banner warn backup-due" onClick={() => go({ name: "settings" })}>
+          <strong>{due.last ? "È passato più di un mese dall'ultimo backup" : "Non hai ancora fatto un backup"}</strong>
+          <span>Tocca qui per farlo adesso: ci vogliono pochi secondi.</span>
+        </button>
       )}
 
       <section className="card">
@@ -37,7 +48,7 @@ export function Home({ go }: { go: (s: Screen) => void }) {
         <button onClick={() => go({ name: "scan" })}>Scansiona</button>
         <button onClick={() => go({ name: "history" })}>Storico</button>
       </div>
-      <button onClick={() => go({ name: "import" })}>Importa catalogo</button>
+      <button onClick={() => go({ name: "settings" })}>Impostazioni e backup</button>
 
       <section className="card">
         <h2>Stato dell'app</h2>
@@ -49,7 +60,7 @@ export function Home({ go }: { go: (s: Screen) => void }) {
             pwa.persisted === true ? "Archivio protetto dalla pulizia automatica" :
             pwa.persisted === false ? "Archivio non protetto: i backup saranno importanti" : "Protezione archivio: non disponibile"} />
         </ul>
-        <p className="muted small">Versione {VERSION}. Il backup arriverà nella prossima fase: fino ad allora considera i dati di prova.</p>
+        <p className="muted small">Versione {VERSION}. Ricordati il backup almeno una volta al mese.</p>
       </section>
     </div>
   );

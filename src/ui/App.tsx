@@ -8,16 +8,17 @@ import { ProductDetail } from "./ProductDetail.tsx";
 import { ImportCatalog } from "./ImportCatalog.tsx";
 import { MovementForm, type MovementKind } from "./MovementForm.tsx";
 import { History } from "./History.tsx";
+import { Settings } from "./Settings.tsx";
 
 /** Navigazione a stato interno: l'URL non cambia mai (evita i problemi della fotocamera nelle PWA iOS). */
 export type Screen =
   | { name: "home" } | { name: "scan" } | { name: "products" } | { name: "import" }
-  | { name: "history" }
+  | { name: "history" } | { name: "settings" }
   | { name: "product"; id: string; from: Screen }
   | { name: "move"; id: string; kind: MovementKind; from: Screen };
 
 const TITLES: Record<Screen["name"], string> = {
-  home: "MEDSTOCK", scan: "Prova scansione", products: "Prodotti", import: "Importa catalogo", product: "Prodotto", history: "Storico", move: "Movimento",
+  home: "MEDSTOCK", scan: "Prova scansione", products: "Prodotti", import: "Importa catalogo", product: "Prodotto", history: "Storico", move: "Movimento", settings: "Impostazioni",
 };
 
 export function App() {
@@ -47,6 +48,7 @@ export function App() {
         {screen.name === "product" && <ProductDetail id={screen.id} onMove={(kind) => go({ name: "move", id: screen.id, kind, from: screen })} />}
         {screen.name === "move" && <MovementForm productId={screen.id} kind={screen.kind} onDone={() => go(screen.from)} />}
         {screen.name === "history" && <History />}
+        {screen.name === "settings" && <Settings go={go} />}
         {screen.name === "import" && <ImportCatalog onDone={() => go({ name: "products" })} />}
       </main>
     </div>
