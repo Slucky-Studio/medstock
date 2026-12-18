@@ -109,3 +109,14 @@ test("normalize: non lancia mai eccezioni su input strani", () => {
     assert.doesNotThrow(() => normalizeCode(s), JSON.stringify(s));
   }
 });
+
+test("GS1: forma leggibile con parentesi (output dei lettori)", () => {
+  const hri = `(01)${EAN13_AS_GTIN14}(17)300101(10)LOT77`;
+  const n = normalizeCode(hri);
+  assert.deepEqual(n.keys, [`GTIN:${EAN13_AS_GTIN14}`]);
+  assert.equal(n.gs1?.lot, "LOT77");
+  assert.equal(n.gs1?.expiry?.iso, "2030-01-01");
+  const mid = parseGs1(`]d2(01)${GTIN14_BOX}(10)AB(17)291100`);
+  assert.equal(mid?.lot, "AB");
+  assert.equal(mid?.expiry?.iso, "2029-11-30");
+});

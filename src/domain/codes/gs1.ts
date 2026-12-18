@@ -51,9 +51,24 @@ export function stripGs1Prefix(s: string): { body: string; hadGs1Prefix: boolean
   return m ? { body: s.slice(3), hadGs1Prefix: true } : { body: s, hadGs1Prefix: false };
 }
 
+/**
+ * Converte la forma leggibile "(01)…(17)…(10)…" (restituita da alcuni lettori) nel formato grezzo
+ * con separatori GS dopo i campi a lunghezza variabile. Restituisce null se non è in quella forma.
+ */
+export function hriToRaw(s: string): string | null {
+  const parts = [...s.matchAll(/\((\d{2,4})\)([^(]*)/g)];
+  if (!parts.length || parts.map((m) => m[0]).join("") !== s) return null;
+  return parts.map((m) => {
+    const ai = m[1] ?? "", value = m[2] ?? "";
+    return ai in FIXED ? ai + value : ai + value + GS;
+  }).join("").replace(new RegExp(`${GS}$`), "");
+}
+
 /** true se la stringa ha l'aspetto di un messaggio GS1 che inizia con AI 01. */
-export function looksLikeGs1(s: string): boolean {
-  const { body, hadGs1Prefix } = stripGs1Prefix(s);
+export function looksLikeGs1(input: string): boolean {
+  const s = stripGs1Prefix(input).body;
+  if (/^\(01\)\d{14}/.test(s)) return true;
+  const { body, hadGs1Prefix } = stripGs1Prefix(input);
   const b = body.startsWith(GS) ? body.slice(1) : body;
   return hadGs1Prefix || /^01\d{14}/.test(b);
 }
@@ -61,6 +76,7 @@ export function looksLikeGs1(s: string): boolean {
 /** Analizza un messaggio GS1. Restituisce null se la struttura non è valida. */
 export function parseGs1(input: string): Gs1Data | null {
   let { body } = stripGs1Prefix(input);
+  if (body.startsWith("(")) { const raw = hriToRaw(body); if (raw === null) return null; body = raw; }
   if (body.startsWith(GS)) body = body.slice(1);
   const out: Gs1Data = { elements: [] };
   let i = 0;
