@@ -55,3 +55,15 @@ test("ID interni progressivi e immutabili", () => {
   assert.equal(nextProductId([]), "MED-000001");
   assert.equal(nextProductId(["MED-000002", "MED-000010", "X"]), "MED-000011");
 });
+
+import { matchesQuery, searchText } from "../src/domain/index.ts";
+test("ricerca: accenti, campi multipli, errori di battitura", () => {
+  const h = searchText(["Prodotto Àlfa", "Fornitore Uno", "Categoria/Due", "REF-123"]);
+  assert.ok(matchesQuery(h, "alfa"));
+  assert.ok(matchesQuery(h, "fornitore due"));
+  assert.ok(matchesQuery(h, "ref-12"));
+  assert.ok(matchesQuery(h, "fornitre"), "una lettera mancante");
+  assert.ok(matchesQuery(h, "prodoto"));
+  assert.ok(!matchesQuery(h, "beta"));
+  assert.ok(matchesQuery(h, ""));
+});

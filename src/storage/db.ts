@@ -33,6 +33,20 @@ export interface CodeRow {
   notes: string | null;
 }
 
+export type { Movement as MovementBase } from "../domain/index.ts";
+import type { Movement } from "../domain/index.ts";
+
+export interface LotRow { id: string; productId: string; lotNumber: string | null; expiry: string | null; createdAt: string }
+
+export interface MovementRow extends Movement {
+  source: "manuale" | "scansione" | "inventario" | "rettifica";
+  note?: string;
+  /** Dettaglio della quantità come mostrato all'utente, es. ["2 × Scatola da 50 = 100 tappi"]. */
+  detail?: string[];
+}
+
+export interface StockRow { productId: string; lotId: string; qty: number }
+
 export interface ManualPackageRow { id: string; productId: string; label: string; units: number }
 export interface MetaRow { key: string; value: unknown }
 
@@ -41,6 +55,9 @@ export class MedstockDB extends Dexie {
   codes!: Table<CodeRow, string>;
   manualPackages!: Table<ManualPackageRow, string>;
   meta!: Table<MetaRow, string>;
+  lots!: Table<LotRow, string>;
+  movements!: Table<MovementRow, string>;
+  stock!: Table<StockRow, [string, string]>;
 
   constructor() {
     super("medstock");
@@ -50,6 +67,12 @@ export class MedstockDB extends Dexie {
       codes: "id, productId, *keys",
       manualPackages: "id, productId",
       meta: "key",
+    });
+    // v2 (fase 4): lotti, movimenti immutabili, giacenza in cache (ricostruibile dai movimenti).
+    this.version(2).stores({
+      lots: "id, productId",
+      movements: "id, &seq, productId, lotId, at",
+      stock: "[productId+lotId], productId",
     });
   }
 }

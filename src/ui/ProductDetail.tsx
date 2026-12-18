@@ -1,11 +1,26 @@
 import { useEffect, useState } from "react";
 import { getProduct } from "../storage/catalogRepo.ts";
+import { listMovements, lotsById, productBalances } from "../storage/stockRepo.ts";
+import type { MovementRow, LotRow } from "../storage/db.ts";
+import type { MovementKind } from "./MovementForm.tsx";
+import { lotLabel } from "./MovementForm.tsx";
+import { MovementList } from "./MovementList.tsx";
 
 type Data = Awaited<ReturnType<typeof getProduct>>;
 
-export function ProductDetail({ id }: { id: string }) {
+type Bal = Awaited<ReturnType<typeof productBalances>>;
+
+export function ProductDetail({ id, onMove }: { id: string; onMove: (kind: MovementKind) => void }) {
   const [data, setData] = useState<Data | undefined>(undefined);
-  useEffect(() => { void getProduct(id).then(setData); }, [id]);
+  const [bal, setBal] = useState<Bal | null>(null);
+  const [moves, setMoves] = useState<MovementRow[]>([]);
+  const [lots, setLots] = useState<Map<string, LotRow>>(new Map());
+  useEffect(() => {
+    void getProduct(id).then(setData);
+    void productBalances(id).then(setBal);
+    void listMovements(id, 50).then(setMoves);
+    void lotsById().then(setLots);
+  }, [id]);
   if (data === undefined) return <p className="muted">Caricamento…</p>;
   if (data === null) return <p>Prodotto non trovato.</p>;
   const { product: p, codes, packages } = data;
@@ -28,7 +43,22 @@ export function ProductDetail({ id }: { id: string }) {
 
       <section className="card">
         <h2>Giacenza</h2>
-        <p className="muted">Arriverà nella prossima fase (inventario, carichi e scarichi).</p>
+        {bal && !bal.hasMovements && <p className="nomatch">Non ancora contato: fai l'inventario iniziale.</p>}
+        {bal && bal.hasMovements && <p className="stock-big">{bal.total} <span className="muted">{p.unitLabel}</span></p>}
+        {bal && bal.lots.filter((l) => l.qty > 0).length > 0 && (
+          <ul className="plain small">{bal.lots.filter((l) => l.qty > 0).map(({ lot, qty }) => <li key={lot.id}>{lotLabel(lot)}: <b>{qty}</b></li>)}</ul>
+        )}
+        {p.status === "active" && bal && (
+          <div className="actions">
+            {!bal.hasMovements
+              ? <button className="primary" onClick={() => onMove("inventario")}>Inventario iniziale</button>
+              : <>
+                  <button className="primary" onClick={() => onMove("carico")}>Carica</button>
+                  <button className="primary" onClick={() => onMove("scarico")} disabled={bal.total === 0}>Scarica</button>
+                  <button onClick={() => onMove("rettifica")}>Ho contato</button>
+                </>}
+          </div>
+        )}
       </section>
 
       {(p.needPerWeek !== null || p.needPerMonth !== null) && (
@@ -44,6 +74,10 @@ export function ProductDetail({ id }: { id: string }) {
           <h2>Confezioni senza codice</h2>
           <ul className="plain">{packages.map((m) => <li key={m.id}>{m.label} = <b>{m.units}</b> {p.unitLabel}</li>)}</ul>
         </section>
+      )}
+
+      {moves.length > 0 && (
+        <section className="card"><h2>Storico</h2><MovementList rows={moves} lots={lots} /></section>
       )}
 
       <section className="card">

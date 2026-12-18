@@ -6,20 +6,24 @@ import { ScanTest } from "./ScanTest.tsx";
 import { Products } from "./Products.tsx";
 import { ProductDetail } from "./ProductDetail.tsx";
 import { ImportCatalog } from "./ImportCatalog.tsx";
+import { MovementForm, type MovementKind } from "./MovementForm.tsx";
+import { History } from "./History.tsx";
 
 /** Navigazione a stato interno: l'URL non cambia mai (evita i problemi della fotocamera nelle PWA iOS). */
 export type Screen =
   | { name: "home" } | { name: "scan" } | { name: "products" } | { name: "import" }
-  | { name: "product"; id: string; from: Screen };
+  | { name: "history" }
+  | { name: "product"; id: string; from: Screen }
+  | { name: "move"; id: string; kind: MovementKind; from: Screen };
 
 const TITLES: Record<Screen["name"], string> = {
-  home: "MEDSTOCK", scan: "Prova scansione", products: "Prodotti", import: "Importa catalogo", product: "Prodotto",
+  home: "MEDSTOCK", scan: "Prova scansione", products: "Prodotti", import: "Importa catalogo", product: "Prodotto", history: "Storico", move: "Movimento",
 };
 
 export function App() {
   const [screen, setScreen] = useState<Screen>({ name: "home" });
   const pwa = usePwa();
-  const back = () => setScreen(screen.name === "product" ? screen.from : { name: "home" });
+  const back = () => setScreen(screen.name === "product" || screen.name === "move" ? screen.from : { name: "home" });
   const go = (s: Screen) => { setScreen(s); window.scrollTo(0, 0); };
 
   return (
@@ -40,7 +44,9 @@ export function App() {
         {screen.name === "home" && <Home go={go} />}
         {screen.name === "scan" && <ScanTest onOpenProduct={(id) => go({ name: "product", id, from: screen })} />}
         {screen.name === "products" && <Products onOpen={(id) => go({ name: "product", id, from: screen })} />}
-        {screen.name === "product" && <ProductDetail id={screen.id} />}
+        {screen.name === "product" && <ProductDetail id={screen.id} onMove={(kind) => go({ name: "move", id: screen.id, kind, from: screen })} />}
+        {screen.name === "move" && <MovementForm productId={screen.id} kind={screen.kind} onDone={() => go(screen.from)} />}
+        {screen.name === "history" && <History />}
         {screen.name === "import" && <ImportCatalog onDone={() => go({ name: "products" })} />}
       </main>
     </div>

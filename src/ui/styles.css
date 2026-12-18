@@ -83,10 +83,10 @@ input.search { width: 100%; }
 .chip.on { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
 .list { list-style: none; padding: 0; margin: 0; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
 .list li + li { border-top: 1px solid var(--line); }
-.list-item { width: 100%; border: 0; border-radius: 0; display: grid; grid-template-columns: 1fr auto; text-align: left; padding: 12px 16px; min-height: 60px; font-weight: 400; }
+.list-item { width: 100%; border: 0; border-radius: 0; display: grid; grid-template-columns: 1fr auto; text-align: left; padding: 12px 16px; min-height: 54px; font-weight: 400; align-items: center; }
 .li-main { font-weight: 600; }
 .li-sub { grid-column: 1; }
-.li-right { grid-column: 2; grid-row: 1 / span 2; align-self: center; font-size: 22px; }
+.li-right { grid-column: 2; grid-row: 1; align-self: center; font-size: 22px; }
 .title { font-size: 20px !important; }
 .facts { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 0; }
 .facts dt { color: var(--muted); }
@@ -95,3 +95,19 @@ input.search { width: 100%; }
 .badge-warn { color: #b45309; font-size: 13px; font-weight: 600; }
 .match { font-weight: 600; color: var(--accent); border: 0; background: none; min-height: 0; padding: 0; text-align: left; justify-content: flex-start; }
 .nomatch { color: #b45309; font-size: 14px; }
+.stepper { display: grid; grid-template-columns: 1fr 48px 64px 48px; gap: 8px; align-items: center; }
+.stepper button { min-height: 44px; padding: 0; font-size: 22px; }
+.st-val, .st-input { text-align: center; font-size: 20px; font-weight: 700; }
+.st-input { min-height: 44px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--text); width: 100%; }
+.radio { display: flex; gap: 10px; align-items: center; min-height: 40px; }
+.radio input { width: 22px; height: 22px; flex: none; }
+.field { display: flex; flex-direction: column; gap: 4px; font-size: 14px; color: var(--muted); }
+.big-num { font-size: 28px; text-align: center; width: 100%; }
+.summary { border-color: var(--accent); }
+.sum-total { font-size: 24px; font-weight: 800; margin-top: 6px; }
+.stock-big { font-size: 34px; font-weight: 800; margin: 4px 0 8px; }
+.actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+.actions button { flex: 1 1 30%; }
+.li-qty { font-weight: 600; }
+.qty-plus { color: var(--ok); font-weight: 800; }
+.qty-minus { color: var(--ko); font-weight: 800; }
