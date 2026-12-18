@@ -1,0 +1,13 @@
+# Dipendenze e build
+node_modules/
+dist/
+dev-dist/
+coverage/
+*.log
+.DS_Store
+
+# DATI PRIVATI — mai nel repository pubblico
+private/
+medstock-catalogo-*.json
+medstock-backup-*.json
+*.backup.json

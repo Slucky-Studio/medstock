@@ -1,0 +1,39 @@
+# MEDSTOCK — istruzioni per Claude Code
+
+PWA personale offline-first per l'inventario di un armadio domestico (iPhone XS Max, iOS 18.7).
+
+## Documenti di riferimento (LOCALI, non nel repository)
+
+Leggi integralmente, nella cartella `private/` (esclusa da git):
+
+- `private/MEDSTOCK_Handoff_Claude_Code_2026-12-18_v1.5.md` — requisiti, vincoli, dati, decisioni.
+- `private/MEDSTOCK_Architettura_v1.0.md` — architettura e piano a fasi **approvati dall'utente** il 18/12/2026.
+
+Se mancano, fermati e chiedili all'utente.
+
+## Regole non negoziabili
+
+1. **Repository pubblico**: non committare MAI catalogo, codici reali dei prodotti, backup, nomi dei prodotti dell'utente o qualsiasi dato del contenuto di `private/`. I test usano solo codici **sintetici** (decisione dell'utente). Prima di ogni commit controlla `git diff --cached` per dati privati.
+2. **Notion**: sola lettura. L'app non comunica con Notion; il catalogo arriva come file JSON importato. Mai modificare Notion senza autorizzazione esplicita dell'utente per quella modifica.
+3. **Movimenti immutabili**: nessuna API di modifica/cancellazione dei movimenti. Correzioni = nuovi movimenti di rettifica. Giacenza ricostruibile dai movimenti.
+4. **Scarico oltre la giacenza del lotto: bloccato**, con proposta di altro lotto o rettifica (decisione dell'utente).
+5. Nessun servizio esterno, analytics, CDN o font remoto. Tutto incluso nell'app; il `.wasm` dello scanner deve essere servito dall'app e messo in precache.
+6. Navigazione **senza cambiare URL/hash** (bug noti della fotocamera nelle PWA iOS).
+7. Non inventare codici, REF, quantità per confezione, scadenze. Non convertire fabbisogni in giacenze.
+8. Lavora per fasi (architettura §10): alla fine di ogni fase fermati, spiega come verificarla sull'iPhone e attendi l'ok dell'utente.
+9. Comunica con l'utente in italiano, in modo semplice.
+
+## Stack approvato
+
+React + TypeScript (strict) + Vite, vite-plugin-pwa, IndexedDB con Dexie.js, zxing-wasm (reader) in Web Worker, GitHub Actions → GitHub Pages (organizzazione `Slucky-Studio`, repo `medstock`). Verifica le licenze al momento dell'installazione.
+
+## Stato attuale
+
+- `src/domain/` — nucleo del dominio già scritto, TypeScript puro senza dipendenze: GTIN, AIC (base 32 ↔ decimale), parser GS1, normalizzazione codici (§7.1 della consegna), giacenza, controllo scarico, rettifica, FEFO, conversioni.
+- `tests/` — 18 test con codici sintetici (`npm run test:domain`, runner nativo di Node via `tsx`). Normalizzazione verificata anche, in privato e fuori dal repo, sui 42 codici reali: 0 collisioni.
+- Prossimo passo: **Fase 0** (base PWA installabile + deploy) e **Fase 1** (pagina di prova scansione sull'iPhone). Puoi passare i test a Vitest se preferisci, mantenendo i casi.
+
+## Comandi
+
+- `npm run test:domain` — test del dominio
+- `npm run typecheck:domain` — controllo tipi del dominio (richiede `@types/node`)

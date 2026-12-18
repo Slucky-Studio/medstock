@@ -1,0 +1,42 @@
+import { defineConfig } from "vite";
+import react from "@vitejs/plugin-react";
+import { VitePWA } from "vite-plugin-pwa";
+
+// Pubblicata su https://slucky-studio.github.io/medstock/
+const BASE = "/medstock/";
+
+export default defineConfig({
+  base: BASE,
+  plugins: [
+    react(),
+    VitePWA({
+      registerType: "prompt",
+      injectRegister: false,
+      includeAssets: ["icons/apple-touch-icon.png", "wasm/zxing_reader.wasm"],
+      manifest: {
+        name: "MEDSTOCK",
+        short_name: "MEDSTOCK",
+        description: "Inventario dell'armadio",
+        lang: "it",
+        start_url: BASE,
+        scope: BASE,
+        display: "standalone",
+        orientation: "portrait",
+        background_color: "#f4f6f8",
+        theme_color: "#0f766e",
+        icons: [
+          { src: "icons/icon-192.png", sizes: "192x192", type: "image/png" },
+          { src: "icons/icon-512.png", sizes: "512x512", type: "image/png" },
+          { src: "icons/icon-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+        ],
+      },
+      workbox: {
+        globPatterns: ["**/*.{js,css,html,png,svg,wasm,webmanifest}"],
+        maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
+        navigateFallback: `${BASE}index.html`,
+        cleanupOutdatedCaches: true,
+      },
+    }),
+  ],
+  worker: { format: "es" },
+});
