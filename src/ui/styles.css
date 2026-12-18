@@ -111,3 +111,6 @@ input.search { width: 100%; }
 .li-qty { font-weight: 600; }
 .qty-plus { color: var(--ok); font-weight: 800; }
 .qty-minus { color: var(--ko); font-weight: 800; }
+button.danger { color: var(--ko); border-color: var(--ko); }
+.danger-box { border-color: var(--ko); }
+button.more { width: 100%; margin-top: 12px; min-height: 42px; }

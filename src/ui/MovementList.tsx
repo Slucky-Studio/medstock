@@ -1,15 +1,17 @@
+import { useState } from "react";
 import type { MovementRow, LotRow, ProductRow } from "../storage/db.ts";
 import { lotLabel } from "./MovementForm.tsx";
 
 const LABEL: Record<MovementRow["type"], string> = {
-  INIZIALE: "Inventario", CARICO: "Carico", SCARICO: "Scarico", RETTIFICA_POS: "Rettifica +", RETTIFICA_NEG: "Rettifica −",
+  INIZIALE: "Inventario", CARICO: "Carico", SCARICO: "Scarico", RETTIFICA_POS: "Correzione +", RETTIFICA_NEG: "Correzione −",
 };
 
-export function MovementList({ rows, lots, products }: { rows: MovementRow[]; lots: Map<string, LotRow>; products?: Map<string, ProductRow> }) {
+export function MovementList({ rows, lots, products, pageSize = 30 }: { rows: MovementRow[]; lots: Map<string, LotRow>; products?: Map<string, ProductRow>; pageSize?: number }) {
+  const [shown, setShown] = useState(pageSize);
   if (!rows.length) return <p className="muted">Nessun movimento.</p>;
-  return (
+  return (<>
     <ul className="results">
-      {rows.map((m) => {
+      {rows.slice(0, shown).map((m) => {
         const plus = m.type === "INIZIALE" || m.type === "CARICO" || m.type === "RETTIFICA_POS";
         const lot = lots.get(m.lotId);
         const prod = products?.get(m.productId);
@@ -26,5 +28,6 @@ export function MovementList({ rows, lots, products }: { rows: MovementRow[]; lo
         );
       })}
     </ul>
-  );
+    {rows.length > shown && <button className="more" onClick={() => setShown(shown + pageSize)}>Mostra altri ({rows.length - shown})</button>}
+  </>);
 }

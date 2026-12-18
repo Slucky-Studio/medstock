@@ -4,7 +4,7 @@ import type { Screen } from "./App.tsx";
 import { lastCatalogImport, listProducts } from "../storage/catalogRepo.ts";
 import { allTotals } from "../storage/stockRepo.ts";
 
-const VERSION = "0.3.0 · fase 4 (movimenti)";
+const VERSION = "0.3.1 · fase 4 (movimenti)";
 
 export function Home({ go }: { go: (s: Screen) => void }) {
   const pwa = usePwa();

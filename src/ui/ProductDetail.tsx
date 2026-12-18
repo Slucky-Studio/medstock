@@ -18,7 +18,7 @@ export function ProductDetail({ id, onMove }: { id: string; onMove: (kind: Movem
   useEffect(() => {
     void getProduct(id).then(setData);
     void productBalances(id).then(setBal);
-    void listMovements(id, 50).then(setMoves);
+    void listMovements(id, 1000).then(setMoves);
     void lotsById().then(setLots);
   }, [id]);
   if (data === undefined) return <p className="muted">Caricamento…</p>;
@@ -55,7 +55,7 @@ export function ProductDetail({ id, onMove }: { id: string; onMove: (kind: Movem
               : <>
                   <button className="primary" onClick={() => onMove("carico")}>Carica</button>
                   <button className="primary" onClick={() => onMove("scarico")} disabled={bal.total === 0}>Scarica</button>
-                  <button onClick={() => onMove("rettifica")}>Ho contato</button>
+                  <button onClick={() => onMove("rettifica")}>Correggi giacenza</button>
                 </>}
           </div>
         )}
@@ -77,7 +77,7 @@ export function ProductDetail({ id, onMove }: { id: string; onMove: (kind: Movem
       )}
 
       {moves.length > 0 && (
-        <section className="card"><h2>Storico</h2><MovementList rows={moves} lots={lots} /></section>
+        <section className="card"><h2>Storico ({moves.length})</h2><MovementList rows={moves} lots={lots} pageSize={10} /></section>
       )}
 
       <section className="card">

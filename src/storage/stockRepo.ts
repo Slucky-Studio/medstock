@@ -101,3 +101,13 @@ export async function rebuildStock(): Promise<number> {
     return diffs;
   });
 }
+
+/**
+ * Azzeramento completo dei dati operativi (decisione dell'utente): cancella TUTTI i movimenti,
+ * i lotti e le giacenze; il catalogo resta. Non esiste la cancellazione di singoli movimenti.
+ */
+export async function resetOperationalData(): Promise<void> {
+  await db.transaction("rw", db.movements, db.lots, db.stock, async () => {
+    await db.movements.clear(); await db.lots.clear(); await db.stock.clear();
+  });
+}

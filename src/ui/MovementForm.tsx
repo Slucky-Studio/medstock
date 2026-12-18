@@ -8,7 +8,7 @@ export type MovementKind = "carico" | "inventario" | "scarico" | "rettifica";
 
 const TITLE: Record<MovementKind, string> = {
   carico: "Carico: materiale entrato nell'armadio", inventario: "Inventario iniziale: quanto c'è adesso",
-  scarico: "Scarico: materiale preso dall'armadio", rettifica: "Rettifica: correggi dopo aver contato",
+  scarico: "Scarico: materiale preso dall'armadio", rettifica: "Correggi giacenza: scrivi quanti ne hai contati davvero",
 };
 
 export const lotLabel = (l: { lotNumber: string | null; expiry: string | null }) =>
