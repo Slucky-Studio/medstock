@@ -8,11 +8,18 @@ import { Ring } from "./Ring.tsx";
 import { LEVEL_LABEL, useInventory } from "./useInventory.ts";
 
 /** Elenco a mattonelle. In modalità "pick" serve a scegliere il prodotto per un carico/scarico. */
-export function Products({ onOpen, pickFor }: { onOpen: (id: string) => void; pickFor?: "carico" | "scarico" }) {
+export interface ProductsUi { q: string; filter: string }
+
+export function Products({ onOpen, pickFor, initial, onUi }: {
+  onOpen: (id: string) => void; pickFor?: "carico" | "scarico";
+  /** Ricerca e filtro da ripristinare tornando indietro. */
+  initial?: ProductsUi; onUi?: (ui: ProductsUi) => void;
+}) {
   const rows = useInventory();
   const [codes, setCodes] = useState<Map<string, string[]>>(new Map());
-  const [q, setQ] = useState("");
-  const [filter, setFilter] = useState<string>("");
+  const [q, setQ] = useState(initial?.q ?? "");
+  const [filter, setFilter] = useState<string>(initial?.filter ?? "");
+  useEffect(() => { onUi?.({ q, filter }); }, [q, filter]); // eslint-disable-line react-hooks/exhaustive-deps
   const [chipOrder, setChipOrder] = useState<string[]>([]);
   useEffect(() => { void getSettings().then((st) => setChipOrder(st.chipOrder)); }, []);
   useEffect(() => {

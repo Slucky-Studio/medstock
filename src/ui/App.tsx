@@ -1,11 +1,11 @@
-import { useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { useEdgeSwipe } from "./useEdgeSwipe.ts";
 import { usePwa } from "./usePwa.ts";
 import { applyUpdate } from "./pwa.ts";
 import { Home } from "./Home.tsx";
 import { ScanTest } from "./ScanTest.tsx";
 import { ScanFlow, type ScanMode, type ScanPrefill } from "./ScanFlow.tsx";
-import { Products } from "./Products.tsx";
+import { Products, type ProductsUi } from "./Products.tsx";
 import { ProductDetail } from "./ProductDetail.tsx";
 import { ImportCatalog } from "./ImportCatalog.tsx";
 import { MovementForm, type MovementKind } from "./MovementForm.tsx";
@@ -33,9 +33,43 @@ export function App() {
   const [stack, setStack] = useState<Screen[]>([{ name: "home" }]);
   const screen = stack[stack.length - 1]!;
   const pwa = usePwa();
-  const go = (s: Screen) => { setStack((st) => (s.name === "home" ? [s] : [...st, s])); window.scrollTo(0, 0); };
-  const back = () => { setStack((st) => (st.length > 1 ? st.slice(0, -1) : st)); window.scrollTo(0, 0); };
-  const replace = (s: Screen) => { setStack((st) => [...st.slice(0, -1), s]); window.scrollTo(0, 0); };
+  // Per ogni livello della pila: posizione di scorrimento e stato della schermata (ricerca, filtro).
+  const scrollAt = useRef<number[]>([]);
+  const uiAt = useRef<Record<number, unknown>>({});
+  const restoreTo = useRef<number | null>(null);
+  const depth = stack.length - 1;
+
+  const go = (s: Screen) => {
+    scrollAt.current[depth] = window.scrollY;
+    const nextDepth = s.name === "home" ? 0 : depth + 1;
+    for (const k of Object.keys(uiAt.current)) if (Number(k) >= nextDepth) delete uiAt.current[Number(k)];
+    setStack((st) => (s.name === "home" ? [s] : [...st, s]));
+    restoreTo.current = 0;
+  };
+  const back = () => {
+    if (stack.length <= 1) return;
+    delete uiAt.current[depth];
+    restoreTo.current = scrollAt.current[depth - 1] ?? 0;
+    setStack((st) => (st.length > 1 ? st.slice(0, -1) : st));
+  };
+  const replace = (s: Screen) => { delete uiAt.current[depth]; setStack((st) => [...st.slice(0, -1), s]); restoreTo.current = 0; };
+
+  // Dopo il cambio di schermata riporta lo scorrimento dov'era (aspetta che il contenuto sia caricato).
+  useLayoutEffect(() => {
+    const y = restoreTo.current;
+    if (y === null) return;
+    restoreTo.current = null;
+    window.scrollTo(0, y);
+    if (y === 0) return;
+    let tries = 0, raf = 0;
+    const tick = () => {
+      window.scrollTo(0, y);
+      if (Math.abs(window.scrollY - y) > 2 && ++tries < 60) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [stack]);
+  const uiFor = <T,>() => ({ initial: uiAt.current[depth] as T | undefined, onUi: (v: T) => { uiAt.current[depth] = v; } });
   const pageRef = useRef<HTMLDivElement>(null);
   useEdgeSwipe(pageRef, stack.length > 1, back);
   const title = screen.name === "pick" ? (screen.kind === "carico" ? "Carica" : "Scarica")
@@ -61,12 +95,12 @@ export function App() {
         <main className="content">
           {screen.name === "home" && <Home go={go} />}
           {screen.name === "scan" && <ScanTest onOpenProduct={(id) => go({ name: "product", id, from: screen })} />}
-          {screen.name === "products" && <Products onOpen={(id) => go({ name: "product", id, from: screen })} />}
+          {screen.name === "products" && <Products {...uiFor<ProductsUi>()} onOpen={(id) => go({ name: "product", id, from: screen })} />}
           {screen.name === "scanflow" && <ScanFlow key={screen.mode} mode={screen.mode}
             onOpenProduct={(id) => replace({ name: "product", id, from: { name: "home" } })}
             onContinue={(id, prefill) => replace({ name: "move", id, kind: screen.mode === "scarico" ? "scarico" : "carico", from: { name: "home" }, prefill })}
             onPickList={(gs1) => screen.mode === "cerca" ? replace({ name: "products" }) : replace({ name: "pick", kind: screen.mode, gs1 })} />}
-          {screen.name === "pick" && <Products pickFor={screen.kind} onOpen={(id) => replace({ name: "move", id, kind: screen.kind, from: { name: "home" },
+          {screen.name === "pick" && <Products {...uiFor<ProductsUi>()} pickFor={screen.kind} onOpen={(id) => replace({ name: "move", id, kind: screen.kind, from: { name: "home" },
             prefill: screen.gs1 ? { scans: [], lot: screen.gs1.lot, expiry: screen.gs1.expiry } : undefined })} />}
           {screen.name === "product" && <ProductDetail key={screen.id} id={screen.id} onMove={(kind) => go({ name: "move", id: screen.id, kind, from: screen })} />}
           {screen.name === "move" && <MovementForm key={screen.id + screen.kind} productId={screen.id} kind={screen.kind} prefill={screen.prefill} onDone={back} />}
