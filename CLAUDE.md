@@ -27,13 +27,15 @@ Se mancano, fermati e chiedili all'utente.
 
 React + TypeScript (strict) + Vite, vite-plugin-pwa, IndexedDB con Dexie.js, zxing-wasm (reader) in Web Worker, GitHub Actions → GitHub Pages (organizzazione `Slucky-Studio`, repo `medstock`). Verifica le licenze al momento dell'installazione.
 
-## Stato attuale (19/12/2026, versione 0.5.0)
+## Stato attuale (19/12/2026, versione 0.6.0)
 
 Fasi 0–5 completate e verificate dall'utente sull'iPhone, più la grafica "stile A" approvata (bozzetti nel canvas di design dell'utente):
 - dominio (`src/domain/`): codici (GTIN, AIC, GS1 anche in forma "(01)…", PZN), giacenza, FEFO, conversioni, catalogo, backup, stati (rosso < minima, giallo ≤ 1,5 × minima, scadenza entro 30 giorni), ricerca tollerante;
 - storage Dexie v3: catalogo, lotti, movimenti immutabili, cache giacenze, scorte minime, impostazioni (tema scuro/chiaro/auto, sfondo, nome);
 - UI: Home con stato e ripiani, Prodotti a mattonelle con anello, scheda prodotto, carico/scarico/inventario/correzione, storico con filtri, impostazioni, backup e ripristino;
-- prossima: fase 6 (scansione dentro carico e scarico, come nel bozzetto "Scansiona"), poi rifiniture fase 7.
+- fase 6 fatta (da verificare sull'iPhone): Carica/Scarica aprono la fotocamera (`ScanFlow` + `CameraView`), le scansioni si sommano (`domain/stock/scan.ts`), lotto/scadenza dai GS1 precompilano il modulo; "Scegli dalla lista" resta; Scansiona in Home apre la scheda; la pagina di prova tecnica è in Impostazioni;
+- filtri di Prodotti riordinabili (tieni premuto e trascina), ordine in `settings.chipOrder`;
+- prossima: rifiniture fase 7.
 - Le icone dei materiali arrivano dal campo `icon` del file catalogo (privato), mai dal codice.
 
 ## Comandi

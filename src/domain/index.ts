@@ -10,3 +10,4 @@ export * from "./catalog/search.ts";
 export * from "./backup/backup.ts";
 export * from "./stock/status.ts";
 export * from "./ui/order.ts";
+export * from "./stock/scan.ts";

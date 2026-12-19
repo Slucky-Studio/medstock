@@ -9,7 +9,8 @@ export async function openCamera(video: HTMLVideoElement): Promise<MediaStream> 
   video.srcObject = stream;
   video.setAttribute("playsinline", "true");
   video.muted = true;
-  await video.play();
+  try { await video.play(); }
+  catch (e) { stream.getTracks().forEach((t) => t.stop()); throw e; }
   return stream;
 }
 

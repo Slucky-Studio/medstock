@@ -73,13 +73,13 @@ export function Home({ go }: { go: (s: Screen) => void }) {
         </button>
 
         <div className="grid2">
-          <button className="action-sq in" onClick={() => go({ name: "pick", kind: "carico" })}>
+          <button className="action-sq in" onClick={() => go({ name: "scanflow", mode: "carico" })}>
             <span className="ic"><Icon name="pacco" size={30} /></span><span className="sign" aria-hidden="true">+</span><span className="lbl">Carica</span>
           </button>
-          <button className="action-sq out" onClick={() => go({ name: "pick", kind: "scarico" })}>
+          <button className="action-sq out" onClick={() => go({ name: "scanflow", mode: "scarico" })}>
             <span className="ic"><Icon name="esci" size={30} /></span><span className="sign" aria-hidden="true">−</span><span className="lbl">Scarica</span>
           </button>
-          <button className="action-sm" onClick={() => go({ name: "scan" })}><Icon name="scan" /><span>Scansiona</span></button>
+          <button className="action-sm" onClick={() => go({ name: "scanflow", mode: "cerca" })}><Icon name="scan" /><span>Scansiona</span></button>
           <button className="action-sm" onClick={() => go({ name: "history" })}><Icon name="storico" /><span>Storico</span></button>
         </div>
       </>}

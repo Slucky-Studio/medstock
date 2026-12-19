@@ -242,3 +242,25 @@ input.text, select.text { width: 100%; min-height: 52px; border: 0; border-radiu
 .status { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
 .status li::before { display: inline-block; width: 22px; font-weight: 700; }
 .status li.ok::before { content: "✓"; color: var(--green-text); } .status li.ko::before { content: "✕"; color: var(--red-text); } .status li.neutral::before { content: "•"; color: var(--muted); }
+
+/* Scansione dentro Carica/Scarica/Scansiona */
+.viewer.cam { aspect-ratio: 1 / 1; }
+.reticle.dim { opacity: .35; }
+.cam-badge { position: absolute; left: 14px; top: 14px; background: var(--green-soft); color: var(--green-text); border-radius: 999px; padding: 6px 12px; font-size: 13px; font-weight: 500; }
+.cam-tools { position: absolute; left: 14px; right: 14px; bottom: 14px; display: flex; justify-content: space-between; pointer-events: none; }
+.cam-btn { pointer-events: auto; width: 56px; height: 44px; min-height: 44px; padding: 0; border-radius: 22px; background: rgba(14, 15, 17, .75) !important; color: #F4F5F2; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+.cam-btn.on { background: #3A3112 !important; color: #F2D74A; }
+.cam-btn.busy { opacity: .5; }
+.scan-card { background: var(--azure); color: var(--azure-ink); border-radius: 30px; padding: 18px; display: flex; flex-direction: column; gap: 12px; }
+.sc-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.sc-title { display: flex; flex-direction: column; gap: 2px; }
+.sc-title b { font-size: 22px; line-height: 1.15; }
+.sc-stock { display: flex; flex-direction: column; align-items: flex-end; flex: none; }
+.sc-stock b { font-size: 30px; line-height: 1; }
+.sc-stock span { font-size: 12px; }
+.sc-chips { display: flex; gap: 8px; flex-wrap: wrap; }
+.sc-chips span { display: inline-flex; align-items: center; gap: 6px; background: rgba(6, 32, 51, .12); border-radius: 999px; padding: 4px 10px; font-size: 13px; }
+.sc-actions { display: flex; flex-direction: column; gap: 8px; }
+.sc-actions .big { width: 100%; }
+.sc-undo { min-height: 40px; background: rgba(6, 32, 51, .12) !important; color: var(--azure-ink); font-size: 14px; }
+.list-btn { width: 100%; min-height: 52px; border-radius: 26px; background: var(--card); color: var(--text); font-size: 15px; font-weight: 400; }

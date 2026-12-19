@@ -3,6 +3,7 @@ import { usePwa } from "./usePwa.ts";
 import { applyUpdate } from "./pwa.ts";
 import { Home } from "./Home.tsx";
 import { ScanTest } from "./ScanTest.tsx";
+import { ScanFlow, type ScanMode, type ScanPrefill } from "./ScanFlow.tsx";
 import { Products } from "./Products.tsx";
 import { ProductDetail } from "./ProductDetail.tsx";
 import { ImportCatalog } from "./ImportCatalog.tsx";
@@ -17,12 +18,13 @@ import { Icon } from "./Icons.tsx";
 export type Screen =
   | { name: "home" } | { name: "scan" } | { name: "products" } | { name: "import" }
   | { name: "history" } | { name: "settings" } | { name: "minstock" }
-  | { name: "pick"; kind: "carico" | "scarico" }
+  | { name: "scanflow"; mode: ScanMode }
+  | { name: "pick"; kind: "carico" | "scarico"; gs1?: { lot: string | null; expiry: string | null } | null }
   | { name: "product"; id: string; from: Screen }
-  | { name: "move"; id: string; kind: MovementKind; from: Screen };
+  | { name: "move"; id: string; kind: MovementKind; from: Screen; prefill?: ScanPrefill };
 
 const TITLES: Record<Screen["name"], string> = {
-  home: "", scan: "Scansiona", products: "Prodotti", import: "Importa catalogo", product: "", history: "Storico",
+  home: "", scan: "Prova scansione", scanflow: "", products: "Prodotti", import: "Importa catalogo", product: "", history: "Storico",
   move: "", settings: "Impostazioni", minstock: "Scorte minime", pick: "",
 };
 
@@ -33,7 +35,9 @@ export function App() {
   const go = (s: Screen) => { setStack((st) => (s.name === "home" ? [s] : [...st, s])); window.scrollTo(0, 0); };
   const back = () => { setStack((st) => (st.length > 1 ? st.slice(0, -1) : st)); window.scrollTo(0, 0); };
   const replace = (s: Screen) => { setStack((st) => [...st.slice(0, -1), s]); window.scrollTo(0, 0); };
-  const title = screen.name === "pick" ? (screen.kind === "carico" ? "Carica" : "Scarica") : TITLES[screen.name];
+  const title = screen.name === "pick" ? (screen.kind === "carico" ? "Carica" : "Scarica")
+    : screen.name === "scanflow" ? (screen.mode === "carico" ? "Carica" : screen.mode === "scarico" ? "Scarica" : "Scansiona")
+    : TITLES[screen.name];
 
   return (
     <>
@@ -55,9 +59,14 @@ export function App() {
           {screen.name === "home" && <Home go={go} />}
           {screen.name === "scan" && <ScanTest onOpenProduct={(id) => go({ name: "product", id, from: screen })} />}
           {screen.name === "products" && <Products onOpen={(id) => go({ name: "product", id, from: screen })} />}
-          {screen.name === "pick" && <Products pickFor={screen.kind} onOpen={(id) => replace({ name: "move", id, kind: screen.kind, from: { name: "home" } })} />}
+          {screen.name === "scanflow" && <ScanFlow key={screen.mode} mode={screen.mode}
+            onOpenProduct={(id) => replace({ name: "product", id, from: { name: "home" } })}
+            onContinue={(id, prefill) => replace({ name: "move", id, kind: screen.mode === "scarico" ? "scarico" : "carico", from: { name: "home" }, prefill })}
+            onPickList={(gs1) => screen.mode === "cerca" ? replace({ name: "products" }) : replace({ name: "pick", kind: screen.mode, gs1 })} />}
+          {screen.name === "pick" && <Products pickFor={screen.kind} onOpen={(id) => replace({ name: "move", id, kind: screen.kind, from: { name: "home" },
+            prefill: screen.gs1 ? { scans: [], lot: screen.gs1.lot, expiry: screen.gs1.expiry } : undefined })} />}
           {screen.name === "product" && <ProductDetail key={screen.id} id={screen.id} onMove={(kind) => go({ name: "move", id: screen.id, kind, from: screen })} />}
-          {screen.name === "move" && <MovementForm productId={screen.id} kind={screen.kind} onDone={back} />}
+          {screen.name === "move" && <MovementForm key={screen.id + screen.kind} productId={screen.id} kind={screen.kind} prefill={screen.prefill} onDone={back} />}
           {screen.name === "history" && <History />}
           {screen.name === "settings" && <Settings go={go} />}
           {screen.name === "minstock" && <MinStockList />}

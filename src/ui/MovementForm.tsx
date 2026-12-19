@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { getProduct } from "../storage/catalogRepo.ts";
 import { findOrCreateLot, productBalances, recordMovement, StockError, type LotBalance } from "../storage/stockRepo.ts";
-import { adjustmentFor, summarizeQuantity } from "../domain/index.ts";
+import { adjustmentFor, groupScans, matchLot, summarizeQuantity } from "../domain/index.ts";
+import type { ScanPrefill } from "./ScanFlow.tsx";
 import { Icon } from "./Icons.tsx";
 import { QuantityPicker, emptyQty, toParts, type PackOption, type QtyState } from "./QuantityPicker.tsx";
 
@@ -21,7 +22,7 @@ export const lotLabel = (l: { lotNumber: string | null; expiry: string | null })
 
 type Data = NonNullable<Awaited<ReturnType<typeof getProduct>>>;
 
-export function MovementForm({ productId, kind, onDone }: { productId: string; kind: MovementKind; onDone: () => void }) {
+export function MovementForm({ productId, kind, onDone, prefill }: { productId: string; kind: MovementKind; onDone: () => void; prefill?: ScanPrefill }) {
   const [data, setData] = useState<Data | null>(null);
   const [lots, setLots] = useState<LotBalance[]>([]);
   const [qty, setQty] = useState<QtyState>(emptyQty);
@@ -32,6 +33,13 @@ export function MovementForm({ productId, kind, onDone }: { productId: string; k
   const [note, setNote] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [lotWarn, setLotWarn] = useState<string | null>(null);
+  const [qtyApplied, setQtyApplied] = useState(false);
+  const fromScan = !!prefill && prefill.scans.length > 0;
+
+  useEffect(() => {
+    if (prefill && (kind === "carico" || kind === "inventario")) { setLotNumber(prefill.lot ?? ""); setExpiry(prefill.expiry ?? ""); }
+  }, [prefill, kind]);
 
   useEffect(() => {
     void getProduct(productId).then((d) => setData(d));
@@ -39,6 +47,11 @@ export function MovementForm({ productId, kind, onDone }: { productId: string; k
       const usable = kind === "rettifica" ? b.lots : b.lots.filter((l) => l.qty > 0);
       setLots(usable);
       if (usable[0]) setLotId(usable[0].lot.id);
+      if (prefill && (prefill.lot || prefill.expiry) && (kind === "scarico" || kind === "rettifica")) {
+        const m = matchLot(usable.map((l) => ({ ...l.lot })), prefill.lot, prefill.expiry);
+        if (m) setLotId(m.id);
+        else setLotWarn(`Il lotto letto (${[prefill.lot && `lotto ${prefill.lot}`, prefill.expiry && `scade ${new Date(`${prefill.expiry}T00:00:00`).toLocaleDateString("it-IT")}`].filter(Boolean).join(", ")}) non risulta nell'armadio. Scegli il lotto da cui prendi, oppure correggi la giacenza dalla scheda.`);
+      }
     });
   }, [productId, kind]);
 
@@ -52,6 +65,15 @@ export function MovementForm({ productId, kind, onDone }: { productId: string; k
     }
     return [...fromPackages, ...fromCodes];
   }, [data]);
+
+  useEffect(() => {
+    if (!data || qtyApplied || !prefill?.scans.length) return;
+    const g = groupScans(prefill.scans, options.map((o) => o.units));
+    const packs: Record<string, number> = {};
+    for (const [units, n] of g.packs) { const o = options.find((x) => x.units === units); if (o) packs[o.key] = n; }
+    setQty({ loose: g.loose, packs });
+    setQtyApplied(true);
+  }, [data, options, prefill, qtyApplied]);
 
   if (!data) return <p className="muted">Caricamento…</p>;
   const p = data.product;
@@ -67,11 +89,11 @@ export function MovementForm({ productId, kind, onDone }: { productId: string; k
         if (!summary) throw new StockError("Indica una quantità.", 0);
         const lot = await findOrCreateLot(p.id, lotNumber, expiry || null);
         await recordMovement({ productId: p.id, lotId: lot.id, type: kind === "carico" ? "CARICO" : "INIZIALE", qty: summary.total,
-          source: kind === "carico" ? "manuale" : "inventario", detail: summary.lines, note: note || undefined });
+          source: kind === "carico" ? (fromScan ? "scansione" : "manuale") : "inventario", detail: summary.lines, note: note || undefined });
       } else if (kind === "scarico") {
         if (!summary) throw new StockError("Indica una quantità.", 0);
         if (!selected) throw new StockError("Non c'è giacenza da scaricare: prima fai l'inventario o un carico.", 0);
-        await recordMovement({ productId: p.id, lotId: selected.lot.id, type: "SCARICO", qty: summary.total, source: "manuale", detail: summary.lines, note: note || undefined });
+        await recordMovement({ productId: p.id, lotId: selected.lot.id, type: "SCARICO", qty: summary.total, source: fromScan ? "scansione" : "manuale", detail: summary.lines, note: note || undefined });
       } else {
         const n = parseInt(counted, 10);
         if (!Number.isFinite(n) || n < 0) throw new StockError("Scrivi quanti ne hai contati (anche 0).", 0);
@@ -119,6 +141,9 @@ export function MovementForm({ productId, kind, onDone }: { productId: string; k
   return (
     <div className={`stack ${kcls}`}>
       <div className="mv-title"><span className="mv-kind">{TITLE[kind]} · {HINT[kind]}</span><h1 style={{ fontSize: 24, fontWeight: 700 }}>{p.name}</h1></div>
+
+      {fromScan && <div className="banner ok">Dati letti dalla scansione: controlla e conferma.</div>}
+      {lotWarn && <div className="banner warn">{lotWarn}</div>}
 
       {(kind === "carico" || kind === "inventario") && <>
         <section className="card"><h2>Quantità</h2><QuantityPicker value={qty} onChange={setQty} options={options} unitLabel={p.unitLabel} /></section>

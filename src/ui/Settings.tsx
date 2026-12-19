@@ -138,6 +138,12 @@ export function Settings({ go }: { go: (s: Screen) => void }) {
         <p className="muted small">Ricostruisce le giacenze dallo storico dei movimenti e segnala eventuali differenze.</p>
         <button onClick={recompute}>Ricalcola giacenze</button>
       </section>
+
+      <section className="card">
+        <h2>Prova scansione</h2>
+        <p className="muted small">Pagina tecnica: mostra cosa legge la fotocamera (testo, lotto, scadenza) senza registrare niente. Utile se un codice nuovo non viene riconosciuto.</p>
+        <button onClick={() => go({ name: "scan" })}>Apri prova scansione</button>
+      </section>
     </div>
   );
 }
