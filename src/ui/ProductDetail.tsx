@@ -44,7 +44,7 @@ export function ProductDetail({ id, onMove }: { id: string; onMove: (kind: Movem
   const inPack = packContents(p, packages.map((m) => m.units), codes.map((c) => c.unitsPerScan));
   return (
     <div className="stack">
-      <section className="hero">
+      <section className={`hero h-${level}`}>
         <div className="row spread"><span className="small">{[p.supplier, p.categories.join(", ")].filter(Boolean).join(" · ")}</span><Icon name={p.icon ?? "scatola"} /></div>
         <h1>{p.name}</h1>
         {total === undefined

@@ -286,3 +286,14 @@ input[type="date"].text::-webkit-date-and-time-value { text-align: left; margin:
 .date-wrap input:focus + .date-ph { display: none; }
 
 .pack-chip { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; background: rgba(6, 32, 51, .12); border-radius: 999px; padding: 5px 12px; font-size: 14px; }
+
+/* Stesso grigio per tutti gli esempi nei campi (lotto, scadenza, nota, ricerca) */
+input::placeholder, textarea::placeholder { color: var(--muted); opacity: .6; }
+.date-ph { color: var(--muted); opacity: .6; }
+
+/* Riquadro della scheda prodotto colorato come la sua mattonella: rosso da ordinare, giallo in calo */
+.hero.h-riordinare { background: var(--red); color: var(--red-ink); }
+.hero.h-calo { background: var(--yellow); color: var(--yellow-ink); }
+.hero.h-riordinare .bar, .hero.h-calo .bar { background: color-mix(in srgb, currentColor 18%, transparent); }
+.hero.h-riordinare .bar > div, .hero.h-calo .bar > div { background: currentColor; }
+.hero.h-riordinare .set-min, .hero.h-calo .set-min, .hero.h-riordinare .pack-chip, .hero.h-calo .pack-chip { background: color-mix(in srgb, currentColor 14%, transparent); color: inherit; }
