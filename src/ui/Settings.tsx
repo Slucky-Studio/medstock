@@ -2,6 +2,11 @@ import { useEffect, useState } from "react";
 import type { Screen } from "./App.tsx";
 import { createBackup, hasAnyData, lastBackupAt, markBackupDone, readBackupFile, restoreBackup, saveFile, type ReadResult } from "../storage/backupRepo.ts";
 import { rebuildStock } from "../storage/stockRepo.ts";
+import { getSettings, saveSettings, getThresholds, type AppSettings, type Background } from "../storage/settingsRepo.ts";
+import { listProducts } from "../storage/catalogRepo.ts";
+import { BgArt } from "./Background.tsx";
+
+const BGS: Array<[Background, string]> = [["nero", "Tinta unita"], ["scaffali", "Scaffali"], ["puntini", "Puntini"], ["quadretti", "Quadretti"], ["onde", "Onde"], ["pillole", "Pillole"]];
 
 type Restore = { step: "idle" } | { step: "checked"; res: ReadResult; hasData: boolean } | { step: "working" } | { step: "done" };
 
@@ -12,8 +17,15 @@ export function Settings({ go }: { go: (s: Screen) => void }) {
   const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [restore, setRestore] = useState<Restore>({ step: "idle" });
+  const [st, setSt] = useState<AppSettings | null>(null);
+  const [mins, setMins] = useState<{ set: number; all: number } | null>(null);
   const refresh = () => void lastBackupAt().then(setLast);
-  useEffect(refresh, []);
+  useEffect(() => {
+    refresh();
+    void getSettings().then(setSt);
+    void Promise.all([getThresholds(), listProducts()]).then(([t, p]) => setMins({ set: p.filter((x) => t.has(x.id)).length, all: p.length }));
+  }, []);
+  const upd = async (patch: Partial<AppSettings>) => setSt(await saveSettings(patch));
 
   const doBackup = async () => {
     setBusy(true); setMsg(null);
@@ -56,11 +68,31 @@ export function Settings({ go }: { go: (s: Screen) => void }) {
 
   return (
     <div className="stack">
+      {st && <section className="card">
+        <h2>Aspetto</h2>
+        <div className="seg" role="radiogroup" aria-label="Tema">
+          {([["dark", "Scuro"], ["light", "Chiaro"], ["auto", "Automatico"]] as const).map(([v, l]) =>
+            <button key={v} role="radio" aria-checked={st.theme === v} className={st.theme === v ? "on" : ""} onClick={() => void upd({ theme: v })}>{l}</button>)}
+        </div>
+        <p className="muted small">Automatico segue l'impostazione dell'iPhone. "Tinta unita" è nero nel tema scuro e bianco nel tema chiaro.</p>
+        <h2 style={{ marginTop: 14 }}>Sfondo</h2>
+        <div className="thumbs">
+          {BGS.map(([v, l]) => (
+            <button key={v} className={`thumb ${st.background === v ? "on" : ""}`} onClick={() => void upd({ background: v })} aria-pressed={st.background === v}>
+              <span className="pv" style={{ background: "var(--bg)" }}><PreviewBg bg={v} /></span>{l}
+            </button>))}
+        </div>
+        <h2 style={{ marginTop: 14 }}>Il tuo nome</h2>
+        <input className="text" placeholder="per il saluto in Home" defaultValue={st.name} onBlur={(e) => void upd({ name: e.target.value.trim() })} />
+      </section>}
+
+      <button className="list-row card" onClick={() => go({ name: "minstock" })}><b style={{ fontWeight: 500 }}>Scorte minime</b><span className="muted small">{mins ? `${mins.set} su ${mins.all} ›` : "›"}</span></button>
+
       <section className="card">
         <h2>Backup</h2>
         <p>Ultimo backup: <b>{fmt(last)}</b></p>
         <p className="muted small">Il backup è un file con tutti i dati: catalogo, giacenze, lotti e storico. Tienine una copia in File o iCloud Drive. Se elimini l'icona di MEDSTOCK dalla schermata Home, i dati sull'iPhone vengono cancellati: il backup è l'unico modo per recuperarli.</p>
-        <button className="primary big" onClick={doBackup} disabled={busy}>{busy ? "Preparazione…" : "Fai un backup ora"}</button>
+        <button className="primary big" style={{ width: "100%" }} onClick={doBackup} disabled={busy}>{busy ? "Preparazione…" : "Fai un backup ora"}</button>
         {msg && <p className="small">{msg}</p>}
       </section>
 
@@ -108,4 +140,9 @@ export function Settings({ go }: { go: (s: Screen) => void }) {
       </section>
     </div>
   );
+}
+
+/** Anteprima dello sfondo nella miniatura. */
+function PreviewBg({ bg }: { bg: Background }) {
+  return <span className={`app-bg bg-${bg}`} style={{ position: "absolute" }} aria-hidden="true"><BgArt bg={bg} /></span>;
 }

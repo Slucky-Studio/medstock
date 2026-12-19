@@ -1,107 +1,109 @@
 import { useEffect, useState } from "react";
 import { getProduct } from "../storage/catalogRepo.ts";
 import { listMovements, lotsById, productBalances, resetProduct } from "../storage/stockRepo.ts";
+import { getThreshold } from "../storage/settingsRepo.ts";
 import type { MovementRow, LotRow } from "../storage/db.ts";
+import { isExpiringSoon, productLevel, ringFill } from "../domain/index.ts";
 import type { MovementKind } from "./MovementForm.tsx";
 import { lotLabel } from "./MovementForm.tsx";
 import { MovementList } from "./MovementList.tsx";
+import { MinStockSheet } from "./MinStockSheet.tsx";
+import { Icon } from "./Icons.tsx";
+import { LEVEL_LABEL } from "./useInventory.ts";
 
 type Data = Awaited<ReturnType<typeof getProduct>>;
-
 type Bal = Awaited<ReturnType<typeof productBalances>>;
 
 export function ProductDetail({ id, onMove }: { id: string; onMove: (kind: MovementKind) => void }) {
   const [data, setData] = useState<Data | undefined>(undefined);
   const [bal, setBal] = useState<Bal | null>(null);
+  const [min, setMin] = useState<number | null>(null);
   const [moves, setMoves] = useState<MovementRow[]>([]);
   const [lots, setLots] = useState<Map<string, LotRow>>(new Map());
+  const [sheet, setSheet] = useState(false);
   const [armed, setArmed] = useState(false);
   const reload = () => {
     void productBalances(id).then(setBal);
     void listMovements(id, 1000).then(setMoves);
+    void getThreshold(id).then(setMin);
   };
+  useEffect(() => { void getProduct(id).then(setData); void lotsById().then(setLots); reload(); }, [id]);
   const onReset = async () => {
     if (!armed) { setArmed(true); setTimeout(() => setArmed(false), 3000); return; }
     setArmed(false); await resetProduct(id); reload();
   };
-  useEffect(() => {
-    void getProduct(id).then(setData);
-    void productBalances(id).then(setBal);
-    void listMovements(id, 1000).then(setMoves);
-    void lotsById().then(setLots);
-  }, [id]);
-  if (data === undefined) return <p className="muted">Caricamento…</p>;
+  if (data === undefined || !bal) return <p className="muted">Caricamento…</p>;
   if (data === null) return <p>Prodotto non trovato.</p>;
   const { product: p, codes, packages } = data;
+  const total = bal.hasMovements ? bal.total : undefined;
+  const level = productLevel(total, min);
+  const fill = ringFill(total, min);
+  const today = new Date().toISOString().slice(0, 10);
+  const activeLots = bal.lots.filter((l) => l.qty > 0);
 
   return (
     <div className="stack">
-      <section className="card">
-        <h2 className="title">{p.name}</h2>
-        {p.status === "archived" && <p className="banner warn">Prodotto archiviato: non è più nel catalogo Notion.</p>}
-        <dl className="facts">
-          {p.manufacturer && <><dt>Produttore</dt><dd>{p.manufacturer}</dd></>}
-          {p.ref && <><dt>REF</dt><dd><code>{p.ref}</code></dd></>}
-          {p.supplier && <><dt>Fornitore</dt><dd>{p.supplier}</dd></>}
-          {p.categories.length > 0 && <><dt>Categorie</dt><dd>{p.categories.join(", ")}</dd></>}
-          <dt>Si conta in</dt><dd>{p.unitLabel}</dd>
-          {p.notes && <><dt>Note</dt><dd>{p.notes}</dd></>}
-          <dt>ID interno</dt><dd className="muted">{p.id}</dd>
-        </dl>
+      <section className="hero">
+        <div className="row spread"><span className="small">{[p.supplier, p.categories.join(", ")].filter(Boolean).join(" · ")}</span><Icon name={p.icon ?? "scatola"} /></div>
+        <h1>{p.name}</h1>
+        {total === undefined
+          ? <span style={{ fontSize: 18 }}>Non ancora contato</span>
+          : <div className="row" style={{ alignItems: "baseline", gap: 8 }}><span className="big" style={{ flex: "none" }}>{total}</span><span style={{ fontSize: 18 }}>{p.unitLabel} nell'armadio</span></div>}
+        {fill !== null && <div className="bar"><div style={{ width: `${Math.round(fill * 100)}%` }} /></div>}
+        <div className="row spread small">
+          <span>{min !== null ? `Scorta minima ${min} · ${LEVEL_LABEL[level]}` : "Scorta minima non impostata"}</span>
+        </div>
+        {p.status === "active" && <button className="set-min" onClick={() => setSheet(true)}><Icon name="soglia" size={18} />{min !== null ? "Cambia scorta minima" : "Imposta scorta minima"}</button>}
       </section>
+      {p.status === "archived" && <p className="banner warn">Prodotto archiviato: non è più nel catalogo Notion.</p>}
 
-      <section className="card">
-        <h2>Giacenza</h2>
-        {bal && !bal.hasMovements && <p className="nomatch">Non ancora contato: fai l'inventario iniziale.</p>}
-        {bal && bal.hasMovements && <p className="stock-big">{bal.total} <span className="muted">{p.unitLabel}</span></p>}
-        {bal && bal.lots.filter((l) => l.qty > 0).length > 0 && (
-          <ul className="plain small">{bal.lots.filter((l) => l.qty > 0).map(({ lot, qty }) => <li key={lot.id}>{lotLabel(lot)}: <b>{qty}</b></li>)}</ul>
-        )}
-        {p.status === "active" && bal && (
-          <div className="actions">
-            {!bal.hasMovements
-              ? <button className="primary" onClick={() => onMove("inventario")}>Inventario iniziale</button>
-              : <>
-                  <button className="primary" onClick={() => onMove("carico")}>Carica</button>
-                  <button className="primary" onClick={() => onMove("scarico")} disabled={bal.total === 0}>Scarica</button>
-                  <button onClick={() => onMove("rettifica")}>Correggi giacenza</button>
-                </>}
-          </div>
-        )}
-      </section>
+      {p.status === "active" && (total === undefined
+        ? <button className="go big" onClick={() => onMove("inventario")}><Icon name="pacco" />Inventario iniziale</button>
+        : <div className="sq-actions">
+            <button className="go" onClick={() => onMove("carico")}><Icon name="pacco" size={26} />Carica</button>
+            <button className="stop" onClick={() => onMove("scarico")} disabled={total === 0}><Icon name="esci" size={26} />Scarica</button>
+            <button className="neutral" onClick={() => onMove("rettifica")}><Icon name="correggi" size={26} />Correggi<br />giacenza</button>
+          </div>)}
 
-      {(p.needPerWeek !== null || p.needPerMonth !== null) && (
-        <section className="card">
-          <h2>Fabbisogno indicativo</h2>
-          <p>{p.needPerWeek ?? "–"} a settimana · {p.needPerMonth ?? "–"} al mese</p>
-          <p className="muted small">Solo informativo: non influisce su giacenze e avvisi.</p>
-        </section>
-      )}
-
-      {packages.length > 0 && (
-        <section className="card">
-          <h2>Confezioni senza codice</h2>
-          <ul className="plain">{packages.map((m) => <li key={m.id}>{m.label} = <b>{m.units}</b> {p.unitLabel}</li>)}</ul>
+      {activeLots.length > 0 && (
+        <section className="card"><h2>Lotti</h2>
+          {activeLots.map(({ lot, qty }, i) => {
+            const soon = isExpiringSoon(lot.expiry, today);
+            return <div key={lot.id} className="kv"><span>{lotLabel(lot)}</span><span className={`pill ${soon ? "t-yellow" : "t-azure"}`}>{qty}{i === 0 && activeLots.length > 1 ? " · prima" : ""}{soon ? " · in scadenza" : ""}</span></div>;
+          })}
         </section>
       )}
 
       {moves.length > 0 && (
-        <section className="card"><h2>Storico ({moves.length})</h2><MovementList rows={moves} lots={lots} pageSize={10} />
-          <button className="danger azzera" onClick={onReset}>{armed ? "Tocca di nuovo per azzerare" : "Azzera"}</button></section>
+        <section className="card"><h2>Ultimi movimenti ({moves.length})</h2><MovementList rows={moves} lots={lots} pageSize={10} />
+          <button className={`danger ${armed ? "solid" : ""}`} style={{ width: "100%", marginTop: 12 }} onClick={onReset}>{armed ? "Tocca di nuovo per azzerare" : "Azzera"}</button></section>
       )}
 
-      <section className="card">
-        <h2>Codici ({codes.length})</h2>
-        {codes.length === 0 && <p className="muted">Nessun codice: si carica e scarica cercando il prodotto.</p>}
-        <ul className="results">
-          {codes.map((c) => (
-            <li key={c.id}>
-              <div><code className="res-text">{c.raw}</code>{c.verify === "da-riverificare" && <span className="badge-warn"> da riverificare</span>}{c.origin === "alias-aic-auto" && <span className="muted small"> (alias AIC)</span>}</div>
-              <div className="muted small">{c.level} · una scansione = <b>{c.unitsPerScan}</b> {p.unitLabel}</div>
-            </li>
-          ))}
-        </ul>
+      {(p.needPerWeek !== null || p.needPerMonth !== null) && (
+        <section className="card"><h2>Fabbisogno indicativo</h2>
+          <p style={{ margin: 0 }}>{p.needPerWeek ?? "–"} a settimana · {p.needPerMonth ?? "–"} al mese</p>
+          <p className="muted small" style={{ marginBottom: 0 }}>Solo informativo: serve a suggerire la scorta minima.</p></section>
+      )}
+
+      <section className="card"><h2>Dettagli</h2>
+        <dl className="facts">
+          {p.manufacturer && <><dt>Produttore</dt><dd>{p.manufacturer}</dd></>}
+          {p.ref && <><dt>REF</dt><dd><code>{p.ref}</code></dd></>}
+          {p.notes && <><dt>Note</dt><dd>{p.notes}</dd></>}
+          <dt>Si conta in</dt><dd>{p.unitLabel}</dd>
+          {packages.flatMap((m) => [<dt key={`t${m.id}`}>Confezione</dt>, <dd key={`d${m.id}`}>{m.label} = {m.units}</dd>])}
+          <dt>ID interno</dt><dd className="muted">{p.id}</dd>
+        </dl>
       </section>
+
+      <section className="card"><h2>Codici ({codes.length})</h2>
+        {codes.length === 0 && <p className="muted" style={{ margin: 0 }}>Nessun codice: si carica e scarica cercando il prodotto.</p>}
+        <ul className="results">{codes.map((c) => (
+          <li key={c.id}><div><code className="res-text">{c.raw}</code>{c.verify === "da-riverificare" && <span className="badge-warn"> da riverificare</span>}{c.origin === "alias-aic-auto" && <span className="muted small"> (alias AIC)</span>}</div>
+            <div className="muted small">{c.level} · una scansione = <b>{c.unitsPerScan}</b> {p.unitLabel}</div></li>))}</ul>
+      </section>
+
+      {sheet && <MinStockSheet p={p} current={min} onClose={(ch) => { setSheet(false); if (ch) reload(); }} />}
     </div>
   );
 }

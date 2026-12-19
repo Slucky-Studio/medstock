@@ -1,10 +1,17 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
+import "@fontsource/space-grotesk/400.css";
+import "@fontsource/space-grotesk/500.css";
+import "@fontsource/space-grotesk/700.css";
 import { App } from "./ui/App.tsx";
 import { initPwa } from "./ui/pwa.ts";
+import { initSettings } from "./storage/settingsRepo.ts";
 import "./ui/styles.css";
 
 initPwa();
 
 const root = document.getElementById("root");
-if (root) createRoot(root).render(<StrictMode><App /></StrictMode>);
+// Tema e sfondo prima del primo disegno, per evitare il lampo di colore.
+void initSettings().catch(() => undefined).finally(() => {
+  if (root) createRoot(root).render(<StrictMode><App /></StrictMode>);
+});

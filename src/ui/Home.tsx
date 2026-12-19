@@ -1,71 +1,88 @@
 import { useEffect, useState } from "react";
-import { usePwa } from "./usePwa.ts";
 import type { Screen } from "./App.tsx";
-import { lastCatalogImport, listProducts } from "../storage/catalogRepo.ts";
-import { allTotals } from "../storage/stockRepo.ts";
+import { Icon } from "./Icons.tsx";
+import { useInventory } from "./useInventory.ts";
+import { getSettings } from "../storage/settingsRepo.ts";
 import { lastBackupAt, hasAnyData } from "../storage/backupRepo.ts";
-import { backupDue } from "../domain/index.ts";
-
-const VERSION = "0.4.0 · fase 5 (backup)";
+import { backupDue, greeting, homeStatus } from "../domain/index.ts";
 
 export function Home({ go }: { go: (s: Screen) => void }) {
-  const pwa = usePwa();
-  const [count, setCount] = useState<number | null>(null);
-  const [imported, setImported] = useState<string | null>(null);
-  const [toCount, setToCount] = useState(0);
+  const rows = useInventory();
+  const [name, setName] = useState("");
   const [due, setDue] = useState<{ last: string | null } | null>(null);
   useEffect(() => {
-    void Promise.all([listProducts(), allTotals()]).then(([p, t]) => { setCount(p.length); setToCount(p.filter((x) => !t.has(x.id)).length); });
+    void getSettings().then((s) => setName(s.name.trim()));
     void Promise.all([lastBackupAt(), hasAnyData()]).then(([last, has]) => setDue(backupDue(last, new Date(), 30, has) ? { last } : null));
-    void lastCatalogImport().then((i) => setImported(i ? new Date(i.at).toLocaleString("it-IT") : null));
   }, []);
+
+  if (rows === null) return null;
+  const count = (lv: string) => rows.filter((r) => r.level === lv).length;
+  const c = { riordinare: count("riordinare"), calo: count("calo"), daContare: count("da-contare"), ok: count("ok"), senzaSoglia: count("senza-soglia"),
+    scadenza: rows.filter((r) => r.expiring > 0).length };
+  const st = homeStatus(c);
+  const order: Record<string, number> = { riordinare: 0, calo: 1, ok: 2, "senza-soglia": 3, "da-contare": 4 };
+  const shelf = [...rows].sort((a, b) => (order[a.level] ?? 9) - (order[b.level] ?? 9));
+  const shelves = [shelf.slice(0, 10), shelf.slice(10, 20), shelf.slice(20, 30)].filter((s) => s.length);
 
   return (
     <div className="stack">
-      {!pwa.standalone && (
-        <div className="banner warn">
-          <strong>Apri MEDSTOCK dall'icona sulla schermata Home.</strong>
-          <span>In Safari: tasto Condividi → "Aggiungi alla schermata Home". I dati salvati in Safari e quelli dell'icona sono separati.</span>
-        </div>
+      <div className="home-top">
+        <span className="hello">{greeting(new Date().getHours())}{name ? <>,<br />{name}</> : ""}</span>
+        <button className="round-btn" aria-label="Impostazioni" onClick={() => go({ name: "settings" })} style={{ width: 52, height: 52, borderRadius: 26 }}><Icon name="gear" size={22} /></button>
+      </div>
+
+      {rows.length === 0 ? (
+        <section className="card"><h2>Benvenuto in MEDSTOCK</h2><p>Per iniziare importa il catalogo dei materiali.</p>
+          <button className="primary big" onClick={() => go({ name: "import" })} style={{ width: "100%" }}>Importa catalogo</button></section>
+      ) : (
+        <section className={`status-card tone-${st.tone}`} aria-label="Stato dell'armadio">
+          <div className="status-head">
+            <div>
+              <h1 className="status-title">{st.title}</h1>
+              <div className="status-sub">{st.subtitle}</div>
+              <div className="chips" style={{ marginTop: 10, flexWrap: "wrap" }}>
+                {c.riordinare > 0 && <span className="pill t-red"><i className="sw" />{c.riordinare} da riordinare</span>}
+                {c.calo > 0 && <span className="pill t-yellow"><i className="sw" />{c.calo} in calo</span>}
+                {c.scadenza > 0 && <span className="pill t-yellow"><i className="sw" />{c.scadenza} in scadenza</span>}
+                {c.daContare > 0 && <span className="pill t-grey"><i className="sw" />{c.daContare} da contare</span>}
+              </div>
+            </div>
+            <span className="status-dot" />
+          </div>
+          <div style={{ display: "flex", flexDirection: "column", gap: 6 }} aria-hidden="true">
+            {shelves.map((s, i) => <div key={i} className="shelf">{s.map((r) => <span key={r.p.id} className={`lv-${r.level}`} />)}</div>)}
+          </div>
+        </section>
       )}
 
-      {due && (
+      {due && rows.length > 0 && (
         <button className="banner warn backup-due" onClick={() => go({ name: "settings" })}>
           <strong>{due.last ? "È passato più di un mese dall'ultimo backup" : "Non hai ancora fatto un backup"}</strong>
           <span>Tocca qui per farlo adesso: ci vogliono pochi secondi.</span>
         </button>
       )}
 
-      <section className="card">
-        <h2>Catalogo</h2>
-        {count === 0 || count === null
-          ? <p>Nessun prodotto. Importa il file del catalogo per iniziare.</p>
-          : <p><b>{count}</b> prodotti attivi{toCount > 0 && <><br /><span className="nomatch">{toCount} ancora da contare (inventario iniziale)</span></>}{imported && <span className="muted small"><br />Ultimo import: {imported}</span>}</p>}
-      </section>
+      {rows.length > 0 && <>
+        <button className="products-card" onClick={() => go({ name: "products" })}>
+          <div className="pc-head"><span>Prodotti</span><span className="pc-arrow"><Icon name="freccia" size={18} stroke={2} /></span></div>
+          <div className="pc-stats">
+            <div><b>{rows.length}</b><span>materiali</span></div>
+            <div><b>{c.riordinare}</b><span>da riordinare</span></div>
+            <div><b>{c.scadenza}</b><span>in scadenza</span></div>
+          </div>
+        </button>
 
-      <button className="primary big" onClick={() => go({ name: "products" })} disabled={!count}>Prodotti</button>
-      <div className="row">
-        <button onClick={() => go({ name: "scan" })}>Scansiona</button>
-        <button onClick={() => go({ name: "history" })}>Storico</button>
-      </div>
-      <button onClick={() => go({ name: "settings" })}>Impostazioni e backup</button>
-
-      <section className="card">
-        <h2>Stato dell'app</h2>
-        <ul className="status">
-          <Row ok={pwa.standalone} label="Avviata dalla schermata Home" />
-          <Row ok={pwa.offlineReady} label={pwa.offlineReady ? "Pronta per funzionare offline" : "Preparazione offline in corso…"} />
-          <Row ok={pwa.online} neutral label={pwa.online ? "Connessione presente" : "Offline"} />
-          <Row ok={pwa.persisted === true} neutral={pwa.persisted === null} label={
-            pwa.persisted === true ? "Archivio protetto dalla pulizia automatica" :
-            pwa.persisted === false ? "Archivio non protetto: i backup saranno importanti" : "Protezione archivio: non disponibile"} />
-        </ul>
-        <p className="muted small">Versione {VERSION}. Ricordati il backup almeno una volta al mese.</p>
-      </section>
+        <div className="grid2">
+          <button className="action-sq in" onClick={() => go({ name: "pick", kind: "carico" })}>
+            <span className="ic"><Icon name="pacco" size={30} /></span><span className="sign" aria-hidden="true">+</span><span className="lbl">Carica</span>
+          </button>
+          <button className="action-sq out" onClick={() => go({ name: "pick", kind: "scarico" })}>
+            <span className="ic"><Icon name="esci" size={30} /></span><span className="sign" aria-hidden="true">−</span><span className="lbl">Scarica</span>
+          </button>
+          <button className="action-sm" onClick={() => go({ name: "scan" })}><Icon name="scan" /><span>Scansiona</span></button>
+          <button className="action-sm" onClick={() => go({ name: "history" })}><Icon name="storico" /><span>Storico</span></button>
+        </div>
+      </>}
     </div>
   );
-}
-
-function Row({ ok, label, neutral }: { ok: boolean; label: string; neutral?: boolean }) {
-  return <li className={ok ? "ok" : neutral ? "neutral" : "ko"}>{label}</li>;
 }

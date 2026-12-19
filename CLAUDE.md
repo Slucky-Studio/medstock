@@ -27,11 +27,14 @@ Se mancano, fermati e chiedili all'utente.
 
 React + TypeScript (strict) + Vite, vite-plugin-pwa, IndexedDB con Dexie.js, zxing-wasm (reader) in Web Worker, GitHub Actions → GitHub Pages (organizzazione `Slucky-Studio`, repo `medstock`). Verifica le licenze al momento dell'installazione.
 
-## Stato attuale
+## Stato attuale (19/12/2026, versione 0.5.0)
 
-- `src/domain/` — nucleo del dominio già scritto, TypeScript puro senza dipendenze: GTIN, AIC (base 32 ↔ decimale), parser GS1, normalizzazione codici (§7.1 della consegna), giacenza, controllo scarico, rettifica, FEFO, conversioni.
-- `tests/` — 18 test con codici sintetici (`npm run test:domain`, runner nativo di Node via `tsx`). Normalizzazione verificata anche, in privato e fuori dal repo, sui 42 codici reali: 0 collisioni.
-- Prossimo passo: **Fase 0** (base PWA installabile + deploy) e **Fase 1** (pagina di prova scansione sull'iPhone). Puoi passare i test a Vitest se preferisci, mantenendo i casi.
+Fasi 0–5 completate e verificate dall'utente sull'iPhone, più la grafica "stile A" approvata (bozzetti nel canvas di design dell'utente):
+- dominio (`src/domain/`): codici (GTIN, AIC, GS1 anche in forma "(01)…", PZN), giacenza, FEFO, conversioni, catalogo, backup, stati (rosso < minima, giallo ≤ 1,5 × minima, scadenza entro 30 giorni), ricerca tollerante;
+- storage Dexie v3: catalogo, lotti, movimenti immutabili, cache giacenze, scorte minime, impostazioni (tema scuro/chiaro/auto, sfondo, nome);
+- UI: Home con stato e ripiani, Prodotti a mattonelle con anello, scheda prodotto, carico/scarico/inventario/correzione, storico con filtri, impostazioni, backup e ripristino;
+- prossima: fase 6 (scansione dentro carico e scarico, come nel bozzetto "Scansiona"), poi rifiniture fase 7.
+- Le icone dei materiali arrivano dal campo `icon` del file catalogo (privato), mai dal codice.
 
 ## Comandi
 

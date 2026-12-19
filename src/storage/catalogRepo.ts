@@ -18,7 +18,7 @@ function toRow(id: string, p: CatalogProduct, now: string): ProductRow {
   return {
     id, notionPageId: p.notionPageId, name: p.name, searchAliases: p.searchAliases ?? [],
     manufacturer: p.manufacturer ?? null, categories: p.categories ?? [], ref: p.ref ?? null,
-    supplier: p.supplier ?? null, notes: p.notes ?? null, unitLabel: p.unitLabel,
+    supplier: p.supplier ?? null, notes: p.notes ?? null, unitLabel: p.unitLabel, icon: p.icon ?? null,
     needPerWeek: p.needPerWeek ?? null, needPerMonth: p.needPerMonth ?? null, packageInfo: p.packageInfo ?? null,
     status: "active", fingerprint: productFingerprint(p), catalogUpdatedAt: now,
   };

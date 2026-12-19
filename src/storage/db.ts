@@ -16,6 +16,8 @@ export interface ProductRow {
   needPerWeek: number | null;
   needPerMonth: number | null;
   packageInfo: number | null;
+  /** Icona del tipo di materiale (dal catalogo). */
+  icon?: string | null;
   status: "active" | "archived";
   fingerprint: string;
   catalogUpdatedAt: string;
@@ -47,6 +49,8 @@ export interface MovementRow extends Movement {
 
 export interface StockRow { productId: string; lotId: string; qty: number }
 
+export interface ThresholdRow { productId: string; min: number; updatedAt: string }
+
 export interface ManualPackageRow { id: string; productId: string; label: string; units: number }
 export interface MetaRow { key: string; value: unknown }
 
@@ -58,6 +62,7 @@ export class MedstockDB extends Dexie {
   lots!: Table<LotRow, string>;
   movements!: Table<MovementRow, string>;
   stock!: Table<StockRow, [string, string]>;
+  thresholds!: Table<ThresholdRow, string>;
 
   constructor() {
     super("medstock");
@@ -74,6 +79,8 @@ export class MedstockDB extends Dexie {
       movements: "id, &seq, productId, lotId, at",
       stock: "[productId+lotId], productId",
     });
+    // v3: scorte minime per prodotto (impostate dall'utente).
+    this.version(3).stores({ thresholds: "productId" });
   }
 }
 

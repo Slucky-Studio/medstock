@@ -29,6 +29,8 @@ export interface CatalogProduct {
   supplier?: string | null;
   notes?: string | null;
   unitLabel: string;
+  /** Icona del tipo di materiale: sacca, flacone, fiala, ago, siringa, garza, cerotto, rotolo, guanti, tappo, deflussore, rubinetto, spray, salvietta, stomia, scatola. */
+  icon?: string | null;
   needPerWeek?: number | null;
   needPerMonth?: number | null;
   packageInfo?: number | null;
@@ -115,14 +117,14 @@ export interface CatalogDiff {
 export function productFingerprint(p: CatalogProduct): string {
   return JSON.stringify([
     p.name, p.searchAliases ?? [], p.manufacturer ?? null, p.categories ?? [], p.ref ?? null, p.supplier ?? null,
-    p.notes ?? null, p.unitLabel, p.needPerWeek ?? null, p.needPerMonth ?? null, p.packageInfo ?? null,
+    p.notes ?? null, p.unitLabel, p.icon ?? null, p.needPerWeek ?? null, p.needPerMonth ?? null, p.packageInfo ?? null,
     p.codes.map((c) => [c.raw, c.level, c.unitsPerScan, c.verify ?? "ok"]).sort(),
     (p.manualPackages ?? []).map((m) => [m.label, m.units]).sort(),
   ]);
 }
 
 function changedFields(prev: string, next: CatalogProduct): string[] {
-  const names = ["nome", "alias", "produttore", "categorie", "REF", "fornitore", "note", "unità", "fabbisogno settimanale", "fabbisogno mensile", "contenuto confezione", "codici", "confezioni manuali"];
+  const names = ["nome", "alias", "produttore", "categorie", "REF", "fornitore", "note", "unità", "icona", "fabbisogno settimanale", "fabbisogno mensile", "contenuto confezione", "codici", "confezioni manuali"];
   let a: unknown[] = [];
   try { a = JSON.parse(prev) as unknown[]; } catch { return ["tutti"]; }
   const b = JSON.parse(productFingerprint(next)) as unknown[];

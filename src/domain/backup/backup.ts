@@ -7,7 +7,9 @@ import type { Movement } from "../stock/types.ts";
 
 export const BACKUP_FORMAT = "medstock-backup";
 export const BACKUP_VERSION = 1;
-export const BACKUP_TABLES = ["products", "codes", "manualPackages", "lots", "movements", "stock", "meta"] as const;
+export const BACKUP_TABLES = ["products", "codes", "manualPackages", "lots", "movements", "stock", "thresholds", "meta"] as const;
+/** Tabelle aggiunte dopo la prima versione: assenti nei backup più vecchi, valgono come vuote. */
+const OPTIONAL_TABLES = new Set<string>(["thresholds"]);
 export type BackupTable = (typeof BACKUP_TABLES)[number];
 
 export interface BackupFile {
@@ -39,9 +41,11 @@ export function validateBackup(input: unknown): BackupCheck {
   if (typeof b.sha256 !== "string" || !/^[0-9a-f]{64}$/.test(b.sha256)) errors.push("Impronta di controllo mancante.");
   if (errors.length) return { ok: false, errors };
   const data = b.data as Record<string, unknown>;
+  const counts = (b.counts ?? {}) as Record<string, number>;
+  for (const t of OPTIONAL_TABLES) if (!Array.isArray(data[t])) { data[t] = []; counts[t] = 0; }
   for (const t of BACKUP_TABLES) {
     if (!Array.isArray(data[t])) { errors.push(`Tabella mancante: ${t}.`); continue; }
-    if (b.counts && b.counts[t] !== (data[t] as unknown[]).length) errors.push(`Il numero di righe di ${t} non corrisponde.`);
+    if (counts[t] !== (data[t] as unknown[]).length) errors.push(`Il numero di righe di ${t} non corrisponde.`);
   }
   if (errors.length) return { ok: false, errors };
 

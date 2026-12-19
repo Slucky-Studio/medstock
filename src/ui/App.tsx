@@ -9,48 +9,61 @@ import { ImportCatalog } from "./ImportCatalog.tsx";
 import { MovementForm, type MovementKind } from "./MovementForm.tsx";
 import { History } from "./History.tsx";
 import { Settings } from "./Settings.tsx";
+import { MinStockList } from "./MinStockList.tsx";
+import { Background } from "./Background.tsx";
+import { Icon } from "./Icons.tsx";
 
 /** Navigazione a stato interno: l'URL non cambia mai (evita i problemi della fotocamera nelle PWA iOS). */
 export type Screen =
   | { name: "home" } | { name: "scan" } | { name: "products" } | { name: "import" }
-  | { name: "history" } | { name: "settings" }
+  | { name: "history" } | { name: "settings" } | { name: "minstock" }
+  | { name: "pick"; kind: "carico" | "scarico" }
   | { name: "product"; id: string; from: Screen }
   | { name: "move"; id: string; kind: MovementKind; from: Screen };
 
 const TITLES: Record<Screen["name"], string> = {
-  home: "MEDSTOCK", scan: "Prova scansione", products: "Prodotti", import: "Importa catalogo", product: "Prodotto", history: "Storico", move: "Movimento", settings: "Impostazioni",
+  home: "", scan: "Scansiona", products: "Prodotti", import: "Importa catalogo", product: "", history: "Storico",
+  move: "", settings: "Impostazioni", minstock: "Scorte minime", pick: "",
 };
 
 export function App() {
-  const [screen, setScreen] = useState<Screen>({ name: "home" });
+  const [stack, setStack] = useState<Screen[]>([{ name: "home" }]);
+  const screen = stack[stack.length - 1]!;
   const pwa = usePwa();
-  const back = () => setScreen(screen.name === "product" || screen.name === "move" ? screen.from : { name: "home" });
-  const go = (s: Screen) => { setScreen(s); window.scrollTo(0, 0); };
+  const go = (s: Screen) => { setStack((st) => (s.name === "home" ? [s] : [...st, s])); window.scrollTo(0, 0); };
+  const back = () => { setStack((st) => (st.length > 1 ? st.slice(0, -1) : st)); window.scrollTo(0, 0); };
+  const replace = (s: Screen) => { setStack((st) => [...st.slice(0, -1), s]); window.scrollTo(0, 0); };
+  const title = screen.name === "pick" ? (screen.kind === "carico" ? "Carica" : "Scarica") : TITLES[screen.name];
 
   return (
-    <div className="app">
-      <header className="topbar">
-        {screen.name !== "home" && <button className="back" onClick={back} aria-label="Indietro">‹</button>}
-        <h1>{TITLES[screen.name]}</h1>
-      </header>
+    <>
+      <Background />
+      <div className="app">
+        {screen.name !== "home" && (
+          <header className="topbar">
+            <button className="round-btn" onClick={back} aria-label="Indietro"><Icon name="back" size={20} stroke={2} /></button>
+            {title && <h1>{title}</h1>}
+          </header>
+        )}
+        {screen.name === "home" && <div style={{ height: "calc(env(safe-area-inset-top) + 18px)" }} />}
 
-      {pwa.needRefresh && (
-        <div className="banner update">
-          <span>È disponibile una nuova versione.</span>
-          <button onClick={applyUpdate}>Aggiorna</button>
-        </div>
-      )}
+        {pwa.needRefresh && (
+          <div className="banner update"><span>È disponibile una nuova versione.</span><button onClick={applyUpdate}>Aggiorna</button></div>
+        )}
 
-      <main className="content">
-        {screen.name === "home" && <Home go={go} />}
-        {screen.name === "scan" && <ScanTest onOpenProduct={(id) => go({ name: "product", id, from: screen })} />}
-        {screen.name === "products" && <Products onOpen={(id) => go({ name: "product", id, from: screen })} />}
-        {screen.name === "product" && <ProductDetail id={screen.id} onMove={(kind) => go({ name: "move", id: screen.id, kind, from: screen })} />}
-        {screen.name === "move" && <MovementForm productId={screen.id} kind={screen.kind} onDone={() => go(screen.from)} />}
-        {screen.name === "history" && <History />}
-        {screen.name === "settings" && <Settings go={go} />}
-        {screen.name === "import" && <ImportCatalog onDone={() => go({ name: "products" })} />}
-      </main>
-    </div>
+        <main className="content">
+          {screen.name === "home" && <Home go={go} />}
+          {screen.name === "scan" && <ScanTest onOpenProduct={(id) => go({ name: "product", id, from: screen })} />}
+          {screen.name === "products" && <Products onOpen={(id) => go({ name: "product", id, from: screen })} />}
+          {screen.name === "pick" && <Products pickFor={screen.kind} onOpen={(id) => replace({ name: "move", id, kind: screen.kind, from: { name: "home" } })} />}
+          {screen.name === "product" && <ProductDetail key={screen.id} id={screen.id} onMove={(kind) => go({ name: "move", id: screen.id, kind, from: screen })} />}
+          {screen.name === "move" && <MovementForm productId={screen.id} kind={screen.kind} onDone={back} />}
+          {screen.name === "history" && <History />}
+          {screen.name === "settings" && <Settings go={go} />}
+          {screen.name === "minstock" && <MinStockList />}
+          {screen.name === "import" && <ImportCatalog onDone={() => replace({ name: "products" })} />}
+        </main>
+      </div>
+    </>
   );
 }

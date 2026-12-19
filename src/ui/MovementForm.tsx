@@ -2,13 +2,17 @@ import { useEffect, useMemo, useState } from "react";
 import { getProduct } from "../storage/catalogRepo.ts";
 import { findOrCreateLot, productBalances, recordMovement, StockError, type LotBalance } from "../storage/stockRepo.ts";
 import { adjustmentFor, summarizeQuantity } from "../domain/index.ts";
+import { Icon } from "./Icons.tsx";
 import { QuantityPicker, emptyQty, toParts, type PackOption, type QtyState } from "./QuantityPicker.tsx";
 
 export type MovementKind = "carico" | "inventario" | "scarico" | "rettifica";
 
 const TITLE: Record<MovementKind, string> = {
-  carico: "Carico: materiale entrato nell'armadio", inventario: "Inventario iniziale: quanto c'è adesso",
-  scarico: "Scarico: materiale preso dall'armadio", rettifica: "Correggi giacenza: scrivi quanti ne hai contati davvero",
+  carico: "Carico", inventario: "Inventario iniziale", scarico: "Scarico", rettifica: "Correggi giacenza",
+};
+const HINT: Record<MovementKind, string> = {
+  carico: "materiale entrato nell'armadio", inventario: "quanto c'è adesso nell'armadio",
+  scarico: "materiale preso dall'armadio", rettifica: "scrivi quanti ne hai contati davvero",
 };
 
 export const lotLabel = (l: { lotNumber: string | null; expiry: string | null }) =>
@@ -97,26 +101,24 @@ export function MovementForm({ productId, kind, onDone }: { productId: string; k
           </label>
         ))}
       </div>
-      {kind === "scarico" && lots.length > 1 && lotId !== lots[0]?.lot.id && <p className="nomatch">Attenzione: c'è un lotto che scade prima.</p>}
+      {kind === "scarico" && lots.length > 1 && lotId !== lots[0]?.lot.id && <p className="nomatch" style={{ marginBottom: 0 }}>Attenzione: c'è un lotto che scade prima.</p>}
     </section>
   );
 
   const newLotFields = (
     <section className="card">
-      <h2>Lotto e scadenza <span className="muted small">(facoltativi)</span></h2>
-      <div className="stack">
-        <input className="text" placeholder="Numero di lotto" value={lotNumber} onChange={(e) => setLotNumber(e.target.value)} />
-        <label className="field">Scadenza<input className="text" type="date" value={expiry} onChange={(e) => setExpiry(e.target.value)} /></label>
+      <h2>Lotto e scadenza <span className="muted small" style={{ fontWeight: 400 }}>facoltativi</span></h2>
+      <div className="duo">
+        <label className="field"><span className="lab"><Icon name="calendario" size={16} />Scadenza</span><input className="text" type="date" value={expiry} onChange={(e) => setExpiry(e.target.value)} /></label>
+        <label className="field"><span className="lab"><Icon name="etichetta" size={16} />Lotto</span><input className="text" placeholder="es. 26D15-T" value={lotNumber} onChange={(e) => setLotNumber(e.target.value)} /></label>
       </div>
     </section>
   );
 
+  const kcls = kind === "inventario" ? "k-inventario" : `k-${kind}`;
   return (
-    <div className="stack">
-      <section className="card">
-        <h2 className="title">{p.name}</h2>
-        <p className="muted">{TITLE[kind]}</p>
-      </section>
+    <div className={`stack ${kcls}`}>
+      <div className="mv-title"><span className="mv-kind">{TITLE[kind]} · {HINT[kind]}</span><h1 style={{ fontSize: 24, fontWeight: 700 }}>{p.name}</h1></div>
 
       {(kind === "carico" || kind === "inventario") && <>
         <section className="card"><h2>Quantità</h2><QuantityPicker value={qty} onChange={setQty} options={options} unitLabel={p.unitLabel} /></section>
@@ -140,14 +142,14 @@ export function MovementForm({ productId, kind, onDone }: { productId: string; k
       <input className="text" placeholder="Nota (facoltativa)" value={note} onChange={(e) => setNote(e.target.value)} />
 
       {summary && kind !== "rettifica" && (
-        <section className="card summary">
-          {summary.lines.map((l, i) => <div key={i}>{l}</div>)}
+        <section className="summary">
+          <div>{summary.lines.join(" · ")}</div>
           <div className="sum-total">{kind === "scarico" ? "−" : "+"}{summary.total} {p.unitLabel}</div>
         </section>
       )}
 
-      {error && <div className="banner warn">{error}</div>}
-      <button className="primary big" onClick={save} disabled={saving}>{saving ? "Salvataggio…" : "Conferma"}</button>
+      {error && <div className="banner err">{error}</div>}
+      <button className={`big ${kind === "scarico" ? "confirm-out" : kind === "rettifica" ? "confirm-fix" : "confirm-in"}`} onClick={save} disabled={saving}>{saving ? "Salvataggio…" : `Conferma ${TITLE[kind].toLowerCase()}`}</button>
     </div>
   );
 }

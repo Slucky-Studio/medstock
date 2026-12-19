@@ -34,7 +34,7 @@ export async function lastBackupAt(): Promise<string | null> {
 export async function createBackup(): Promise<{ file: File; backup: BackupFile }> {
   const dev = await deviceId();
   const data = {} as Record<BackupTable, unknown[]>;
-  await db.transaction("r", [db.products, db.codes, db.manualPackages, db.lots, db.movements, db.stock, db.meta], async () => {
+  await db.transaction("r", [db.products, db.codes, db.manualPackages, db.lots, db.movements, db.stock, db.thresholds, db.meta], async () => {
     for (const t of BACKUP_TABLES) data[t] = await db.table(t).toArray();
   });
   data.meta = (data.meta as Array<{ key: string }>).filter((m) => m.key !== "lastBackupAt");
@@ -75,7 +75,7 @@ export async function restoreBackup(backup: BackupFile): Promise<void> {
     const [productId = "", lotId = ""] = k.split("|"); return { productId, lotId, qty };
   });
   const dev = await db.meta.get("deviceId");
-  await db.transaction("rw", [db.products, db.codes, db.manualPackages, db.lots, db.movements, db.stock, db.meta], async () => {
+  await db.transaction("rw", [db.products, db.codes, db.manualPackages, db.lots, db.movements, db.stock, db.thresholds, db.meta], async () => {
     for (const t of BACKUP_TABLES) await db.table(t).clear();
     for (const t of BACKUP_TABLES) {
       if (t === "stock") continue;
