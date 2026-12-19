@@ -1,4 +1,4 @@
-import { type QuantityPart } from "../domain/index.ts";
+import { packName, singularUnit, type QuantityPart } from "../domain/index.ts";
 
 export interface PackOption { key: string; label: string; units: number }
 
@@ -21,14 +21,14 @@ export function QuantityPicker({ value, onChange, options, unitLabel }: {
     <div className="stack">
       {options.map((o) => (
         <div key={o.key} className="stepper">
-          <span className="st-label">{o.label}<br /><span className="muted small">= {o.units} {unitLabel}</span></span>
+          <span className="st-label">{packName(o.label)}<br /><span className="muted small">{o.units} {unitLabel}</span></span>
           <button onClick={() => setPack(o.key, (value.packs[o.key] ?? 0) - 1)} aria-label="meno">−</button>
           <span className="st-val">{value.packs[o.key] ?? 0}</span>
           <button className="plus" onClick={() => setPack(o.key, (value.packs[o.key] ?? 0) + 1)} aria-label="più">+</button>
         </div>
       ))}
       <div className="stepper">
-        <span className="st-label">{options.length ? "Pezzi singoli" : "Quantità"}<br /><span className="muted small">{unitLabel}</span></span>
+        <span className="st-label">Pezzo singolo<br /><span className="muted small">1 {singularUnit(unitLabel)}</span></span>
         <button onClick={() => onChange({ ...value, loose: Math.max(0, value.loose - 1) })} aria-label="meno">−</button>
         <input className="st-input" inputMode="numeric" pattern="[0-9]*" value={value.loose || ""} placeholder="0"
                onChange={(e) => { const n = parseInt(e.target.value.replace(/\D/g, ""), 10); onChange({ ...value, loose: Number.isFinite(n) ? Math.min(n, 99999) : 0 }); }} />

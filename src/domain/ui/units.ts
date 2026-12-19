@@ -1,0 +1,29 @@
+/** Singolare dell'unità di gestione (es. "aghi" → "ago"), per scritte come "1 ago". */
+const KNOWN: Record<string, string> = {
+  aghi: "ago", cerotti: "cerotto", confezioni: "confezione", paia: "paio", deflussori: "deflussore", fiale: "fiala",
+  flaconi: "flacone", garze: "garza", rotoli: "rotolo", rubinetti: "rubinetto", sacche: "sacca", salviette: "salvietta",
+  scatole: "scatola", siringhe: "siringa", spray: "spray", tappi: "tappo", placche: "placca", buste: "busta", pezzi: "pezzo",
+  bende: "benda", fasce: "fascia", unità: "unità",
+};
+
+function word(w: string): string {
+  const lower = w.toLowerCase();
+  if (KNOWN[lower]) return KNOWN[lower];
+  if (/ghi$/.test(lower)) return lower.replace(/ghi$/, "go");
+  if (/chi$/.test(lower)) return lower.replace(/chi$/, "co");
+  if (/ghe$/.test(lower)) return lower.replace(/ghe$/, "ga");
+  if (/che$/.test(lower)) return lower.replace(/che$/, "ca");
+  if (/e$/.test(lower)) return lower.replace(/e$/, "a");
+  if (/i$/.test(lower)) return lower.replace(/i$/, "o");
+  return lower;
+}
+
+export function singularUnit(label: string): string {
+  return label.replace(/\p{L}+/gu, (w) => word(w));
+}
+
+/** "Scatola da 50" → "Scatola": il numero è già scritto sotto. */
+export function packName(label: string): string {
+  const s = label.replace(/\s+da\s+\d+.*$/i, "").trim();
+  return s || label;
+}

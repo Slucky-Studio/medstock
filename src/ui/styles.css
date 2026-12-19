@@ -8,6 +8,7 @@
   --grey: #5A5E66; --grey-soft: #24272C; --grey-text: #C9CCC3;
   --bg-line: #252A31; --bg-fill: #121418; --bg-accent: rgba(143, 208, 245, 0.35); --wave1: #101B24; --wave2: #12283A;
   --veil: rgba(14, 15, 17, 0.78);
+  --shadow: 0 4px 14px rgba(0, 0, 0, .35);
   color-scheme: dark;
 }
 :root[data-theme="light"] {
@@ -19,6 +20,7 @@
   --grey: #B5B9C0; --grey-soft: #ECEEF1; --grey-text: #4A4E55;
   --bg-line: #DADDE2; --bg-fill: #FFFFFF; --bg-accent: rgba(11, 90, 134, 0.35); --wave1: #E6F3FB; --wave2: #D3ECFA;
   --veil: rgba(244, 245, 242, 0.85);
+  --shadow: 0 3px 12px rgba(17, 19, 23, .09);
   color-scheme: light;
 }
 :root { --radius: 26px; font-family: "Space Grotesk", -apple-system, system-ui, sans-serif; -webkit-text-size-adjust: 100%; }
@@ -264,3 +266,8 @@ input.text, select.text { width: 100%; min-height: 52px; border: 0; border-radiu
 .sc-actions .big { width: 100%; }
 .sc-undo { min-height: 40px; background: rgba(6, 32, 51, .12) !important; color: var(--azure-ink); font-size: 14px; }
 .list-btn { width: 100%; min-height: 52px; border-radius: 26px; background: var(--card); color: var(--text); font-size: 15px; font-weight: 400; }
+
+/* Ombra leggera sulle card */
+.card, .tile, .products-card, .status-card, .action-sq, .action-sm, .hero, .scan-card, .sq-actions button,
+.mv, .summary, .list-btn, .banner.backup-due, .searchbox, .viewer { box-shadow: var(--shadow); }
+.card .mv, .card .card { box-shadow: none; }
