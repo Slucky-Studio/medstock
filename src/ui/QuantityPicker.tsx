@@ -13,8 +13,10 @@ export function toParts(q: QtyState, options: PackOption[]): QuantityPart[] {
 }
 
 /** Quantità come somma di confezioni (pulsanti rapidi) + pezzi singoli (numero libero). */
-export function QuantityPicker({ value, onChange, options, unitLabel }: {
+export function QuantityPicker({ value, onChange, options, unitLabel, loose }: {
   value: QtyState; onChange: (v: QtyState) => void; options: PackOption[]; unitLabel: string;
+  /** Scritte della riga dei pezzi; di base "Pezzo singolo" e "1 ago". */
+  loose?: { label: string; sub: string };
 }) {
   const setPack = (k: string, n: number) => onChange({ ...value, packs: { ...value.packs, [k]: Math.max(0, n) } });
   return (
@@ -28,7 +30,7 @@ export function QuantityPicker({ value, onChange, options, unitLabel }: {
         </div>
       ))}
       <div className="stepper">
-        <span className="st-label">Pezzo singolo<br /><span className="muted small">1 {singularUnit(unitLabel)}</span></span>
+        <span className="st-label">{loose?.label ?? "Pezzo singolo"}<br /><span className="muted small">{loose?.sub ?? `1 ${singularUnit(unitLabel)}`}</span></span>
         <button onClick={() => onChange({ ...value, loose: Math.max(0, value.loose - 1) })} aria-label="meno">−</button>
         <input className="st-input" inputMode="numeric" pattern="[0-9]*" value={value.loose || ""} placeholder="0"
                onChange={(e) => { const n = parseInt(e.target.value.replace(/\D/g, ""), 10); onChange({ ...value, loose: Number.isFinite(n) ? Math.min(n, 99999) : 0 }); }} />

@@ -1,4 +1,5 @@
 import { assertPositiveInteger } from "./stock.ts";
+import { unitCount } from "../ui/units.ts";
 
 /** Una riga del riepilogo quantità: pezzi scansionati, confezioni manuali o pezzi liberi. */
 export type QuantityPart =
@@ -22,17 +23,17 @@ export function summarizeQuantity(parts: readonly QuantityPart[], unitLabel: str
       assertPositiveInteger(p.unitsPerScan, "unità per scansione");
       const t = p.pieces * p.unitsPerScan;
       total += t;
-      lines.push(p.unitsPerScan === 1 ? `${p.pieces} × ${p.label} = ${t} ${unitLabel}` : `${p.pieces} × ${p.label} (${p.unitsPerScan}) = ${t} ${unitLabel}`);
+      lines.push(p.unitsPerScan === 1 ? `${p.pieces} × ${p.label} = ${unitCount(t, unitLabel)}` : `${p.pieces} × ${p.label} (${p.unitsPerScan}) = ${unitCount(t, unitLabel)}`);
     } else if (p.kind === "package") {
       assertPositiveInteger(p.count, "confezioni");
       assertPositiveInteger(p.units, "unità per confezione");
       const t = p.count * p.units;
       total += t;
-      lines.push(`${p.count} × ${p.label} = ${t} ${unitLabel}`);
+      lines.push(`${p.count} × ${p.label} = ${unitCount(t, unitLabel)}`);
     } else {
       assertPositiveInteger(p.units, "pezzi sfusi");
       total += p.units;
-      lines.push(`${p.units} ${unitLabel} sfusi`);
+      lines.push(unitCount(p.units, unitLabel));
     }
   }
   if (!Number.isSafeInteger(total) || total <= 0) throw new RangeError("Il totale deve essere maggiore di zero");

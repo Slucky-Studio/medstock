@@ -51,7 +51,7 @@ test("conversioni: scansione, confezioni manuali e pezzi sfusi", () => {
     { kind: "loose", units: 7 },
   ], "tappi");
   assert.equal(s.total, 107);
-  assert.deepEqual(s.lines, ["2 × Scatola da 50 = 100 tappi", "7 tappi sfusi"]);
+  assert.deepEqual(s.lines, ["2 × Scatola da 50 = 100 tappi", "7 tappi"]);
   assert.equal(summarizeQuantity([{ kind: "scan", pieces: 20, unitsPerScan: 3, label: "Kit" }], "garze").total, 60);
   assert.equal(summarizeQuantity([{ kind: "scan", pieces: 1, unitsPerScan: 12, label: "Scatola" }], "aghi").lines[0], "1 × Scatola (12) = 12 aghi");
   assert.throws(() => summarizeQuantity([], "x"));

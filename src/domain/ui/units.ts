@@ -27,3 +27,13 @@ export function packName(label: string): string {
   const s = label.replace(/\s+da\s+\d+.*$/i, "").trim();
   return s || label;
 }
+
+/** "1 scatola", "2 scatole": numero con l'unità al singolare o al plurale. */
+export function unitCount(n: number, unitLabel: string): string {
+  return `${n} ${n === 1 ? singularUnit(unitLabel) : unitLabel}`;
+}
+
+/** true se l'unità di gestione è un contenitore (si conta la scatola, non il contenuto). */
+export function isContainerUnit(unitLabel: string): boolean {
+  return /^(scatol|confezion|kit\b|pacc|bust)/i.test(unitLabel.trim());
+}

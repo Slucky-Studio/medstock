@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { CameraView } from "./CameraView.tsx";
 import type { DecodedSymbol } from "../scanner/protocol.ts";
-import { addScan, normalizeCode, sessionTotal, undoScan, type ScanSession } from "../domain/index.ts";
+import { addScan, normalizeCode, sessionTotal, undoScan, unitCount, type ScanSession } from "../domain/index.ts";
 import { lookupCode, type CodeMatch } from "../storage/catalogRepo.ts";
 import { productBalances } from "../storage/stockRepo.ts";
 import type { ProductRow } from "../storage/db.ts";
@@ -150,7 +150,7 @@ export function ScanFlow({ mode, onOpenProduct, onContinue, onPickList }: {
           {isOut && current.inStock <= 0 && <p className="small" style={{ margin: 0 }}>Nell'armadio non risulta: potrai correggere la giacenza dalla scheda.</p>}
           <div className="sc-actions">
             <button className={isOut ? "confirm-out big" : "confirm-in big"} onClick={() => onContinue(session.productId, { scans: session.scans, lot: session.lot, expiry: session.expiry })}>
-              Continua · {isOut ? "−" : "+"}{total} {unit}
+              Continua · {isOut ? "−" : "+"}{unitCount(total, unit)}
             </button>
             <button className="sc-undo" onClick={() => { const u = undoScan(session); setSess(u); if (!u) setCurrent(null); lastCount.current = null; }}>Annulla ultima</button>
           </div>

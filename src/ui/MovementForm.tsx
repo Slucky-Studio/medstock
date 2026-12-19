@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { getProduct } from "../storage/catalogRepo.ts";
 import { findOrCreateLot, productBalances, recordMovement, StockError, type LotBalance } from "../storage/stockRepo.ts";
-import { adjustmentFor, groupScans, matchLot, summarizeQuantity } from "../domain/index.ts";
+import { adjustmentFor, groupScans, isContainerUnit, matchLot, singularUnit, summarizeQuantity, unitCount } from "../domain/index.ts";
 import type { ScanPrefill } from "./ScanFlow.tsx";
 import { Icon } from "./Icons.tsx";
 import { QuantityPicker, emptyQty, toParts, type PackOption, type QtyState } from "./QuantityPicker.tsx";
@@ -81,6 +81,11 @@ export function MovementForm({ productId, kind, onDone, prefill }: { productId: 
   let summary: ReturnType<typeof summarizeQuantity> | null = null;
   try { if (parts.length) summary = summarizeQuantity(parts, p.unitLabel); } catch { summary = null; }
   const selected = lots.find((l) => l.lot.id === lotId);
+  // Prodotti contati a scatola (es. "scatole"): la riga dice "Confezione" e, se Notion lo indica, cosa contiene.
+  const contents = p.name.trim().split(/\s+/)[0]?.toLowerCase() ?? "";
+  const loose = options.length === 0 && isContainerUnit(p.unitLabel)
+    ? { label: "Confezione", sub: p.packageInfo && p.packageInfo > 1 && contents ? `${p.packageInfo} ${contents}` : `1 ${singularUnit(p.unitLabel)}` }
+    : undefined;
 
   const save = async () => {
     setError(null); setSaving(true);
@@ -146,12 +151,12 @@ export function MovementForm({ productId, kind, onDone, prefill }: { productId: 
       {lotWarn && <div className="banner warn">{lotWarn}</div>}
 
       {(kind === "carico" || kind === "inventario") && <>
-        <section className="card"><h2>Quantità</h2><QuantityPicker value={qty} onChange={setQty} options={options} unitLabel={p.unitLabel} /></section>
+        <section className="card"><h2>Quantità</h2><QuantityPicker value={qty} onChange={setQty} options={options} unitLabel={p.unitLabel} loose={loose} /></section>
         {newLotFields}
       </>}
 
       {kind === "scarico" && <>
-        <section className="card"><h2>Quantità</h2><QuantityPicker value={qty} onChange={setQty} options={options} unitLabel={p.unitLabel} /></section>
+        <section className="card"><h2>Quantità</h2><QuantityPicker value={qty} onChange={setQty} options={options} unitLabel={p.unitLabel} loose={loose} /></section>
         {lotPicker}
       </>}
 
@@ -169,7 +174,7 @@ export function MovementForm({ productId, kind, onDone, prefill }: { productId: 
       {summary && kind !== "rettifica" && (
         <section className="summary">
           <div>{summary.lines.join(" · ")}</div>
-          <div className="sum-total">{kind === "scarico" ? "−" : "+"}{summary.total} {p.unitLabel}</div>
+          <div className="sum-total">{kind === "scarico" ? "−" : "+"}{unitCount(summary.total, p.unitLabel)}</div>
         </section>
       )}
 

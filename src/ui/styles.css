@@ -271,3 +271,10 @@ input.text, select.text { width: 100%; min-height: 52px; border: 0; border-radiu
 .card, .tile, .products-card, .status-card, .action-sq, .action-sm, .hero, .scan-card, .sq-actions button,
 .mv, .summary, .list-btn, .banner.backup-due, .searchbox, .viewer { box-shadow: var(--shadow); }
 .card .mv, .card .card { box-shadow: none; }
+
+/* Campo data su iPhone: stessa altezza e larghezza del campo lotto, senza sbordare */
+.duo { gap: 12px; }
+.field { min-width: 0; }
+.field input.text { width: 100%; min-width: 0; max-width: 100%; height: 52px; }
+input[type="date"].text { -webkit-appearance: none; appearance: none; display: flex; align-items: center; line-height: 52px; text-align: left; }
+input[type="date"].text::-webkit-date-and-time-value { text-align: left; margin: 0; }
