@@ -98,12 +98,6 @@ export function ProductDetail({ id, onMove }: { id: string; onMove: (kind: Movem
         </dl>
       </section>
 
-      <section className="card"><h2>Codici ({codes.length})</h2>
-        {codes.length === 0 && <p className="muted" style={{ margin: 0 }}>Nessun codice: si carica e scarica cercando il prodotto.</p>}
-        <ul className="results">{codes.map((c) => (
-          <li key={c.id}><div><code className="res-text">{c.raw}</code>{c.verify === "da-riverificare" && <span className="badge-warn"> da riverificare</span>}{c.origin === "alias-aic-auto" && <span className="muted small"> (alias AIC)</span>}</div>
-            <div className="muted small">{c.level} · una scansione = <b>{c.unitsPerScan}</b> {p.unitLabel}</div></li>))}</ul>
-      </section>
 
       {sheet && <MinStockSheet p={p} current={min} onClose={(ch) => { setSheet(false); if (ch) reload(); }} />}
     </div>
