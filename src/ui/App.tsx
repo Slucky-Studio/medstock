@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { useEdgeSwipe } from "./useEdgeSwipe.ts";
 import { usePwa } from "./usePwa.ts";
 import { applyUpdate } from "./pwa.ts";
 import { Home } from "./Home.tsx";
@@ -35,6 +36,8 @@ export function App() {
   const go = (s: Screen) => { setStack((st) => (s.name === "home" ? [s] : [...st, s])); window.scrollTo(0, 0); };
   const back = () => { setStack((st) => (st.length > 1 ? st.slice(0, -1) : st)); window.scrollTo(0, 0); };
   const replace = (s: Screen) => { setStack((st) => [...st.slice(0, -1), s]); window.scrollTo(0, 0); };
+  const pageRef = useRef<HTMLDivElement>(null);
+  useEdgeSwipe(pageRef, stack.length > 1, back);
   const title = screen.name === "pick" ? (screen.kind === "carico" ? "Carica" : "Scarica")
     : screen.name === "scanflow" ? (screen.mode === "carico" ? "Carica" : screen.mode === "scarico" ? "Scarica" : "Scansiona")
     : TITLES[screen.name];
@@ -42,7 +45,7 @@ export function App() {
   return (
     <>
       <Background />
-      <div className="app">
+      <div className="app" ref={pageRef}>
         {screen.name !== "home" && (
           <header className="topbar">
             <button className="round-btn" onClick={back} aria-label="Indietro"><Icon name="back" size={20} stroke={2} /></button>
