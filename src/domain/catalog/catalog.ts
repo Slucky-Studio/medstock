@@ -58,6 +58,9 @@ export function validateCatalog(input: unknown): Validation {
   const warnings: string[] = [];
   const c = input as Partial<CatalogFile> | null;
   if (!c || typeof c !== "object") return { ok: false, errors: ["Il file non contiene un oggetto JSON."] };
+  if ((c as { format?: unknown }).format === "medstock-backup") {
+    return { ok: false, errors: ["Questo è un file di backup, non un catalogo. Per rimettere i tuoi dati vai in Impostazioni → Ripristina da backup → Scegli il file di backup."] };
+  }
   if (c.format !== CATALOG_FORMAT) errors.push(`Formato non riconosciuto (atteso "${CATALOG_FORMAT}").`);
   if (c.version !== CATALOG_VERSION) errors.push(`Versione del formato non supportata: ${String(c.version)}.`);
   if (!Array.isArray(c.products) || c.products.length === 0) errors.push("Nessun prodotto nel file.");

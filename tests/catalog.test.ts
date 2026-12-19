@@ -67,3 +67,10 @@ test("ricerca: accenti, campi multipli, errori di battitura", () => {
   assert.ok(!matchesQuery(h, "beta"));
   assert.ok(matchesQuery(h, ""));
 });
+
+test("un backup importato come catalogo dà un messaggio chiaro", async () => {
+  const { validateCatalog } = await import("../src/domain/index.ts");
+  const v = validateCatalog({ format: "medstock-backup", version: 1 });
+  assert.equal(v.ok, false);
+  assert.match(v.errors.join(" "), /Ripristina da backup/);
+});
