@@ -37,3 +37,19 @@ export function unitCount(n: number, unitLabel: string): string {
 export function isContainerUnit(unitLabel: string): boolean {
   return /^(scatol|confezion|kit\b|pacc|bust)/i.test(unitLabel.trim());
 }
+
+/**
+ * Quante unità ci sono in una confezione, come testo (es. "6 sacche", "30 sacche" per un prodotto contato a scatole).
+ * Fonti, in ordine: "Unità per confezione" di Notion, confezione senza codice, codice di confezione. null se non si sa.
+ */
+export function packContents(p: { name: string; unitLabel: string; packageInfo: number | null },
+  packUnits: readonly number[] = [], codeUnits: readonly number[] = []): string | null {
+  const container = isContainerUnit(p.unitLabel);
+  if (p.packageInfo && p.packageInfo > 1) {
+    const noun = container ? (p.name.trim().split(/\s+/)[0] ?? "").toLowerCase() : p.unitLabel;
+    return noun ? `${p.packageInfo} ${noun}` : String(p.packageInfo);
+  }
+  if (container) return null;
+  const n = Math.max(0, ...packUnits.filter((u) => u > 1), ...codeUnits.filter((u) => u > 1));
+  return n > 1 ? `${n} ${p.unitLabel}` : null;
+}

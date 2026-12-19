@@ -284,3 +284,5 @@ input[type="date"].text::-webkit-date-and-time-value { text-align: left; margin:
 .date-ph { position: absolute; left: 16px; top: 0; bottom: 0; display: flex; align-items: center; color: var(--muted); font-size: 16px; pointer-events: none; }
 .date-wrap input.empty:not(:focus) { color: transparent; }
 .date-wrap input:focus + .date-ph { display: none; }
+
+.pack-chip { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; background: rgba(6, 32, 51, .12); border-radius: 999px; padding: 5px 12px; font-size: 14px; }

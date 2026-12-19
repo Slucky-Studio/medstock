@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { singularUnit, packName, unitCount, isContainerUnit, summarizeQuantity } from "../src/domain/index.ts";
+import { singularUnit, packName, unitCount, isContainerUnit, summarizeQuantity, packContents } from "../src/domain/index.ts";
 
 test("singolare dell'unità", () => {
   assert.equal(singularUnit("aghi"), "ago");
@@ -25,4 +25,13 @@ test("numero con unità al singolare o plurale", () => {
   assert.equal(isContainerUnit("scatole"), true);
   assert.equal(isContainerUnit("confezioni (paia)"), true);
   assert.equal(isContainerUnit("aghi"), false);
+});
+
+test("quante unità in una confezione", () => {
+  assert.equal(packContents({ name: "Prodotto Uno", unitLabel: "sacche", packageInfo: 6 }), "6 sacche");
+  assert.equal(packContents({ name: "Sacche Prova", unitLabel: "scatole", packageInfo: 30 }), "30 sacche");
+  assert.equal(packContents({ name: "Prodotto", unitLabel: "tappi", packageInfo: null }, [50]), "50 tappi");
+  assert.equal(packContents({ name: "Prodotto", unitLabel: "aghi", packageInfo: null }, [], [1, 12]), "12 aghi");
+  assert.equal(packContents({ name: "Prodotto", unitLabel: "rotoli", packageInfo: 1 }), null);
+  assert.equal(packContents({ name: "Prodotto", unitLabel: "confezioni", packageInfo: null }), null);
 });

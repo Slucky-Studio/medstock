@@ -3,7 +3,7 @@ import { getProduct } from "../storage/catalogRepo.ts";
 import { listMovements, lotsById, productBalances, resetProduct } from "../storage/stockRepo.ts";
 import { getThreshold } from "../storage/settingsRepo.ts";
 import type { MovementRow, LotRow } from "../storage/db.ts";
-import { isExpiringSoon, productLevel, ringFill } from "../domain/index.ts";
+import { isExpiringSoon, packContents, productLevel, ringFill } from "../domain/index.ts";
 import type { MovementKind } from "./MovementForm.tsx";
 import { lotLabel } from "./MovementForm.tsx";
 import { MovementList } from "./MovementList.tsx";
@@ -41,6 +41,7 @@ export function ProductDetail({ id, onMove }: { id: string; onMove: (kind: Movem
   const today = new Date().toISOString().slice(0, 10);
   const activeLots = bal.lots.filter((l) => l.qty > 0);
 
+  const inPack = packContents(p, packages.map((m) => m.units), codes.map((c) => c.unitsPerScan));
   return (
     <div className="stack">
       <section className="hero">
@@ -49,6 +50,7 @@ export function ProductDetail({ id, onMove }: { id: string; onMove: (kind: Movem
         {total === undefined
           ? <span style={{ fontSize: 18 }}>Non ancora contato</span>
           : <div className="row" style={{ alignItems: "baseline", gap: 8 }}><span className="big" style={{ flex: "none" }}>{total}</span><span style={{ fontSize: 18 }}>{p.unitLabel} nell'armadio</span></div>}
+        {inPack && <span className="pack-chip"><Icon name="scatola" size={16} />In una confezione: <b>{inPack}</b></span>}
         {fill !== null && <div className="bar"><div style={{ width: `${Math.round(fill * 100)}%` }} /></div>}
         <div className="row spread small">
           <span>{min !== null ? `Scorta minima ${min} · ${LEVEL_LABEL[level]}` : "Scorta minima non impostata"}</span>
@@ -91,7 +93,7 @@ export function ProductDetail({ id, onMove }: { id: string; onMove: (kind: Movem
           {p.ref && <><dt>REF</dt><dd><code>{p.ref}</code></dd></>}
           {p.notes && <><dt>Note</dt><dd>{p.notes}</dd></>}
           <dt>Si conta in</dt><dd>{p.unitLabel}</dd>
-          {packages.flatMap((m) => [<dt key={`t${m.id}`}>Confezione</dt>, <dd key={`d${m.id}`}>{m.label} = {m.units}</dd>])}
+          <dt>In una confezione</dt><dd>{inPack ?? <span className="muted">non indicato in Notion</span>}</dd>
           <dt>ID interno</dt><dd className="muted">{p.id}</dd>
         </dl>
       </section>
