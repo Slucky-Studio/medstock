@@ -278,3 +278,9 @@ input.text, select.text { width: 100%; min-height: 52px; border: 0; border-radiu
 .field input.text { width: 100%; min-width: 0; max-width: 100%; height: 52px; }
 input[type="date"].text { -webkit-appearance: none; appearance: none; display: flex; align-items: center; line-height: 52px; text-align: left; }
 input[type="date"].text::-webkit-date-and-time-value { text-align: left; margin: 0; }
+
+/* Esempio nel campo scadenza vuoto (il campo data non ha un "placeholder" vero) */
+.date-wrap { position: relative; display: block; }
+.date-ph { position: absolute; left: 16px; top: 0; bottom: 0; display: flex; align-items: center; color: var(--muted); font-size: 16px; pointer-events: none; }
+.date-wrap input.empty:not(:focus) { color: transparent; }
+.date-wrap input:focus + .date-ph { display: none; }

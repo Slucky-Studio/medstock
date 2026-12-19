@@ -136,7 +136,7 @@ export function MovementForm({ productId, kind, onDone, prefill }: { productId: 
     <section className="card">
       <h2>Lotto e scadenza <span className="muted small" style={{ fontWeight: 400 }}>facoltativi</span></h2>
       <div className="duo">
-        <label className="field"><span className="lab"><Icon name="calendario" size={16} />Scadenza</span><input className="text" type="date" value={expiry} onChange={(e) => setExpiry(e.target.value)} /></label>
+        <label className="field"><span className="lab"><Icon name="calendario" size={16} />Scadenza</span><span className="date-wrap"><input className={`text${expiry ? "" : " empty"}`} type="date" value={expiry} onChange={(e) => setExpiry(e.target.value)} />{!expiry && <span className="date-ph" aria-hidden="true">es. 31/12/2027</span>}</span></label>
         <label className="field"><span className="lab"><Icon name="etichetta" size={16} />Lotto</span><input className="text" placeholder="es. 26D15-T" value={lotNumber} onChange={(e) => setLotNumber(e.target.value)} /></label>
       </div>
     </section>
