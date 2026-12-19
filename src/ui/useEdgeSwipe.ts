@@ -11,7 +11,7 @@ export function useEdgeSwipe(target: RefObject<HTMLElement | null>, enabled: boo
 
   useEffect(() => {
     if (!enabled) return;
-    let startX = 0, startY = 0, startT = 0, dx = 0, active = false, decided = false, horizontal = false;
+    let startX = 0, startY = 0, startT = 0, dx = 0, active = false, decided = false, horizontal = false, startScroll = 0;
 
     const el = () => target.current;
     const setX = (x: number, animate: boolean) => {
@@ -24,7 +24,7 @@ export function useEdgeSwipe(target: RefObject<HTMLElement | null>, enabled: boo
       const t = ev.touches[0];
       if (!t || ev.touches.length > 1 || t.clientX > EDGE) { active = false; return; }
       active = true; decided = false; horizontal = false; dx = 0;
-      startX = t.clientX; startY = t.clientY; startT = Date.now();
+      startX = t.clientX; startY = t.clientY; startT = Date.now(); startScroll = window.scrollY;
     };
 
     const onMove = (ev: TouchEvent) => {
@@ -37,6 +37,7 @@ export function useEdgeSwipe(target: RefObject<HTMLElement | null>, enabled: boo
       }
       if (!horizontal) return;
       ev.preventDefault();
+      if (Math.abs(window.scrollY - startScroll) > 1) window.scrollTo(0, startScroll);
       dx = Math.max(0, mx);
       setX(dx, false);
     };

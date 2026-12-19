@@ -61,13 +61,20 @@ export function App() {
     restoreTo.current = null;
     window.scrollTo(0, y);
     if (y === 0) return;
-    let tries = 0, raf = 0;
+    // Su iPhone, dopo il gesto dal bordo, lo scorrimento "per inerzia" della pagina precedente può
+    // continuare e riportare in cima: per circa mezzo secondo si reimposta la posizione a ogni fotogramma.
+    let frames = 0, raf = 0, stop = false;
+    const cancel = () => { stop = true; };
+    window.addEventListener("touchstart", cancel, { once: true, passive: true });
+    window.addEventListener("wheel", cancel, { once: true, passive: true });
     const tick = () => {
-      window.scrollTo(0, y);
-      if (Math.abs(window.scrollY - y) > 2 && ++tries < 60) raf = requestAnimationFrame(tick);
+      if (stop) return;
+      frames++;
+      if (Math.abs(window.scrollY - y) > 1) window.scrollTo(0, y);
+      if (frames < 36 || (Math.abs(window.scrollY - y) > 1 && frames < 120)) raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
+    return () => { stop = true; cancelAnimationFrame(raf); window.removeEventListener("touchstart", cancel); window.removeEventListener("wheel", cancel); };
   }, [stack]);
   const uiFor = <T,>() => ({ initial: uiAt.current[depth] as T | undefined, onUi: (v: T) => { uiAt.current[depth] = v; } });
   const pageRef = useRef<HTMLDivElement>(null);
