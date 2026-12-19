@@ -41,7 +41,7 @@ export function Home({ go }: { go: (s: Screen) => void }) {
               <h1 className="status-title">{st.title}</h1>
               <div className="status-sub">{st.subtitle}</div>
               <div className="chips" style={{ marginTop: 10, flexWrap: "wrap" }}>
-                {c.riordinare > 0 && <span className="pill t-red"><i className="sw" />{c.riordinare} da riordinare</span>}
+                {c.riordinare > 0 && <span className="pill t-red"><i className="sw" />{c.riordinare} da ordinare</span>}
                 {c.calo > 0 && <span className="pill t-yellow"><i className="sw" />{c.calo} in calo</span>}
                 {c.scadenza > 0 && <span className="pill t-yellow"><i className="sw" />{c.scadenza} in scadenza</span>}
                 {c.daContare > 0 && <span className="pill t-grey"><i className="sw" />{c.daContare} da contare</span>}
@@ -67,7 +67,7 @@ export function Home({ go }: { go: (s: Screen) => void }) {
           <div className="pc-head"><span>Prodotti</span><span className="pc-arrow"><Icon name="freccia" size={18} stroke={2} /></span></div>
           <div className="pc-stats">
             <div><b>{rows.length}</b><span>materiali</span></div>
-            <div><b>{c.riordinare}</b><span>da riordinare</span></div>
+            <div><b>{c.riordinare}</b><span>da ordinare</span></div>
             <div><b>{c.scadenza}</b><span>in scadenza</span></div>
           </div>
         </button>

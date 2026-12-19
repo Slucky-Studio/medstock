@@ -30,13 +30,13 @@ export function Products({ onOpen, pickFor }: { onOpen: (id: string) => void; pi
   const filters = useMemo(() => {
     const cats = [...new Set((rows ?? []).flatMap((r) => r.p.categories))].sort();
     const sups = [...new Set((rows ?? []).map((r) => r.p.supplier).filter((s): s is string => !!s))].sort();
-    return applyOrder(["Da riordinare", "Da contare", ...cats, ...sups], chipOrder);
+    return applyOrder(["Da ordinare", "Da contare", ...cats, ...sups], chipOrder.map((c) => c === "Da riordinare" ? "Da ordinare" : c));
   }, [rows, chipOrder]);
 
   const filtered = useMemo(() => (rows ?? []).filter((r) => {
     if (pickFor === "scarico" && !(r.total && r.total > 0)) return false;
     const f = filter;
-    const okF = !f || (f === "Da riordinare" ? r.level === "riordinare" || r.level === "calo" : f === "Da contare" ? r.level === "da-contare"
+    const okF = !f || (f === "Da ordinare" ? r.level === "riordinare" || r.level === "calo" : f === "Da contare" ? r.level === "da-contare"
       : r.p.categories.includes(f) || r.p.supplier === f);
     return okF && matchesQuery(hay.get(r.p.id) ?? "", q);
   }), [rows, q, filter, hay, pickFor]);

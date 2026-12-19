@@ -22,7 +22,7 @@ export function MinStockSheet({ p, current, onClose }: { p: ProductRow; current:
         </div>
         {sug !== null && <button className="suggest" onClick={() => setV(sug)}><span>Suggerita: <b>{sug}</b> · 2 settimane di fabbisogno</span><b>Usa</b></button>}
         <div className="legend">
-          <span><i style={{ background: "var(--red)" }} />meno di {b.redBelow}: da riordinare</span>
+          <span><i style={{ background: "var(--red)" }} />meno di {b.redBelow}: da ordinare</span>
           <span><i style={{ background: "var(--yellow)" }} />da {b.yellowFrom} a {b.yellowTo}: in calo</span>
           <span><i style={{ background: "var(--green)" }} />da {b.greenFrom} in su: a posto</span>
         </div>

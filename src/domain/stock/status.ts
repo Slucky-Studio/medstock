@@ -41,7 +41,7 @@ export interface HomeCounts { riordinare: number; calo: number; daContare: numbe
 export type HomeTone = "red" | "yellow" | "green" | "grey";
 
 export function homeStatus(c: HomeCounts): { tone: HomeTone; title: string; subtitle: string } {
-  if (c.riordinare > 0) return { tone: "red", title: c.riordinare === 1 ? "1 da riordinare" : `${c.riordinare} da riordinare`, subtitle: c.riordinare === 1 ? "è sotto la scorta minima" : "sono sotto la scorta minima" };
+  if (c.riordinare > 0) return { tone: "red", title: c.riordinare === 1 ? "1 da ordinare" : `${c.riordinare} da ordinare`, subtitle: c.riordinare === 1 ? "è sotto la scorta minima" : "sono sotto la scorta minima" };
   if (c.calo > 0 || c.scadenza > 0) return { tone: "yellow", title: "Da tenere d'occhio", subtitle: "niente di urgente, ma qualcosa cala o scade" };
   if (c.daContare > 0) return { tone: "grey", title: "Inventario da finire", subtitle: `${c.daContare} ${c.daContare === 1 ? "materiale" : "materiali"} ancora da contare` };
   return { tone: "green", title: "Tutto in ordine", subtitle: c.senzaSoglia ? "imposta le scorte minime per avvisi più precisi" : "nessun materiale sotto scorta" };

@@ -8,7 +8,7 @@ import { isExpiringSoon, productLevel, ringFill, type ProductLevel } from "../do
 export interface InvRow { p: ProductRow; total: number | undefined; min: number | null; level: ProductLevel; fill: number | null; expiring: number }
 
 export const LEVEL_LABEL: Record<ProductLevel, string> = {
-  riordinare: "da riordinare", calo: "in calo", ok: "a posto", "da-contare": "da contare", "senza-soglia": "scorta minima da impostare",
+  riordinare: "da ordinare", calo: "in calo", ok: "a posto", "da-contare": "da contare", "senza-soglia": "scorta minima da impostare",
 };
 
 export async function loadInventory(): Promise<InvRow[]> {

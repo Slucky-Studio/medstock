@@ -26,8 +26,8 @@ test("anello e suggerimento", () => {
 
 test("stato Home: rosso > giallo > grigio > verde", () => {
   const z = { riordinare: 0, calo: 0, daContare: 0, scadenza: 0, ok: 0, senzaSoglia: 0 };
-  assert.equal(homeStatus({ ...z, riordinare: 2, calo: 1, daContare: 3 }).title, "2 da riordinare");
-  assert.equal(homeStatus({ ...z, riordinare: 1 }).title, "1 da riordinare");
+  assert.equal(homeStatus({ ...z, riordinare: 2, calo: 1, daContare: 3 }).title, "2 da ordinare");
+  assert.equal(homeStatus({ ...z, riordinare: 1 }).title, "1 da ordinare");
   assert.equal(homeStatus({ ...z, scadenza: 1, daContare: 3 }).tone, "yellow");
   assert.equal(homeStatus({ ...z, daContare: 1 }).subtitle, "1 materiale ancora da contare");
   assert.equal(homeStatus({ ...z, ok: 5 }).title, "Tutto in ordine");
