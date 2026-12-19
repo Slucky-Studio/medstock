@@ -3,9 +3,9 @@ import { db, type ThresholdRow } from "./db.ts";
 
 export type Theme = "dark" | "light" | "auto";
 export type Background = "nero" | "scaffali" | "puntini" | "quadretti" | "onde" | "pillole";
-export interface AppSettings { theme: Theme; background: Background; name: string }
+export interface AppSettings { theme: Theme; background: Background; name: string; /** ordine dei filtri in Prodotti */ chipOrder: string[] }
 
-export const DEFAULT_SETTINGS: AppSettings = { theme: "dark", background: "scaffali", name: "" };
+export const DEFAULT_SETTINGS: AppSettings = { theme: "dark", background: "scaffali", name: "", chipOrder: [] };
 
 export async function getSettings(): Promise<AppSettings> {
   const row = await db.meta.get("settings");

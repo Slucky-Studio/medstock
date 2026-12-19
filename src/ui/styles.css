@@ -80,10 +80,13 @@ input.text, select.text { width: 100%; min-height: 52px; border: 0; border-radiu
 .searchbox input { flex: 1; border: 0; background: transparent; color: var(--text); font-size: 16px; outline: none; min-width: 0; }
 
 /* Pillole / filtri */
-.chips { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
+.chips { display: flex; gap: 8px; overflow-x: auto; padding: 7px 8px; margin: -7px -8px; scrollbar-width: none; }
 .chips::-webkit-scrollbar { display: none; }
 .chip { min-height: 38px; padding: 0 16px; border-radius: 999px; background: var(--card); font-size: 14px; font-weight: 400; white-space: nowrap; flex: none; }
 .chip.on { background: var(--azure); color: var(--azure-ink); font-weight: 500; }
+.chip { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; transition: transform .12s, box-shadow .12s, opacity .12s; }
+.chips.reordering .chip:not(.dragging) { opacity: .7; }
+.chip.dragging { transform: scale(1.1); box-shadow: 0 0 0 2px var(--azure), 0 6px 16px rgba(0,0,0,.35); opacity: 1; position: relative; z-index: 2; }
 .pill { display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; padding: 5px 12px; font-size: 13px; }
 .pill .sw { width: 9px; height: 13px; border-radius: 3px; }
 .t-red { background: var(--red-soft); color: var(--red-text); } .t-red .sw { background: var(--red); }

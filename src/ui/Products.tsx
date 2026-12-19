@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { db } from "../storage/db.ts";
-import { matchesQuery, searchText } from "../domain/index.ts";
+import { applyOrder, matchesQuery, searchText } from "../domain/index.ts";
+import { getSettings, saveSettings } from "../storage/settingsRepo.ts";
+import { ReorderChips } from "./ReorderChips.tsx";
 import { Icon } from "./Icons.tsx";
 import { Ring } from "./Ring.tsx";
 import { LEVEL_LABEL, useInventory } from "./useInventory.ts";
@@ -11,6 +13,8 @@ export function Products({ onOpen, pickFor }: { onOpen: (id: string) => void; pi
   const [codes, setCodes] = useState<Map<string, string[]>>(new Map());
   const [q, setQ] = useState("");
   const [filter, setFilter] = useState<string>("");
+  const [chipOrder, setChipOrder] = useState<string[]>([]);
+  useEffect(() => { void getSettings().then((st) => setChipOrder(st.chipOrder)); }, []);
   useEffect(() => {
     void db.codes.toArray().then((cs) => {
       const m = new Map<string, string[]>();
@@ -26,8 +30,8 @@ export function Products({ onOpen, pickFor }: { onOpen: (id: string) => void; pi
   const filters = useMemo(() => {
     const cats = [...new Set((rows ?? []).flatMap((r) => r.p.categories))].sort();
     const sups = [...new Set((rows ?? []).map((r) => r.p.supplier).filter((s): s is string => !!s))].sort();
-    return ["Da riordinare", "Da contare", ...cats, ...sups];
-  }, [rows]);
+    return applyOrder(["Da riordinare", "Da contare", ...cats, ...sups], chipOrder);
+  }, [rows, chipOrder]);
 
   const filtered = useMemo(() => (rows ?? []).filter((r) => {
     if (pickFor === "scarico" && !(r.total && r.total > 0)) return false;
@@ -45,10 +49,8 @@ export function Products({ onOpen, pickFor }: { onOpen: (id: string) => void; pi
       {pickFor && <p className="muted" style={{ margin: 0 }}>Scegli il materiale da {pickFor === "carico" ? "caricare" : "scaricare"}{pickFor === "scarico" ? " (solo quelli presenti nell'armadio)" : ""}.</p>}
       <label className="searchbox"><Icon name="cerca" size={20} stroke={2} />
         <input type="search" placeholder="Cerca nome, fornitore, REF…" value={q} onChange={(e) => setQ(e.target.value)} /></label>
-      <div className="chips">
-        <button className={`chip ${filter === "" ? "on" : ""}`} onClick={() => setFilter("")}>Tutti</button>
-        {filters.map((f) => <button key={f} className={`chip ${filter === f ? "on" : ""}`} onClick={() => setFilter(filter === f ? "" : f)}>{f}</button>)}
-      </div>
+      <ReorderChips items={filters} active={filter} onPick={setFilter}
+        onReorder={(o) => { setChipOrder(o); void saveSettings({ chipOrder: o }); }} />
       <div className="tiles">
         {filtered.map((r) => (
           <button key={r.p.id} className={`tile lv-${r.level}`} onClick={() => onOpen(r.p.id)}>
