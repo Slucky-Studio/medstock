@@ -41,10 +41,10 @@ export function Home({ go }: { go: (s: Screen) => void }) {
               <h1 className="status-title">{st.title}</h1>
               <div className="status-sub">{st.subtitle}</div>
               <div className="chips" style={{ marginTop: 10, flexWrap: "wrap" }}>
-                {c.riordinare > 0 && <span className="pill t-red"><i className="sw" />{c.riordinare} da ordinare</span>}
-                {c.calo > 0 && <span className="pill t-yellow"><i className="sw" />{c.calo} in calo</span>}
-                {c.scadenza > 0 && <span className="pill t-yellow"><i className="sw" />{c.scadenza} in scadenza</span>}
-                {c.daContare > 0 && <span className="pill t-grey"><i className="sw" />{c.daContare} da contare</span>}
+                {c.riordinare > 0 && <button className="pill t-red tap" onClick={() => go({ name: "products", filter: "Da ordinare" })}><i className="sw" />{c.riordinare} da ordinare</button>}
+                {c.calo > 0 && <button className="pill t-yellow tap" onClick={() => go({ name: "products", filter: "In calo" })}><i className="sw" />{c.calo} in calo</button>}
+                {c.scadenza > 0 && <button className="pill t-yellow tap" onClick={() => go({ name: "products", filter: "In scadenza" })}><i className="sw" />{c.scadenza} in scadenza</button>}
+                {c.daContare > 0 && <button className="pill t-grey tap" onClick={() => go({ name: "products", filter: "Da contare" })}><i className="sw" />{c.daContare} da contare</button>}
               </div>
             </div>
             <span className="status-dot" />

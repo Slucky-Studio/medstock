@@ -5,7 +5,7 @@ import { getSettings, saveSettings } from "../storage/settingsRepo.ts";
 import { ReorderChips } from "./ReorderChips.tsx";
 import { Icon } from "./Icons.tsx";
 import { Ring } from "./Ring.tsx";
-import { LEVEL_LABEL, useInventory } from "./useInventory.ts";
+import { LEVEL_LABEL, useInventory, type InvRow } from "./useInventory.ts";
 
 /** Elenco a mattonelle. In modalità "pick" serve a scegliere il prodotto per un carico/scarico. */
 export interface ProductsUi { q: string; filter: string }
@@ -37,13 +37,18 @@ export function Products({ onOpen, pickFor, initial, onUi }: {
   const filters = useMemo(() => {
     const cats = [...new Set((rows ?? []).flatMap((r) => r.p.categories))].sort();
     const sups = [...new Set((rows ?? []).map((r) => r.p.supplier).filter((s): s is string => !!s))].sort();
-    return applyOrder(["Da ordinare", "Da contare", ...cats, ...sups], chipOrder.map((c) => c === "Da riordinare" ? "Da ordinare" : c));
-  }, [rows, chipOrder]);
+    const any = (fn: (r: InvRow) => boolean) => (rows ?? []).some(fn);
+    // "In calo" e "In scadenza" compaiono solo quando c'è qualcosa (o se sono il filtro attivo).
+    const status = ["Da ordinare", ...(any((r) => r.level === "calo") || filter === "In calo" ? ["In calo"] : []),
+      ...(any((r) => r.expiring > 0) || filter === "In scadenza" ? ["In scadenza"] : []), "Da contare"];
+    return applyOrder([...status, ...cats, ...sups], chipOrder.map((c) => c === "Da riordinare" ? "Da ordinare" : c));
+  }, [rows, chipOrder, filter]);
 
   const filtered = useMemo(() => (rows ?? []).filter((r) => {
     if (pickFor === "scarico" && !(r.total && r.total > 0)) return false;
     const f = filter;
-    const okF = !f || (f === "Da ordinare" ? r.level === "riordinare" || r.level === "calo" : f === "Da contare" ? r.level === "da-contare"
+    const okF = !f || (f === "Da ordinare" ? r.level === "riordinare" : f === "In calo" ? r.level === "calo"
+      : f === "In scadenza" ? r.expiring > 0 : f === "Da contare" ? r.level === "da-contare"
       : r.p.categories.includes(f) || r.p.supplier === f);
     return okF && matchesQuery(hay.get(r.p.id) ?? "", q);
   }), [rows, q, filter, hay, pickFor]);

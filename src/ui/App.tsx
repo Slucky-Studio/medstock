@@ -17,7 +17,7 @@ import { Icon } from "./Icons.tsx";
 
 /** Navigazione a stato interno: l'URL non cambia mai (evita i problemi della fotocamera nelle PWA iOS). */
 export type Screen =
-  | { name: "home" } | { name: "scan" } | { name: "products" } | { name: "import" }
+  | { name: "home" } | { name: "scan" } | { name: "products"; filter?: string } | { name: "import" }
   | { name: "history" } | { name: "settings" } | { name: "minstock" }
   | { name: "scanflow"; mode: ScanMode }
   | { name: "pick"; kind: "carico" | "scarico"; gs1?: { lot: string | null; expiry: string | null } | null }
@@ -102,7 +102,7 @@ export function App() {
         <main className="content">
           {screen.name === "home" && <Home go={go} />}
           {screen.name === "scan" && <ScanTest onOpenProduct={(id) => go({ name: "product", id, from: screen })} />}
-          {screen.name === "products" && <Products {...uiFor<ProductsUi>()} onOpen={(id) => go({ name: "product", id, from: screen })} />}
+          {screen.name === "products" && <Products {...uiFor<ProductsUi>()} initial={(uiAt.current[depth] as ProductsUi | undefined) ?? (screen.filter ? { q: "", filter: screen.filter } : undefined)} onOpen={(id) => go({ name: "product", id, from: screen })} />}
           {screen.name === "scanflow" && <ScanFlow key={screen.mode} mode={screen.mode}
             onOpenProduct={(id) => replace({ name: "product", id, from: { name: "home" } })}
             onContinue={(id, prefill) => replace({ name: "move", id, kind: screen.mode === "scarico" ? "scarico" : "carico", from: { name: "home" }, prefill })}

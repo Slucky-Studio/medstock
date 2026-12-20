@@ -310,3 +310,7 @@ input::placeholder, textarea::placeholder { color: var(--muted); opacity: .6; }
 input[type="month"].text { -webkit-appearance: none; appearance: none; display: flex; align-items: center; line-height: 52px; text-align: left; }
 input[type="month"].text::-webkit-date-and-time-value { text-align: left; margin: 0; }
 .lot-sugg .chip:not(.on), .card .chip:not(.on) { background: var(--card-2); }
+
+/* Pillole della Home toccabili */
+button.pill.tap { border: 0; min-height: 32px; font: inherit; cursor: pointer; }
+button.pill.tap:active { transform: scale(.96); }
