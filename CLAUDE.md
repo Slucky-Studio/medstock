@@ -35,6 +35,7 @@ Fasi 0–5 completate e verificate dall'utente sull'iPhone, più la grafica "sti
 - UI: Home con stato e ripiani, Prodotti a mattonelle con anello, scheda prodotto, carico/scarico/inventario/correzione, storico con filtri, impostazioni, backup e ripristino;
 - fase 6 fatta (da verificare sull'iPhone): Carica/Scarica aprono la fotocamera (`ScanFlow` + `CameraView`), le scansioni si sommano (`domain/stock/scan.ts`), lotto/scadenza dai GS1 precompilano il modulo; "Scegli dalla lista" resta; Scansiona in Home apre la scheda; la pagina di prova tecnica è in Impostazioni;
 - filtri di Prodotti riordinabili (tieni premuto e trascina), ordine in `settings.chipOrder`;
+- "Aggiungi/Cambia lotto e scadenza" nella scheda (`assignLot`): due correzioni nella stessa transazione, i movimenti restano immutabili;
 - prossima: rifiniture fase 7.
 - Le icone dei materiali arrivano dal campo `icon` del file catalogo (privato), mai dal codice.
 

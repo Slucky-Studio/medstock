@@ -297,3 +297,9 @@ input::placeholder, textarea::placeholder { color: var(--muted); opacity: .6; }
 .hero.h-riordinare .bar, .hero.h-calo .bar { background: color-mix(in srgb, currentColor 18%, transparent); }
 .hero.h-riordinare .bar > div, .hero.h-calo .bar > div { background: currentColor; }
 .hero.h-riordinare .set-min, .hero.h-calo .set-min, .hero.h-riordinare .pack-chip, .hero.h-calo .pack-chip { background: color-mix(in srgb, currentColor 14%, transparent); color: inherit; }
+
+/* Righe dei lotti nella scheda, con tasto per assegnare lotto e scadenza */
+.lot-row { display: flex; flex-direction: column; gap: 6px; padding: 8px 0; border-top: 1px solid var(--line, rgba(127,127,127,.15)); }
+.lot-row:first-of-type { border-top: 0; }
+.lot-edit { align-self: flex-start; min-height: 36px; padding: 0 14px; border-radius: 18px; display: inline-flex; align-items: center; gap: 6px; font-size: 14px; background: var(--card-2, rgba(127,127,127,.12)) !important; color: var(--text); }
+.lot-edit.strong { background: var(--azure) !important; color: var(--azure-ink); font-weight: 500; }

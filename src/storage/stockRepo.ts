@@ -49,6 +49,29 @@ export async function recordMovement(m: NewMovement): Promise<MovementRow> {
   });
 }
 
+const fmtLot = (l: { lotNumber: string | null; expiry: string | null }) =>
+  [l.lotNumber ? `lotto ${l.lotNumber}` : "lotto non specificato", l.expiry ? `scade ${new Date(`${l.expiry}T00:00:00`).toLocaleDateString("it-IT")}` : null].filter(Boolean).join(", ");
+
+/**
+ * Assegna lotto e scadenza a una parte dei pezzi di un lotto (es. "non specificato"), senza toccare i movimenti
+ * già registrati: due correzioni nella stessa transazione, una in uscita dal lotto vecchio e una in entrata nel nuovo.
+ */
+export async function assignLot(productId: string, fromLotId: string, qty: number, lotNumber: string | null, expiry: string | null): Promise<LotRow> {
+  if (!Number.isSafeInteger(qty) || qty <= 0) throw new StockError("La quantità deve essere un numero intero maggiore di zero.", 0);
+  const ln = lotNumber?.trim() || null, ex = expiry || null;
+  if (!ln && !ex) throw new StockError("Scrivi almeno il lotto o la scadenza.", 0);
+  return db.transaction("rw", db.movements, db.stock, db.lots, async () => {
+    const from = await db.lots.get(fromLotId);
+    if (!from || from.productId !== productId) throw new StockError("Lotto di partenza non trovato.", 0);
+    const to = await findOrCreateLot(productId, ln, ex);
+    if (to.id === from.id) throw new StockError("Lotto e scadenza sono già questi.", 0);
+    const detail = [`${qty} da ${fmtLot(from)} a ${fmtLot(to)}`];
+    await recordMovement({ productId, lotId: from.id, type: "RETTIFICA_NEG", qty, source: "rettifica", note: "Lotto assegnato", detail });
+    await recordMovement({ productId, lotId: to.id, type: "RETTIFICA_POS", qty, source: "rettifica", note: "Lotto assegnato", detail });
+    return to;
+  });
+}
+
 export async function productBalances(productId: string): Promise<{ total: number; lots: LotBalance[]; hasMovements: boolean }> {
   const [lots, stock, count] = await Promise.all([
     db.lots.where("productId").equals(productId).toArray(),

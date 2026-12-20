@@ -8,6 +8,7 @@ import type { MovementKind } from "./MovementForm.tsx";
 import { lotLabel } from "./MovementForm.tsx";
 import { MovementList } from "./MovementList.tsx";
 import { MinStockSheet } from "./MinStockSheet.tsx";
+import { AssignLotSheet } from "./AssignLotSheet.tsx";
 import { Icon } from "./Icons.tsx";
 import { LEVEL_LABEL } from "./useInventory.ts";
 
@@ -21,11 +22,13 @@ export function ProductDetail({ id, onMove }: { id: string; onMove: (kind: Movem
   const [moves, setMoves] = useState<MovementRow[]>([]);
   const [lots, setLots] = useState<Map<string, LotRow>>(new Map());
   const [sheet, setSheet] = useState(false);
+  const [assign, setAssign] = useState<{ lot: LotRow; qty: number } | null>(null);
   const [armed, setArmed] = useState(false);
   const reload = () => {
     void productBalances(id).then(setBal);
     void listMovements(id, 1000).then(setMoves);
     void getThreshold(id).then(setMin);
+    void lotsById().then(setLots);
   };
   useEffect(() => { void getProduct(id).then(setData); void lotsById().then(setLots); reload(); }, [id]);
   const onReset = async () => {
@@ -71,7 +74,12 @@ export function ProductDetail({ id, onMove }: { id: string; onMove: (kind: Movem
         <section className="card"><h2>Lotti</h2>
           {activeLots.map(({ lot, qty }, i) => {
             const soon = isExpiringSoon(lot.expiry, today);
-            return <div key={lot.id} className="kv"><span>{lotLabel(lot)}</span><span className={`pill ${soon ? "t-yellow" : "t-azure"}`}>{qty}{i === 0 && activeLots.length > 1 ? " · prima" : ""}{soon ? " · in scadenza" : ""}</span></div>;
+            const unspecified = !lot.lotNumber && !lot.expiry;
+            return <div key={lot.id} className="lot-row">
+              <div className="kv"><span>{lotLabel(lot)}</span><span className={`pill ${soon ? "t-yellow" : "t-azure"}`}>{qty}{i === 0 && activeLots.length > 1 ? " · prima" : ""}{soon ? " · in scadenza" : ""}</span></div>
+              {p.status === "active" && <button className={`lot-edit ${unspecified ? "strong" : ""}`} onClick={() => setAssign({ lot, qty })}>
+                <Icon name={unspecified ? "etichetta" : "correggi"} size={16} />{unspecified ? "Aggiungi lotto e scadenza" : "Cambia lotto o scadenza"}</button>}
+            </div>;
           })}
         </section>
       )}
@@ -99,6 +107,7 @@ export function ProductDetail({ id, onMove }: { id: string; onMove: (kind: Movem
       </section>
 
 
+      {assign && <AssignLotSheet p={p} lot={assign.lot} qty={assign.qty} onClose={(ch) => { setAssign(null); if (ch) reload(); }} />}
       {sheet && <MinStockSheet p={p} current={min} onClose={(ch) => { setSheet(false); if (ch) reload(); }} />}
     </div>
   );
