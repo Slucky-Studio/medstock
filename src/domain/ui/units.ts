@@ -53,3 +53,13 @@ export function packContents(p: { name: string; unitLabel: string; packageInfo: 
   const n = Math.max(0, ...packUnits.filter((u) => u > 1), ...codeUnits.filter((u) => u > 1));
   return n > 1 ? `${n} ${p.unitLabel}` : null;
 }
+
+/** "2027-05" o "2027-05-12" → ultimo giorno di quel mese, "2027-05-31". Stringa vuota se non valida. */
+export function endOfMonth(value: string): string {
+  const m = /^(\d{4})-(\d{2})/.exec(value);
+  if (!m) return "";
+  const y = Number(m[1]), mo = Number(m[2]);
+  if (mo < 1 || mo > 12) return "";
+  const last = new Date(Date.UTC(y, mo, 0)).getUTCDate();
+  return `${m[1]}-${m[2]}-${String(last).padStart(2, "0")}`;
+}

@@ -3,6 +3,7 @@ import { assignLot, StockError } from "../storage/stockRepo.ts";
 import type { LotRow, ProductRow } from "../storage/db.ts";
 import { lotLabel } from "./MovementForm.tsx";
 import { Icon } from "./Icons.tsx";
+import { ExpiryInput } from "./ExpiryInput.tsx";
 import { LotSuggestions } from "./LotSuggestions.tsx";
 
 /** Pannello dal basso: assegna (o cambia) lotto e scadenza a una parte dei pezzi di un lotto. */
@@ -28,7 +29,7 @@ export function AssignLotSheet({ p, lot, qty, onClose }: { p: ProductRow; lot: L
 
         <div className="duo">
           <label className="field"><span className="lab"><Icon name="calendario" size={16} />Scadenza</span>
-            <span className="date-wrap"><input className={`text${expiry ? "" : " empty"}`} type="date" value={expiry} onChange={(e) => setExpiry(e.target.value)} />{!expiry && <span className="date-ph" aria-hidden="true">es. 31/12/2027</span>}</span></label>
+            <ExpiryInput value={expiry} onChange={setExpiry} /></label>
           <label className="field"><span className="lab"><Icon name="etichetta" size={16} />Lotto</span>
             <input className="text" placeholder="es. 26D15-T" value={lotNumber} onChange={(e) => setLotNumber(e.target.value)} autoCapitalize="characters" /></label>
         </div>

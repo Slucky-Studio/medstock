@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { singularUnit, packName, unitCount, isContainerUnit, summarizeQuantity, packContents } from "../src/domain/index.ts";
+import { singularUnit, packName, unitCount, isContainerUnit, summarizeQuantity, packContents, endOfMonth } from "../src/domain/index.ts";
 
 test("singolare dell'unità", () => {
   assert.equal(singularUnit("aghi"), "ago");
@@ -34,4 +34,13 @@ test("quante unità in una confezione", () => {
   assert.equal(packContents({ name: "Prodotto", unitLabel: "aghi", packageInfo: null }, [], [1, 12]), "12 aghi");
   assert.equal(packContents({ name: "Prodotto", unitLabel: "rotoli", packageInfo: 1 }), null);
   assert.equal(packContents({ name: "Prodotto", unitLabel: "confezioni", packageInfo: null }), null);
+});
+
+test("scadenza all'ultimo giorno del mese", () => {
+  assert.equal(endOfMonth("2027-05"), "2027-05-31");
+  assert.equal(endOfMonth("2028-02-10"), "2028-02-29");
+  assert.equal(endOfMonth("2027-02"), "2027-02-28");
+  assert.equal(endOfMonth("2027-04-01"), "2027-04-30");
+  assert.equal(endOfMonth(""), "");
+  assert.equal(endOfMonth("2027-13"), "");
 });
