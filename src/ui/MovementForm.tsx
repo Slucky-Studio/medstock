@@ -3,6 +3,7 @@ import { getProduct } from "../storage/catalogRepo.ts";
 import { findOrCreateLot, productBalances, recordMovement, StockError, type LotBalance } from "../storage/stockRepo.ts";
 import { adjustmentFor, groupScans, isContainerUnit, matchLot, singularUnit, summarizeQuantity, unitCount } from "../domain/index.ts";
 import type { ScanPrefill } from "./ScanFlow.tsx";
+import { LotSuggestions } from "./LotSuggestions.tsx";
 import { Icon } from "./Icons.tsx";
 import { QuantityPicker, emptyQty, toParts, type PackOption, type QtyState } from "./QuantityPicker.tsx";
 
@@ -139,6 +140,7 @@ export function MovementForm({ productId, kind, onDone, prefill }: { productId: 
         <label className="field"><span className="lab"><Icon name="calendario" size={16} />Scadenza</span><span className="date-wrap"><input className={`text${expiry ? "" : " empty"}`} type="date" value={expiry} onChange={(e) => setExpiry(e.target.value)} />{!expiry && <span className="date-ph" aria-hidden="true">es. 31/12/2027</span>}</span></label>
         <label className="field"><span className="lab"><Icon name="etichetta" size={16} />Lotto</span><input className="text" placeholder="es. 26D15-T" value={lotNumber} onChange={(e) => setLotNumber(e.target.value)} /></label>
       </div>
+      <LotSuggestions productId={productId} lotNumber={lotNumber} expiry={expiry} onPick={(l, e) => { setLotNumber(l); setExpiry(e); }} />
     </section>
   );
 

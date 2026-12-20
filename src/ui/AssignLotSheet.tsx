@@ -3,6 +3,7 @@ import { assignLot, StockError } from "../storage/stockRepo.ts";
 import type { LotRow, ProductRow } from "../storage/db.ts";
 import { lotLabel } from "./MovementForm.tsx";
 import { Icon } from "./Icons.tsx";
+import { LotSuggestions } from "./LotSuggestions.tsx";
 
 /** Pannello dal basso: assegna (o cambia) lotto e scadenza a una parte dei pezzi di un lotto. */
 export function AssignLotSheet({ p, lot, qty, onClose }: { p: ProductRow; lot: LotRow; qty: number; onClose: (changed: boolean) => void }) {
@@ -31,6 +32,7 @@ export function AssignLotSheet({ p, lot, qty, onClose }: { p: ProductRow; lot: L
           <label className="field"><span className="lab"><Icon name="etichetta" size={16} />Lotto</span>
             <input className="text" placeholder="es. 26D15-T" value={lotNumber} onChange={(e) => setLotNumber(e.target.value)} autoCapitalize="characters" /></label>
         </div>
+        <LotSuggestions productId={p.id} lotNumber={lotNumber} expiry={expiry} exclude={lot.id} onPick={(l, e) => { setLotNumber(l); setExpiry(e); }} />
 
         <div><span className="small">Quanti pezzi riguarda (su {qty})</span>
           <div className="big-stepper">
