@@ -314,3 +314,6 @@ input[type="month"].text::-webkit-date-and-time-value { text-align: left; margin
 /* Pillole della Home toccabili */
 button.pill.tap { border: 0; min-height: 32px; font: inherit; cursor: pointer; }
 button.pill.tap:active { transform: scale(.96); }
+
+/* Schermate rimaste aperte sotto: nascoste, tranne quella che si intravede durante il gesto indietro */
+.layer[hidden]:not([data-peek]) { display: none !important; }

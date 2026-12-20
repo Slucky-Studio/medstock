@@ -1,3 +1,4 @@
+import { useRefresh } from "./useRefresh.ts";
 import { useEffect, useState } from "react";
 import { listProducts } from "../storage/catalogRepo.ts";
 import { allTotals } from "../storage/stockRepo.ts";
@@ -26,5 +27,6 @@ export async function loadInventory(): Promise<InvRow[]> {
 export function useInventory(): InvRow[] | null {
   const [rows, setRows] = useState<InvRow[] | null>(null);
   useEffect(() => { void loadInventory().then(setRows); }, []);
+  useRefresh(() => { void loadInventory().then(setRows); });
   return rows;
 }

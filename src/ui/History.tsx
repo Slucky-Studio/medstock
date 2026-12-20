@@ -1,3 +1,4 @@
+import { useRefresh } from "./useRefresh.ts";
 import { useEffect, useMemo, useState } from "react";
 import { listMovements, lotsById, resetOperationalData } from "../storage/stockRepo.ts";
 import { listProducts } from "../storage/catalogRepo.ts";
@@ -22,6 +23,7 @@ export function History() {
     void listProducts(true).then((p) => setProducts(new Map(p.map((x) => [x.id, x]))));
   };
   useEffect(load, []);
+  useRefresh(load);
   const filtered = useMemo(() => {
     const monthAgo = Date.now() - 31 * 86_400_000;
     return (rows ?? []).filter((m) => {

@@ -1,3 +1,4 @@
+import { useRefresh } from "./useRefresh.ts";
 import { useEffect, useState } from "react";
 import type { Screen } from "./App.tsx";
 import { createBackup, hasAnyData, lastBackupAt, markBackupDone, readBackupFile, restoreBackup, saveFile, type ReadResult } from "../storage/backupRepo.ts";
@@ -25,6 +26,7 @@ export function Settings({ go }: { go: (s: Screen) => void }) {
     void getSettings().then(setSt);
     void Promise.all([getThresholds(), listProducts()]).then(([t, p]) => setMins({ set: p.filter((x) => t.has(x.id)).length, all: p.length }));
   }, []);
+  useRefresh(() => void Promise.all([getThresholds(), listProducts()]).then(([t, p]) => setMins({ set: p.filter((x) => t.has(x.id)).length, all: p.length })));
   const upd = async (patch: Partial<AppSettings>) => setSt(await saveSettings(patch));
 
   const doBackup = async () => {

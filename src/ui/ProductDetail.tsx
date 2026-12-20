@@ -1,3 +1,4 @@
+import { useRefresh } from "./useRefresh.ts";
 import { useEffect, useState } from "react";
 import { getProduct } from "../storage/catalogRepo.ts";
 import { listMovements, lotsById, productBalances, resetProduct } from "../storage/stockRepo.ts";
@@ -31,6 +32,7 @@ export function ProductDetail({ id, onMove }: { id: string; onMove: (kind: Movem
     void lotsById().then(setLots);
   };
   useEffect(() => { void getProduct(id).then(setData); void lotsById().then(setLots); reload(); }, [id]);
+  useRefresh(reload);
   const onReset = async () => {
     if (!armed) { setArmed(true); setTimeout(() => setArmed(false), 3000); return; }
     setArmed(false); await resetProduct(id); reload();
