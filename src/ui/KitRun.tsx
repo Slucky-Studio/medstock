@@ -10,10 +10,9 @@ import { useRefresh } from "./useRefresh.ts";
 type Done = { groupId: string; label: string; lines: Array<{ name: string; text: string }>; undone: boolean };
 
 /** Scarica → Kit pronti: toglie dall'inventario tutti i materiali di N kit in una volta sola. */
-export function KitRun({ onManage, onDone, onOpenProduct }: { onManage: () => void; onDone: () => void; onOpenProduct: (id: string) => void }) {
+export function KitRun({ id, onManage, onDone, onOpenProduct }: { id: string; onManage: () => void; onDone: () => void; onOpenProduct: (id: string) => void }) {
   const [kits, setKits] = useState<KitRow[] | null>(null);
   const [products, setProducts] = useState<Map<string, ProductRow>>(new Map());
-  const [kitId, setKitId] = useState<string | null>(null);
   const [count, setCount] = useState(1);
   /** Ritocchi solo per questa volta, per prodotto. */
   const [extra, setExtra] = useState<Record<string, number>>({});
@@ -23,19 +22,19 @@ export function KitRun({ onManage, onDone, onOpenProduct }: { onManage: () => vo
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState<Done | null>(null);
 
-  const choose = (k: KitRow) => { setKitId(k.id); setCount(k.defaultCount); setExtra({}); setPlan(null); setErr(null); };
   const load = useCallback((first: boolean) => {
     void Promise.all([listKits("scarico"), listProducts(true)]).then(([ks, ps]) => {
       setProducts(new Map(ps.map((p) => [p.id, p])));
       setKits(ks);
       setTick((t) => t + 1);
-      if (first && ks[0]) choose(ks[0]);
+      const k = ks.find((x) => x.id === id);
+      if (first && k) setCount(k.defaultCount);
     });
-  }, []);
+  }, [id]);
   useEffect(() => load(true), [load]);
-  useRefresh(() => load(!kitId));
+  useRefresh(() => load(false));
 
-  const kit = kits?.find((k) => k.id === kitId) ?? kits?.[0] ?? null;
+  const kit = kits?.find((k) => k.id === id) ?? null;
 
   useEffect(() => {
     if (!kit || done) return;
@@ -46,13 +45,7 @@ export function KitRun({ onManage, onDone, onOpenProduct }: { onManage: () => vo
 
   if (!kits) return <p className="muted">Caricamento…</p>;
 
-  if (!kit) return (
-    <section className="card stack">
-      <h2>Nessun kit</h2>
-      <p style={{ margin: 0 }}>Un kit è un elenco di materiali che togli sempre insieme. Creane uno, oppure importane uno da file.</p>
-      <button className="primary big" onClick={onManage}>Vai ai kit pronti</button>
-    </section>
-  );
+  if (!kit) return <section className="card stack"><p style={{ margin: 0 }}>Questo kit non esiste più.</p><button className="primary big" onClick={onManage}>Vai ai kit pronti</button></section>;
 
   if (done) {
     const undo = async () => {
@@ -94,8 +87,6 @@ export function KitRun({ onManage, onDone, onOpenProduct }: { onManage: () => vo
 
   return (
     <div className="stack k-scarico">
-      {kits.length > 1 && <div className="chips" style={{ flexWrap: "wrap" }}>{kits.map((k) => <button key={k.id} className={`chip ${k.id === kit.id ? "on" : ""}`} onClick={() => choose(k)}>{k.name}</button>)}</div>}
-
       <section className="card stack">
         <h2 style={{ margin: 0 }}>{kit.name}</h2>
         <div className="big-stepper">
@@ -131,7 +122,7 @@ export function KitRun({ onManage, onDone, onOpenProduct }: { onManage: () => vo
 
       {err && <div className="banner warn">{err}</div>}
       <button className="confirm-out big" disabled={!plan || short || busy || total === 0} onClick={() => void confirm()}>Prepara {count} kit</button>
-      <button className="list-btn" onClick={onManage}><Icon name="gear" size={18} />Modifica i kit</button>
+      <button className="list-btn" onClick={onManage}><Icon name="gear" size={18} />Modifica il kit</button>
     </div>
   );
 }

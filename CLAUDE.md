@@ -27,7 +27,7 @@ Se mancano, fermati e chiedili all'utente.
 
 React + TypeScript (strict) + Vite, vite-plugin-pwa, IndexedDB con Dexie.js, zxing-wasm (reader) in Web Worker, GitHub Actions → GitHub Pages (organizzazione `Slucky-Studio`, repo `medstock`). Verifica le licenze al momento dell'installazione.
 
-## Stato attuale (22/12/2026, versione 0.9.0)
+## Stato attuale (22/12/2026, versione 0.9.1)
 
 Fasi 0–5 completate e verificate dall'utente sull'iPhone, più la grafica "stile A" approvata (bozzetti nel canvas di design dell'utente):
 - dominio (`src/domain/`): codici (GTIN, AIC, GS1 anche in forma "(01)…", PZN), giacenza, FEFO, conversioni, catalogo, backup, stati (rosso < minima, giallo ≤ 1,5 × minima, scadenza entro 30 giorni), ricerca tollerante;
@@ -37,7 +37,7 @@ Fasi 0–5 completate e verificate dall'utente sull'iPhone, più la grafica "sti
 - filtri di Prodotti riordinabili (tieni premuto e trascina), ordine in `settings.chipOrder`;
 - "Aggiungi/Cambia lotto e scadenza" nella scheda (`assignLot`): due correzioni nella stessa transazione, i movimenti restano immutabili;
 - kit pronti (`domain/stock/kit.ts`, `kitRepo`, `KitRun`, `KitManage`): Scarica → Kit pronti toglie N kit in una transazione (tutto o niente, FEFO, lotti scaduti esclusi); movimenti con `groupId`/`groupLabel`, annullamento con rettifiche; i kit si importano da file privato `medstock-kit-*.json` (mai nel repo);
-- consegne abituali = righe della tabella `kits` con `type: "carico"` (`DeliveryRun`): Carica → nome della consegna; il tasto "Consegna abituale" nel carico di un prodotto usa la quantità di quella consegna;
+- consegne abituali = righe della tabella `kits` con `type: "carico"` (`DeliveryRun`): Carica → Consegne → card (`KitPick`, comune ai kit); il tasto "Consegna abituale" nel carico di un prodotto usa la quantità di quella consegna;
 - da fare: codici di garze e salviette, da collegare quando l'utente li manda;
 - prossima: rifiniture fase 7.
 - Le icone dei materiali arrivano dal campo `icon` del file catalogo (privato), mai dal codice.

@@ -30,7 +30,7 @@ export function KitList({ type, onEdit }: { type: KitType; onEdit: (id: string |
   if (!kits) return <p className="muted">Caricamento…</p>;
   return (
     <div className="stack">
-      <p className="muted" style={{ margin: 0 }}>{type === "carico" ? "Una consegna è l'elenco dei materiali che ti arrivano insieme, con le quantità abituali. La usi da Carica." : "Un kit è un elenco di materiali che togli dall'armadio tutti insieme. Lo usi da Scarica → Kit pronti."}</p>
+      <p className="muted" style={{ margin: 0 }}>{type === "carico" ? "Una consegna è l'elenco dei materiali che ti arrivano insieme, con le quantità abituali. La usi da Carica → Consegne." : "Un kit è un elenco di materiali che togli dall'armadio tutti insieme. Lo usi da Scarica → Kit pronti."}</p>
       {msg && <div className={`banner ${msg.ok ? "ok" : "warn"}`}>{msg.text}</div>}
       {kits.map((k) => (
         <button key={k.id} className="list-row card" onClick={() => onEdit(k.id)}>
