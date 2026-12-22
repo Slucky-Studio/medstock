@@ -1,22 +1,81 @@
 /** Accesso alla fotocamera posteriore e cattura di fotogrammi. */
 
-export async function openCamera(video: HTMLVideoElement): Promise<MediaStream> {
-  if (!navigator.mediaDevices?.getUserMedia) throw new Error("Fotocamera non disponibile in questo browser.");
-  const stream = await navigator.mediaDevices.getUserMedia({
+/**
+ * iOS, nelle app aggiunte alla Home, dimentica il permesso poco dopo che la fotocamera viene spenta e lo richiede.
+ * Per questo, uscendo da una schermata, lo stream non si chiude: resta in pausa per HOLD_MS e si riusa.
+ */
+const HOLD_MS = 5 * 60_000;
+let current: MediaStream | null = null;
+let pending: Promise<MediaStream> | null = null;
+let users = 0;
+let holdTimer = 0;
+
+const isLive = (s: MediaStream | null): s is MediaStream => s?.getVideoTracks()[0]?.readyState === "live";
+const stopAll = (s: MediaStream | null) => s?.getTracks().forEach((t) => t.stop());
+
+function requestStream(): Promise<MediaStream> {
+  pending ??= navigator.mediaDevices.getUserMedia({
     audio: false,
     video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 } },
-  });
-  video.srcObject = stream;
-  video.setAttribute("playsinline", "true");
-  video.muted = true;
-  try { await video.play(); }
-  catch (e) { stream.getTracks().forEach((t) => t.stop()); throw e; }
-  return stream;
+  }).then((s) => { current = s; return s; }).finally(() => { pending = null; });
+  return pending;
 }
 
+async function attach(video: HTMLVideoElement, stream: MediaStream): Promise<void> {
+  stream.getVideoTracks().forEach((t) => { t.enabled = true; });
+  if (video.srcObject !== stream) video.srcObject = stream;
+  video.setAttribute("playsinline", "true");
+  video.muted = true;
+  await video.play();
+}
+
+/** true se arrivano davvero immagini nuove (uno stream ripreso può restare nero). */
+async function hasFrames(video: HTMLVideoElement, stream: MediaStream): Promise<boolean> {
+  const t0 = video.currentTime;
+  for (let i = 0; i < 15; i++) {
+    if (!isLive(stream) || !video.isConnected) return false;
+    if (video.videoWidth > 0 && video.currentTime > t0 && !stream.getVideoTracks()[0]?.muted) return true;
+    await new Promise((r) => setTimeout(r, 100));
+  }
+  return false;
+}
+
+export async function openCamera(video: HTMLVideoElement): Promise<MediaStream> {
+  if (!navigator.mediaDevices?.getUserMedia) throw new Error("Fotocamera non disponibile in questo browser.");
+  clearTimeout(holdTimer);
+  users++;
+  try {
+    const kept = current;
+    if (isLive(kept)) {
+      const ok = await attach(video, kept).then(() => hasFrames(video, kept)).catch(() => false);
+      if (ok) return kept;
+      // Schermata già chiusa: lo stream è sano, resta in pausa per la prossima.
+      if (!video.isConnected) throw new DOMException("Schermata chiusa", "AbortError");
+      if (current === kept) { stopAll(kept); current = null; }
+    }
+    const stream = isLive(current) ? current : await requestStream();
+    await attach(video, stream);
+    return stream;
+  } catch (e) {
+    release();
+    throw e;
+  }
+}
+
+function release(): void {
+  users = Math.max(0, users - 1);
+  if (users > 0 || !current) return;
+  const s = current;
+  if (torchSupported(s)) void setTorch(s, false).catch(() => undefined);
+  s.getVideoTracks().forEach((t) => { t.enabled = false; });
+  clearTimeout(holdTimer);
+  holdTimer = window.setTimeout(() => { if (users === 0) { stopAll(s); if (current === s) current = null; } }, HOLD_MS);
+}
+
+/** Lascia la fotocamera: va in pausa e si spegne del tutto dopo HOLD_MS se nessuna schermata la riapre. */
 export function closeCamera(stream: MediaStream | null, video?: HTMLVideoElement | null): void {
-  stream?.getTracks().forEach((t) => t.stop());
   if (video) video.srcObject = null;
+  if (stream) release();
 }
 
 /** Zoom ottico/digitale, se il dispositivo lo espone. */
