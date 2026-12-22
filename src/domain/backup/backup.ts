@@ -7,9 +7,9 @@ import type { Movement } from "../stock/types.ts";
 
 export const BACKUP_FORMAT = "medstock-backup";
 export const BACKUP_VERSION = 1;
-export const BACKUP_TABLES = ["products", "codes", "manualPackages", "lots", "movements", "stock", "thresholds", "meta"] as const;
+export const BACKUP_TABLES = ["products", "codes", "manualPackages", "lots", "movements", "stock", "thresholds", "kits", "meta"] as const;
 /** Tabelle aggiunte dopo la prima versione: assenti nei backup più vecchi, valgono come vuote. */
-const OPTIONAL_TABLES = new Set<string>(["thresholds"]);
+const OPTIONAL_TABLES = new Set<string>(["thresholds", "kits"]);
 export type BackupTable = (typeof BACKUP_TABLES)[number];
 
 export interface BackupFile {

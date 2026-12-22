@@ -31,6 +31,8 @@ export interface NewMovement {
   note?: string;
   detail?: string[];
   correctsMovementId?: string;
+  groupId?: string;
+  groupLabel?: string;
 }
 
 /** Registra un movimento in un'unica transazione: controllo giacenza, movimento, cache. */

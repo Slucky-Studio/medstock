@@ -27,15 +27,17 @@ Se mancano, fermati e chiedili all'utente.
 
 React + TypeScript (strict) + Vite, vite-plugin-pwa, IndexedDB con Dexie.js, zxing-wasm (reader) in Web Worker, GitHub Actions → GitHub Pages (organizzazione `Slucky-Studio`, repo `medstock`). Verifica le licenze al momento dell'installazione.
 
-## Stato attuale (19/12/2026, versione 0.6.0)
+## Stato attuale (22/12/2026, versione 0.8.0)
 
 Fasi 0–5 completate e verificate dall'utente sull'iPhone, più la grafica "stile A" approvata (bozzetti nel canvas di design dell'utente):
 - dominio (`src/domain/`): codici (GTIN, AIC, GS1 anche in forma "(01)…", PZN), giacenza, FEFO, conversioni, catalogo, backup, stati (rosso < minima, giallo ≤ 1,5 × minima, scadenza entro 30 giorni), ricerca tollerante;
-- storage Dexie v3: catalogo, lotti, movimenti immutabili, cache giacenze, scorte minime, impostazioni (tema scuro/chiaro/auto, sfondo, nome);
+- storage Dexie v4 (kits): catalogo, lotti, movimenti immutabili, cache giacenze, scorte minime, impostazioni (tema scuro/chiaro/auto, sfondo, nome);
 - UI: Home con stato e ripiani, Prodotti a mattonelle con anello, scheda prodotto, carico/scarico/inventario/correzione, storico con filtri, impostazioni, backup e ripristino;
 - fase 6 fatta (da verificare sull'iPhone): Carica/Scarica aprono la fotocamera (`ScanFlow` + `CameraView`), le scansioni si sommano (`domain/stock/scan.ts`), lotto/scadenza dai GS1 precompilano il modulo; "Scegli dalla lista" resta; Scansiona in Home apre la scheda; la pagina di prova tecnica è in Impostazioni;
 - filtri di Prodotti riordinabili (tieni premuto e trascina), ordine in `settings.chipOrder`;
 - "Aggiungi/Cambia lotto e scadenza" nella scheda (`assignLot`): due correzioni nella stessa transazione, i movimenti restano immutabili;
+- kit pronti (`domain/stock/kit.ts`, `kitRepo`, `KitRun`, `KitManage`): Scarica → Kit pronti toglie N kit in una transazione (tutto o niente, FEFO, lotti scaduti esclusi); movimenti con `groupId`/`groupLabel`, annullamento con rettifiche; i kit si importano da file privato `medstock-kit-*.json` (mai nel repo);
+- in discussione: "Consegna Vivisol" (carico combinato con quantità abituali); codici di garze e salviette da collegare quando l'utente li manda;
 - prossima: rifiniture fase 7.
 - Le icone dei materiali arrivano dal campo `icon` del file catalogo (privato), mai dal codice.
 

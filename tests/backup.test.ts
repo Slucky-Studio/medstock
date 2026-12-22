@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { validateBackup, backupFileName, backupDue, BACKUP_TABLES, type Movement } from "../src/domain/index.ts";
 
 const mk = (movements: Movement[], stock: Array<{ productId: string; lotId: string; qty: number }>) => {
-  const data = { products: [{ id: "MED-000001" }], codes: [], manualPackages: [], lots: [{ id: "L1" }], movements, stock, thresholds: [] as unknown[], meta: [] };
+  const data = { products: [{ id: "MED-000001" }], codes: [], manualPackages: [], lots: [{ id: "L1" }], movements, stock, thresholds: [] as unknown[], kits: [] as unknown[], meta: [] };
   const counts = Object.fromEntries(BACKUP_TABLES.map((t) => [t, (data as Record<string, unknown[]>)[t]!.length]));
   return { format: "medstock-backup", version: 1, exportedAt: "2026-12-19T00:00:00Z", app: "x", schemaVersion: 2, deviceId: "d", counts, sha256: "a".repeat(64), data };
 };
@@ -43,8 +43,8 @@ test("nome file e promemoria mensile", () => {
 
 test("backup vecchio senza scorte minime: accettato", () => {
   const old = mk([m(1, "CARICO", 2)], [{ productId: "MED-000001", lotId: "L1", qty: 2 }]) as Record<string, any>;
-  delete old.data.thresholds; delete old.counts.thresholds;
+  delete old.data.thresholds; delete old.counts.thresholds; delete old.data.kits; delete old.counts.kits;
   const v = validateBackup(old);
   assert.equal(v.ok, true);
-  if (v.ok) assert.deepEqual(v.backup.data.thresholds, []);
+  if (v.ok) assert.deepEqual([v.backup.data.thresholds, v.backup.data.kits], [[], []]);
 });

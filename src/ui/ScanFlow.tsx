@@ -41,7 +41,9 @@ async function resolve(symbols: DecodedSymbol[]): Promise<{ found: Resolved[]; u
   return { found: [...byProduct.values()], unknown };
 }
 
-export function ScanFlow({ mode, onOpenProduct, onContinue, onPickList }: {
+export function ScanFlow({ mode, onOpenProduct, onContinue, onPickList, onKits }: {
+  /** Solo nello scarico: apre i kit pronti. */
+  onKits?: () => void;
   mode: ScanMode;
   onOpenProduct: (id: string) => void;
   onContinue: (productId: string, prefill: ScanPrefill) => void;
@@ -160,6 +162,7 @@ export function ScanFlow({ mode, onOpenProduct, onContinue, onPickList }: {
       {mode !== "cerca"
         ? <button className="list-btn" onClick={() => onPickList(session ? null : unknownGs1.current)}><Icon name="cerca" size={18} />{session ? "Non è questo? Scegli dalla lista" : "Senza codice? Scegli dalla lista"}</button>
         : <button className="list-btn" onClick={() => onPickList(null)}><Icon name="cerca" size={18} />Non lo trova? Cerca per nome</button>}
+      {onKits && <button className="list-btn" onClick={onKits}><Icon name="pacco" size={18} />Kit pronti</button>}
     </div>
   );
 }

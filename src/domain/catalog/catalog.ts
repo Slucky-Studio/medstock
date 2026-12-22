@@ -58,6 +58,9 @@ export function validateCatalog(input: unknown): Validation {
   const warnings: string[] = [];
   const c = input as Partial<CatalogFile> | null;
   if (!c || typeof c !== "object") return { ok: false, errors: ["Il file non contiene un oggetto JSON."] };
+  if ((c as { format?: unknown }).format === "medstock-kits") {
+    return { ok: false, errors: ["Questo è un file di kit, non un catalogo. Vai in Impostazioni → Kit pronti → Importa da file."] };
+  }
   if ((c as { format?: unknown }).format === "medstock-backup") {
     return { ok: false, errors: ["Questo è un file di backup, non un catalogo. Per rimettere i tuoi dati vai in Impostazioni → Ripristina da backup → Scegli il file di backup."] };
   }

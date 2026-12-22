@@ -1,6 +1,7 @@
 import { useRefresh } from "./useRefresh.ts";
 import { useEffect, useMemo, useState } from "react";
 import { listMovements, lotsById, resetOperationalData } from "../storage/stockRepo.ts";
+import { undoKit } from "../storage/kitRepo.ts";
 import { listProducts } from "../storage/catalogRepo.ts";
 import type { LotRow, MovementRow, ProductRow } from "../storage/db.ts";
 import { matchesQuery, searchText } from "../domain/index.ts";
@@ -33,6 +34,8 @@ export function History() {
       return okF && (!q || matchesQuery(searchText([p?.name, ...(p?.searchAliases ?? [])]), q));
     });
   }, [rows, f, q, products]);
+  const undoneIds = useMemo(() => new Set((rows ?? []).map((m) => m.correctsMovementId).filter((x): x is string => !!x)), [rows]);
+  const undoGroup = (id: string) => void undoKit(id).catch(() => undefined).then(load);
   if (!rows) return <p className="muted">Caricamento…</p>;
   const reset = async () => { await resetOperationalData(); setAsking(false); setWord(""); load(); };
   const chip = (id: F, label: string) => <button className={`chip ${f === id ? "on" : ""}`} onClick={() => setF(id)}>{label}</button>;
@@ -41,7 +44,7 @@ export function History() {
     <div className="stack">
       <label className="searchbox"><Icon name="cerca" size={20} stroke={2} /><input type="search" placeholder="Cerca prodotto" value={q} onChange={(e) => setQ(e.target.value)} /></label>
       <div className="chips">{chip("tutti", "Tutti")}{chip("carichi", "Carichi")}{chip("scarichi", "Scarichi")}{chip("correzioni", "Correzioni")}{chip("mese", "Ultimo mese")}</div>
-      <MovementList rows={filtered} lots={lots} products={products} pageSize={30} groupByDay />
+      <MovementList rows={filtered} lots={lots} products={products} pageSize={30} groupByDay undoneIds={undoneIds} onUndoGroup={undoGroup} />
 
       {!asking
         ? <button className="danger" onClick={() => setAsking(true)} disabled={!rows.length}>Azzera storico e giacenze</button>

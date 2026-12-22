@@ -10,4 +10,5 @@ coverage/
 private/
 medstock-catalogo-*.json
 medstock-backup-*.json
+medstock-kit*.json
 *.backup.json

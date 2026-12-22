@@ -34,7 +34,7 @@ export async function lastBackupAt(): Promise<string | null> {
 export async function createBackup(): Promise<{ file: File; backup: BackupFile }> {
   const dev = await deviceId();
   const data = {} as Record<BackupTable, unknown[]>;
-  await db.transaction("r", [db.products, db.codes, db.manualPackages, db.lots, db.movements, db.stock, db.thresholds, db.meta], async () => {
+  await db.transaction("r", [db.products, db.codes, db.manualPackages, db.lots, db.movements, db.stock, db.thresholds, db.kits, db.meta], async () => {
     for (const t of BACKUP_TABLES) data[t] = await db.table(t).toArray();
   });
   data.meta = (data.meta as Array<{ key: string }>).filter((m) => m.key !== "lastBackupAt");
@@ -56,9 +56,11 @@ export type ReadResult =
 export async function readBackupFile(file: File): Promise<ReadResult> {
   let json: unknown;
   try { json = JSON.parse(await file.text()); } catch { return { ok: false, errors: ["Il file non è un JSON leggibile."] }; }
+  // L'impronta va calcolata PRIMA della validazione, che aggiunge le tabelle mancanti dei backup più vecchi.
+  const rawData = JSON.stringify((json as { data?: unknown } | null)?.data ?? null);
   const v = validateBackup(json);
   if (!v.ok) return v;
-  const sha = await sha256Hex(JSON.stringify(v.backup.data));
+  const sha = await sha256Hex(rawData);
   if (sha !== v.backup.sha256) return { ok: false, errors: ["Il file è stato modificato o è danneggiato (impronta di controllo diversa)."] };
   if (v.backup.schemaVersion > db.verno) return { ok: false, errors: ["Il backup viene da una versione più recente dell'app: aggiorna l'app e riprova."] };
   return v;
@@ -75,7 +77,7 @@ export async function restoreBackup(backup: BackupFile): Promise<void> {
     const [productId = "", lotId = ""] = k.split("|"); return { productId, lotId, qty };
   });
   const dev = await db.meta.get("deviceId");
-  await db.transaction("rw", [db.products, db.codes, db.manualPackages, db.lots, db.movements, db.stock, db.thresholds, db.meta], async () => {
+  await db.transaction("rw", [db.products, db.codes, db.manualPackages, db.lots, db.movements, db.stock, db.thresholds, db.kits, db.meta], async () => {
     for (const t of BACKUP_TABLES) await db.table(t).clear();
     for (const t of BACKUP_TABLES) {
       if (t === "stock") continue;

@@ -1,6 +1,6 @@
 /** Database locale (IndexedDB tramite Dexie). Lo schema cambia solo con nuove versioni + migrazioni. */
 import Dexie, { type Table } from "dexie";
-import type { CodeKey } from "../domain/index.ts";
+import type { CodeKey, KitItem } from "../domain/index.ts";
 
 export interface ProductRow {
   id: string;
@@ -41,7 +41,10 @@ import type { Movement } from "../domain/index.ts";
 export interface LotRow { id: string; productId: string; lotNumber: string | null; expiry: string | null; createdAt: string }
 
 export interface MovementRow extends Movement {
-  source: "manuale" | "scansione" | "inventario" | "rettifica";
+  source: "manuale" | "scansione" | "inventario" | "rettifica" | "kit";
+  /** Movimenti registrati insieme (es. un kit): stesso identificativo e stessa etichetta. */
+  groupId?: string;
+  groupLabel?: string;
   note?: string;
   /** Dettaglio della quantità come mostrato all'utente, es. ["2 × Scatola da 50 = 100 tappi"]. */
   detail?: string[];
@@ -50,6 +53,9 @@ export interface MovementRow extends Movement {
 export interface StockRow { productId: string; lotId: string; qty: number }
 
 export interface ThresholdRow { productId: string; min: number; updatedAt: string }
+
+/** Kit pronto: materiali da scaricare insieme, quantità per un kit. */
+export interface KitRow { id: string; name: string; defaultCount: number; items: KitItem[]; updatedAt: string }
 
 export interface ManualPackageRow { id: string; productId: string; label: string; units: number }
 export interface MetaRow { key: string; value: unknown }
@@ -63,6 +69,7 @@ export class MedstockDB extends Dexie {
   movements!: Table<MovementRow, string>;
   stock!: Table<StockRow, [string, string]>;
   thresholds!: Table<ThresholdRow, string>;
+  kits!: Table<KitRow, string>;
 
   constructor() {
     super("medstock");
@@ -81,6 +88,8 @@ export class MedstockDB extends Dexie {
     });
     // v3: scorte minime per prodotto (impostate dall'utente).
     this.version(3).stores({ thresholds: "productId" });
+    // v4: kit pronti (materiali scaricati insieme).
+    this.version(4).stores({ kits: "id" });
   }
 }
 

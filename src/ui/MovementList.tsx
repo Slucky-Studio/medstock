@@ -15,37 +15,75 @@ function dayLabel(iso: string): string {
   return d.toLocaleDateString("it-IT", { weekday: "long", day: "numeric", month: "long" });
 }
 
-export function MovementList({ rows, lots, products, pageSize = 30, groupByDay = false }: {
+/** Righe consecutive dello stesso kit diventano una voce sola (solo dove si vedono più prodotti insieme). */
+function toEntries(rows: MovementRow[], group: boolean): MovementRow[][] {
+  const out: MovementRow[][] = [];
+  for (const m of rows) {
+    const prev = out[out.length - 1];
+    if (group && m.groupId && prev?.[0]?.groupId === m.groupId) prev.push(m); else out.push([m]);
+  }
+  return out;
+}
+
+export function MovementList({ rows, lots, products, pageSize = 30, groupByDay = false, undoneIds, onUndoGroup }: {
   rows: MovementRow[]; lots: Map<string, LotRow>; products?: Map<string, ProductRow>; pageSize?: number; groupByDay?: boolean;
+  /** Movimenti già annullati da una correzione. */
+  undoneIds?: ReadonlySet<string>; onUndoGroup?: (groupId: string) => void;
 }) {
   const [shown, setShown] = useState(pageSize);
+  const [open, setOpen] = useState<string | null>(null);
+  const [armed, setArmed] = useState<string | null>(null);
   if (!rows.length) return <p className="muted" style={{ margin: 0 }}>Nessun movimento.</p>;
+  const entries = toEntries(rows, !!products);
   let lastDay = "";
+  const single = (m: MovementRow) => {
+    const plus = m.type === "INIZIALE" || m.type === "CARICO" || m.type === "RETTIFICA_POS";
+    const fix = m.type === "RETTIFICA_POS" || m.type === "RETTIFICA_NEG";
+    const lot = lots.get(m.lotId);
+    const prod = products?.get(m.productId);
+    const time = new Date(m.at).toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" });
+    return (
+      <div className="mv">
+        <div className="mv-head"><span>{prod ? prod.name : LABEL[m.type]}</span>
+          <span className={fix ? "qty-fix" : plus ? "qty-plus" : "qty-minus"}>{plus ? "+" : "−"}{m.qty}</span></div>
+        <span className="muted small">{[prod ? LABEL[m.type] : null, groupByDay ? time : new Date(m.at).toLocaleString("it-IT"),
+          m.detail?.join(" · "), lot && (lot.lotNumber || lot.expiry) ? lotLabel(lot) : null].filter(Boolean).join(" · ")}</span>
+        {m.note && <span className="small">Nota: {m.note}</span>}
+      </div>
+    );
+  };
+  const grouped = (g: MovementRow[]) => {
+    const m = g[0]!, id = m.groupId!, isOpen = open === id, out = m.type === "SCARICO";
+    const undone = out && g.every((x) => undoneIds?.has(x.id));
+    const perProduct = new Map<string, number>();
+    for (const x of g) perProduct.set(x.productId, (perProduct.get(x.productId) ?? 0) + x.qty);
+    const undo = () => {
+      if (armed !== id) { setArmed(id); setTimeout(() => setArmed((a) => (a === id ? null : a)), 3000); return; }
+      setArmed(null); onUndoGroup?.(id);
+    };
+    return (
+      <div className="mv">
+        <button className="mv-group" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : id)}>
+          <span className="mv-head"><span>{m.groupLabel}</span><span className="muted">{isOpen ? "▴" : "▾"}</span></span>
+          <span className="muted small">{[out ? "Kit scaricato" : "Correzione", new Date(m.at).toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" }), `${perProduct.size} materiali`, undone ? "annullato" : null].filter(Boolean).join(" · ")}</span>
+        </button>
+        {isOpen && <>
+          {[...perProduct].map(([pid, q]) => <div key={pid} className="kv"><span>{products?.get(pid)?.name ?? pid}</span><b className={out ? "qty-minus" : "qty-fix"}>{out ? "−" : "+"}{q}</b></div>)}
+          {out && !undone && onUndoGroup && <button className={`danger ${armed === id ? "solid" : ""}`} onClick={undo}>{armed === id ? "Tocca di nuovo per annullare" : "Annulla questo kit"}</button>}
+        </>}
+      </div>
+    );
+  };
   return (<>
     <div className="stack" style={{ gap: 10 }}>
-      {rows.slice(0, shown).map((m) => {
-        const plus = m.type === "INIZIALE" || m.type === "CARICO" || m.type === "RETTIFICA_POS";
-        const fix = m.type === "RETTIFICA_POS" || m.type === "RETTIFICA_NEG";
-        const lot = lots.get(m.lotId);
-        const prod = products?.get(m.productId);
-        const time = new Date(m.at).toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" });
+      {entries.slice(0, shown).map((g) => {
+        const m = g[0]!;
         const day = dayLabel(m.at);
         const header = groupByDay && day !== lastDay ? <div className="day">{day}</div> : null;
         lastDay = day;
-        return (
-          <div key={m.id} className="stack" style={{ gap: 6 }}>
-            {header}
-            <div className="mv">
-              <div className="mv-head"><span>{prod ? prod.name : LABEL[m.type]}</span>
-                <span className={fix ? "qty-fix" : plus ? "qty-plus" : "qty-minus"}>{plus ? "+" : "−"}{m.qty}</span></div>
-              <span className="muted small">{[prod ? LABEL[m.type] : null, groupByDay ? time : new Date(m.at).toLocaleString("it-IT"),
-                m.detail?.join(" · "), lot && (lot.lotNumber || lot.expiry) ? lotLabel(lot) : null].filter(Boolean).join(" · ")}</span>
-              {m.note && <span className="small">Nota: {m.note}</span>}
-            </div>
-          </div>
-        );
+        return <div key={m.id} className="stack" style={{ gap: 6 }}>{header}{products && m.groupId && m.groupLabel ? grouped(g) : single(m)}</div>;
       })}
     </div>
-    {rows.length > shown && <button className="more" onClick={() => setShown(shown + pageSize)}>Mostra altri ({rows.length - shown})</button>}
+    {entries.length > shown && <button className="more" onClick={() => setShown(shown + pageSize)}>Mostra altri ({entries.length - shown})</button>}
   </>);
 }
