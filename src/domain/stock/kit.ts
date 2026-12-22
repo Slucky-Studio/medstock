@@ -51,7 +51,9 @@ export function maxKits(items: readonly KitItem[], available: ReadonlyMap<string
 }
 
 export const KIT_FORMAT = "medstock-kits";
-export interface KitFileKit { name: string; defaultCount: number; items: Array<{ notionPageId: string; name: string; qty: number }> }
+/** scarico = kit da preparare; carico = consegna abituale di un fornitore. */
+export type KitType = "scarico" | "carico";
+export interface KitFileKit { type?: KitType; name: string; defaultCount: number; items: Array<{ notionPageId: string; name: string; qty: number }> }
 export type KitFileCheck = { ok: true; kits: KitFileKit[] } | { ok: false; error: string };
 
 const posInt = (n: unknown): n is number => Number.isSafeInteger(n) && (n as number) > 0;
@@ -62,10 +64,20 @@ export function validateKitFile(input: unknown): KitFileCheck {
   if (f.version !== 1) return { ok: false, error: "Versione del file non supportata." };
   if (!Array.isArray(f.kits) || !f.kits.length) return { ok: false, error: "Nel file non c'è nessun kit." };
   for (const k of f.kits as KitFileKit[]) {
-    if (!k || typeof k.name !== "string" || !k.name.trim() || !posInt(k.defaultCount) || !Array.isArray(k.items) || !k.items.length
+    if (!k || typeof k.name !== "string" || !k.name.trim() || !posInt(k.defaultCount) || (k.type !== undefined && k.type !== "scarico" && k.type !== "carico") || !Array.isArray(k.items) || !k.items.length
       || k.items.some((i) => !i || typeof i.notionPageId !== "string" || typeof i.name !== "string" || !posInt(i.qty))) {
       return { ok: false, error: "Il file contiene un kit incompleto." };
     }
   }
   return { ok: true, kits: f.kits as KitFileKit[] };
+}
+
+/** Quantità abituale di un prodotto nelle consegne (la prima in cui compare), oppure null. */
+export function usualDelivery(kits: ReadonlyArray<{ type?: KitType; items: readonly KitItem[] }>, productId: string): number | null {
+  for (const k of kits) {
+    if (k.type !== "carico") continue;
+    const i = k.items.find((x) => x.productId === productId && x.qty > 0);
+    if (i) return i.qty;
+  }
+  return null;
 }

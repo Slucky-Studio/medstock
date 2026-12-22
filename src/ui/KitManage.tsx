@@ -1,16 +1,17 @@
 import { useEffect, useState } from "react";
-import { singularUnit, validateKitFile, type KitItem } from "../domain/index.ts";
+import { singularUnit, validateKitFile, type KitItem, type KitType } from "../domain/index.ts";
 import { deleteKit, importKits, listKits, saveKit } from "../storage/kitRepo.ts";
 import { listProducts } from "../storage/catalogRepo.ts";
 import type { KitRow, ProductRow } from "../storage/db.ts";
+import { QtyInput } from "./QtyInput.tsx";
 import { useRefresh } from "./useRefresh.ts";
 
-/** Impostazioni → Kit pronti: elenco dei kit e importazione da file. */
-export function KitList({ onEdit }: { onEdit: (id: string | null) => void }) {
+/** Impostazioni → Kit pronti / Consegne: elenco e importazione da file. */
+export function KitList({ type, onEdit }: { type: KitType; onEdit: (id: string | null) => void }) {
   const [kits, setKits] = useState<KitRow[] | null>(null);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
-  const load = () => { void listKits().then(setKits); };
-  useEffect(load, []);
+  const load = () => { void listKits(type).then(setKits); };
+  useEffect(load, [type]); // eslint-disable-line react-hooks/exhaustive-deps
   useRefresh(load);
 
   const onFile = async (file: File | undefined) => {
@@ -21,7 +22,7 @@ export function KitList({ onEdit }: { onEdit: (id: string | null) => void }) {
       const v = validateKitFile(json);
       if (!v.ok) { setMsg({ ok: false, text: v.error }); return; }
       const r = await importKits(v.kits);
-      setMsg(r.missing.length ? { ok: false, text: `Kit non importato: nel catalogo mancano ${r.missing.join(", ")}.` } : { ok: true, text: `Importato: ${r.saved.join(", ")}.` });
+      setMsg(r.missing.length ? { ok: false, text: `Non importato: nel catalogo mancano ${r.missing.join(", ")}.` } : { ok: true, text: `Importato: ${r.saved.join(", ")}.` });
       load();
     } catch (e) { setMsg({ ok: false, text: `Importazione non riuscita: ${e instanceof Error ? e.message : String(e)}` }); }
   };
@@ -29,14 +30,14 @@ export function KitList({ onEdit }: { onEdit: (id: string | null) => void }) {
   if (!kits) return <p className="muted">Caricamento…</p>;
   return (
     <div className="stack">
-      <p className="muted" style={{ margin: 0 }}>Un kit è un elenco di materiali che togli dall'armadio tutti insieme. Lo usi da Scarica → Kit pronti.</p>
+      <p className="muted" style={{ margin: 0 }}>{type === "carico" ? "Una consegna è l'elenco dei materiali che ti arrivano insieme, con le quantità abituali. La usi da Carica." : "Un kit è un elenco di materiali che togli dall'armadio tutti insieme. Lo usi da Scarica → Kit pronti."}</p>
       {msg && <div className={`banner ${msg.ok ? "ok" : "warn"}`}>{msg.text}</div>}
       {kits.map((k) => (
         <button key={k.id} className="list-row card" onClick={() => onEdit(k.id)}>
           <span style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 2 }}><b style={{ fontWeight: 500 }}>{k.name}</b>
-            <span className="muted small">{k.items.length} materiali · di solito {k.defaultCount}</span></span><span className="muted">›</span>
+            <span className="muted small">{k.items.length} materiali{type === "scarico" ? ` · di solito ${k.defaultCount}` : ""}</span></span><span className="muted">›</span>
         </button>))}
-      <button className="primary big" onClick={() => onEdit(null)}>Nuovo kit</button>
+      <button className="primary big" onClick={() => onEdit(null)}>{type === "carico" ? "Nuova consegna" : "Nuovo kit"}</button>
       <label className="button big">Importa da file
         <input type="file" accept="application/json,.json" hidden onChange={(e) => { void onFile(e.target.files?.[0]); e.target.value = ""; }} />
       </label>
@@ -44,11 +45,11 @@ export function KitList({ onEdit }: { onEdit: (id: string | null) => void }) {
   );
 }
 
-/** Crea o modifica un kit. Le quantità sono per UN kit. */
-export function KitEdit({ id, onDone }: { id: string | null; onDone: () => void }) {
+/** Crea o modifica un kit (quantità per UN kit) o una consegna abituale. */
+export function KitEdit({ id, type, onDone }: { id: string | null; type: KitType; onDone: () => void }) {
   const [products, setProducts] = useState<ProductRow[] | null>(null);
   const [name, setName] = useState("");
-  const [count, setCount] = useState(5);
+  const [count, setCount] = useState(type === "carico" ? 1 : 5);
   const [items, setItems] = useState<KitItem[]>([]);
   const [armed, setArmed] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -60,12 +61,13 @@ export function KitEdit({ id, onDone }: { id: string | null; onDone: () => void 
     });
   }, [id]);
   if (!products) return <p className="muted">Caricamento…</p>;
+  const del = type === "carico";
   const byId = new Map(products.map((p) => [p.id, p]));
   const free = products.filter((p) => p.status === "active" && !items.some((i) => i.productId === p.id));
-  const setQty = (pid: string, qty: number) => setItems(qty > 0 ? items.map((i) => (i.productId === pid ? { ...i, qty } : i)) : items.filter((i) => i.productId !== pid));
+  const setQty = (pid: string, qty: number) => setItems(items.map((i) => (i.productId === pid ? { ...i, qty } : i)));
   const save = async () => {
     setErr(null);
-    try { await saveKit({ id: id ?? undefined, name, defaultCount: count, items }); onDone(); }
+    try { await saveKit({ id: id ?? undefined, type, name, defaultCount: count, items }); onDone(); }
     catch (e) { setErr(`Non salvato: ${e instanceof Error ? e.message : String(e)}`); }
   };
   const remove = async () => {
@@ -77,25 +79,25 @@ export function KitEdit({ id, onDone }: { id: string | null; onDone: () => void 
   return (
     <div className="stack">
       <section className="card">
-        <h2>Nome del kit</h2>
-        <input className="text" placeholder="es. Medicazione" value={name} onChange={(e) => setName(e.target.value)} />
-        <h2 style={{ marginTop: 16 }}>Quanti ne prepari di solito</h2>
+        <h2>{del ? "Nome della consegna" : "Nome del kit"}</h2>
+        <input className="text" placeholder={del ? "es. Consegna fornitore" : "es. Medicazione"} value={name} onChange={(e) => setName(e.target.value)} />
+        {!del && <><h2 style={{ marginTop: 16 }}>Quanti ne prepari di solito</h2>
         <div className="big-stepper">
           <button aria-label="meno" disabled={count <= 1} onClick={() => setCount(count - 1)}>−</button>
           <div className="val"><b>{count}</b></div>
           <button className="plus" aria-label="più" onClick={() => setCount(count + 1)}>+</button>
-        </div>
+        </div></>}
       </section>
       <section className="card">
-        <h2>Materiali in un kit</h2>
+        <h2>{del ? "Quantità di ogni consegna" : "Materiali in un kit"}</h2>
         {!items.length && <p className="muted" style={{ margin: 0 }}>Ancora nessun materiale.</p>}
         {items.map((i) => {
           const p = byId.get(i.productId);
           return (
-            <div key={i.productId} className="kit-line">
+            <div key={i.productId} className={`kit-line wide ${i.qty === 0 ? "off" : ""}`}>
               <span className="kit-name"><span>{p?.name ?? "Prodotto non trovato"}</span><span className="muted small">{p ? (i.qty === 1 ? singularUnit(p.unitLabel) : p.unitLabel) : ""}</span></span>
-              <button className="kit-b" aria-label={`Meno ${p?.name ?? ""}`} onClick={() => setQty(i.productId, i.qty - 1)}>−</button>
-              <b className="kit-q">{i.qty}</b>
+              <button className="kit-b" aria-label={`Meno ${p?.name ?? ""}`} disabled={i.qty <= 0} onClick={() => setQty(i.productId, i.qty - 1)}>−</button>
+              <QtyInput label={`Quantità ${p?.name ?? ""}`} value={i.qty} onChange={(n) => setQty(i.productId, n)} />
               <button className="kit-b" aria-label={`Più ${p?.name ?? ""}`} onClick={() => setQty(i.productId, i.qty + 1)}>+</button>
             </div>);
         })}
@@ -103,11 +105,11 @@ export function KitEdit({ id, onDone }: { id: string | null; onDone: () => void 
           <option value="">+ Aggiungi un materiale</option>
           {free.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
         </select>
-        <p className="muted small" style={{ margin: "10px 0 0" }}>Con − fino a zero il materiale esce dal kit.</p>
+        <p className="muted small" style={{ margin: "10px 0 0" }}>I materiali lasciati a 0 vengono tolti quando salvi.</p>
       </section>
       {err && <div className="banner warn">{err}</div>}
-      <button className="primary big" disabled={!name.trim() || !items.length} onClick={() => void save()}>Salva kit</button>
-      {id && <button className={`danger ${armed ? "solid" : ""}`} onClick={() => void remove()}>{armed ? "Tocca di nuovo per eliminare" : "Elimina kit"}</button>}
+      <button className="primary big" disabled={!name.trim() || !items.some((i) => i.qty > 0)} onClick={() => void save()}>{del ? "Salva consegna" : "Salva kit"}</button>
+      {id && <button className={`danger ${armed ? "solid" : ""}`} onClick={() => void remove()}>{armed ? "Tocca di nuovo per eliminare" : del ? "Elimina consegna" : "Elimina kit"}</button>}
     </div>
   );
 }

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { kitLineQty, maxKits, planKitLine, validateKitFile } from "../src/domain/index.ts";
+import { usualDelivery, kitLineQty, maxKits, planKitLine, validateKitFile } from "../src/domain/index.ts";
 
 const lot = (id: string, expiry: string | null, productId = "P1") => ({ id, productId, lotNumber: null, expiry });
 const today = "2026-12-22";
@@ -41,4 +41,11 @@ test("kit: controllo del file", () => {
   assert.equal(validateKitFile(ok).ok, true);
   assert.equal(validateKitFile({ format: "medstock-catalog" }).ok, false);
   assert.equal(validateKitFile({ ...ok, kits: [{ name: "Prova", defaultCount: 5, items: [{ notionPageId: "x", name: "Y", qty: 0 }] }] }).ok, false);
+});
+
+test("consegna abituale: quantità del prodotto", () => {
+  const kits = [{ items: [{ productId: "P1", qty: 2 }] }, { type: "carico" as const, items: [{ productId: "P1", qty: 60 }] }];
+  assert.equal(usualDelivery(kits, "P1"), 60);
+  assert.equal(usualDelivery(kits, "P2"), null);
+  assert.equal(validateKitFile({ format: "medstock-kits", version: 1, kits: [{ type: "boh", name: "A", defaultCount: 1, items: [{ notionPageId: "x", name: "Y", qty: 1 }] }] }).ok, false);
 });

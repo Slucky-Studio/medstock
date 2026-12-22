@@ -16,6 +16,7 @@ export function History() {
   const [products, setProducts] = useState<Map<string, ProductRow>>(new Map());
   const [f, setF] = useState<F>("tutti");
   const [q, setQ] = useState("");
+  const [undoErr, setUndoErr] = useState<string | null>(null);
   const [asking, setAsking] = useState(false);
   const [word, setWord] = useState("");
   const load = () => {
@@ -35,7 +36,7 @@ export function History() {
     });
   }, [rows, f, q, products]);
   const undoneIds = useMemo(() => new Set((rows ?? []).map((m) => m.correctsMovementId).filter((x): x is string => !!x)), [rows]);
-  const undoGroup = (id: string) => void undoKit(id).catch(() => undefined).then(load);
+  const undoGroup = (id: string) => void undoKit(id).then(() => setUndoErr(null), (e: unknown) => setUndoErr(e instanceof Error ? e.message : String(e))).then(load);
   if (!rows) return <p className="muted">Caricamento…</p>;
   const reset = async () => { await resetOperationalData(); setAsking(false); setWord(""); load(); };
   const chip = (id: F, label: string) => <button className={`chip ${f === id ? "on" : ""}`} onClick={() => setF(id)}>{label}</button>;
@@ -44,6 +45,7 @@ export function History() {
     <div className="stack">
       <label className="searchbox"><Icon name="cerca" size={20} stroke={2} /><input type="search" placeholder="Cerca prodotto" value={q} onChange={(e) => setQ(e.target.value)} /></label>
       <div className="chips">{chip("tutti", "Tutti")}{chip("carichi", "Carichi")}{chip("scarichi", "Scarichi")}{chip("correzioni", "Correzioni")}{chip("mese", "Ultimo mese")}</div>
+      {undoErr && <div className="banner warn">{undoErr}</div>}
       <MovementList rows={filtered} lots={lots} products={products} pageSize={30} groupByDay undoneIds={undoneIds} onUndoGroup={undoGroup} />
 
       {!asking

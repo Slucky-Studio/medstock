@@ -53,8 +53,8 @@ export function MovementList({ rows, lots, products, pageSize = 30, groupByDay =
     );
   };
   const grouped = (g: MovementRow[]) => {
-    const m = g[0]!, id = m.groupId!, isOpen = open === id, out = m.type === "SCARICO";
-    const undone = out && g.every((x) => undoneIds?.has(x.id));
+    const m = g[0]!, id = m.groupId!, isOpen = open === id, out = m.type === "SCARICO", inn = m.type === "CARICO", minus = out || m.type === "RETTIFICA_NEG";
+    const undone = (out || inn) && g.every((x) => undoneIds?.has(x.id));
     const perProduct = new Map<string, number>();
     for (const x of g) perProduct.set(x.productId, (perProduct.get(x.productId) ?? 0) + x.qty);
     const undo = () => {
@@ -65,11 +65,11 @@ export function MovementList({ rows, lots, products, pageSize = 30, groupByDay =
       <div className="mv">
         <button className="mv-group" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : id)}>
           <span className="mv-head"><span>{m.groupLabel}</span><span className="muted">{isOpen ? "▴" : "▾"}</span></span>
-          <span className="muted small">{[out ? "Kit scaricato" : "Correzione", new Date(m.at).toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" }), `${perProduct.size} materiali`, undone ? "annullato" : null].filter(Boolean).join(" · ")}</span>
+          <span className="muted small">{[out ? "Kit scaricato" : inn ? "Consegna caricata" : "Correzione", new Date(m.at).toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" }), `${perProduct.size} materiali`, undone ? "annullato" : null].filter(Boolean).join(" · ")}</span>
         </button>
         {isOpen && <>
-          {[...perProduct].map(([pid, q]) => <div key={pid} className="kv"><span>{products?.get(pid)?.name ?? pid}</span><b className={out ? "qty-minus" : "qty-fix"}>{out ? "−" : "+"}{q}</b></div>)}
-          {out && !undone && onUndoGroup && <button className={`danger ${armed === id ? "solid" : ""}`} onClick={undo}>{armed === id ? "Tocca di nuovo per annullare" : "Annulla questo kit"}</button>}
+          {[...perProduct].map(([pid, q]) => <div key={pid} className="kv"><span>{products?.get(pid)?.name ?? pid}</span><b className={out ? "qty-minus" : inn ? "qty-plus" : "qty-fix"}>{minus ? "−" : "+"}{q}</b></div>)}
+          {(out || inn) && !undone && onUndoGroup && <button className={`danger ${armed === id ? "solid" : ""}`} onClick={undo}>{armed === id ? "Tocca di nuovo per annullare" : inn ? "Annulla questa consegna" : "Annulla questo kit"}</button>}
         </>}
       </div>
     );

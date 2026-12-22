@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { getProduct } from "../storage/catalogRepo.ts";
 import { findOrCreateLot, productBalances, recordMovement, StockError, type LotBalance } from "../storage/stockRepo.ts";
-import { adjustmentFor, groupScans, isContainerUnit, matchLot, singularUnit, summarizeQuantity, unitCount } from "../domain/index.ts";
+import { adjustmentFor, groupScans, isContainerUnit, matchLot, singularUnit, summarizeQuantity, unitCount, usualDelivery } from "../domain/index.ts";
 import type { ScanPrefill } from "./ScanFlow.tsx";
+import { listKits } from "../storage/kitRepo.ts";
 import { LotSuggestions } from "./LotSuggestions.tsx";
 import { Icon } from "./Icons.tsx";
 import { ExpiryInput } from "./ExpiryInput.tsx";
@@ -35,6 +36,9 @@ export function MovementForm({ productId, kind, onDone, prefill }: { productId: 
   const [note, setNote] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  /** Quantità che arriva di solito con la consegna (solo nel carico). */
+  const [usual, setUsual] = useState<number | null>(null);
+  useEffect(() => { if (kind === "carico") void listKits("carico").then((k) => setUsual(usualDelivery(k, productId))); }, [kind, productId]);
   const [lotWarn, setLotWarn] = useState<string | null>(null);
   const [qtyApplied, setQtyApplied] = useState(false);
   const fromScan = !!prefill && prefill.scans.length > 0;
@@ -154,7 +158,8 @@ export function MovementForm({ productId, kind, onDone, prefill }: { productId: 
       {lotWarn && <div className="banner warn">{lotWarn}</div>}
 
       {(kind === "carico" || kind === "inventario") && <>
-        <section className="card"><h2>Quantità</h2><QuantityPicker value={qty} onChange={setQty} options={options} unitLabel={p.unitLabel} loose={loose} /></section>
+        <section className="card"><h2>Quantità</h2><QuantityPicker value={qty} onChange={setQty} options={options} unitLabel={p.unitLabel} loose={loose} />
+        {usual !== null && <button className={`usual ${summary?.total === usual ? "on" : ""}`} onClick={() => setQty({ loose: usual, packs: {} })}><span>Consegna abituale</span><span className="small">{unitCount(usual, p.unitLabel)}</span></button>}</section>
         {newLotFields}
       </>}
 

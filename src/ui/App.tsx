@@ -11,6 +11,8 @@ import { ProductDetail } from "./ProductDetail.tsx";
 import { ImportCatalog } from "./ImportCatalog.tsx";
 import { MovementForm, type MovementKind } from "./MovementForm.tsx";
 import { KitRun } from "./KitRun.tsx";
+import { DeliveryRun } from "./DeliveryRun.tsx";
+import type { KitType } from "../domain/index.ts";
 import { KitEdit, KitList } from "./KitManage.tsx";
 import { History } from "./History.tsx";
 import { Settings } from "./Settings.tsx";
@@ -22,7 +24,7 @@ import { Icon } from "./Icons.tsx";
 export type Screen =
   | { name: "home" } | { name: "scan" } | { name: "products"; filter?: string } | { name: "import" }
   | { name: "history" } | { name: "settings" } | { name: "minstock" }
-  | { name: "kitrun" } | { name: "kits" } | { name: "kitedit"; id: string | null }
+  | { name: "kitrun" } | { name: "delivery"; id: string } | { name: "kits"; type: KitType } | { name: "kitedit"; type: KitType; id: string | null }
   | { name: "scanflow"; mode: ScanMode }
   | { name: "pick"; kind: "carico" | "scarico"; gs1?: { lot: string | null; expiry: string | null } | null }
   | { name: "product"; id: string; from: Screen }
@@ -30,7 +32,7 @@ export type Screen =
 
 const TITLES: Record<Screen["name"], string> = {
   home: "", scan: "Prova scansione", scanflow: "", products: "Prodotti", import: "Importa catalogo", product: "", history: "Storico",
-  move: "", settings: "Impostazioni", minstock: "Scorte minime", kitrun: "Kit pronti", kits: "Kit pronti", kitedit: "Kit", pick: "",
+  move: "", settings: "Impostazioni", minstock: "Scorte minime", kitrun: "Kit pronti", kits: "", kitedit: "", delivery: "Consegna", pick: "",
 };
 
 interface Layer { s: Screen; uid: number }
@@ -93,6 +95,8 @@ export function App() {
     const uiFor = <T,>() => ({ initial: uiAt.current[i] as T | undefined, onUi: (v: T) => { uiAt.current[i] = v; } });
     const title = screen.name === "pick" ? (screen.kind === "carico" ? "Carica" : "Scarica")
       : screen.name === "scanflow" ? (screen.mode === "carico" ? "Carica" : screen.mode === "scarico" ? "Scarica" : "Scansiona")
+      : screen.name === "kits" ? (screen.type === "carico" ? "Consegne abituali" : "Kit pronti")
+      : screen.name === "kitedit" ? (screen.type === "carico" ? "Consegna abituale" : "Kit")
       : TITLES[screen.name];
     return <>
       {screen.name !== "home" && (
@@ -112,6 +116,7 @@ export function App() {
         {screen.name === "scan" && <ScanTest onOpenProduct={(id) => go({ name: "product", id, from: screen })} />}
         {screen.name === "products" && <Products {...uiFor<ProductsUi>()} initial={(uiAt.current[i] as ProductsUi | undefined) ?? (screen.filter ? { q: "", filter: screen.filter } : undefined)} onOpen={(id) => go({ name: "product", id, from: screen })} />}
         {screen.name === "scanflow" && <ScanFlow key={screen.mode} mode={screen.mode} onKits={screen.mode === "scarico" ? () => replace({ name: "kitrun" }) : undefined}
+          onDelivery={screen.mode === "carico" ? (id) => (id ? replace({ name: "delivery", id }) : go({ name: "kits", type: "carico" })) : undefined}
           onOpenProduct={(id) => replace({ name: "product", id, from: { name: "home" } })}
           onContinue={(id, prefill) => replace({ name: "move", id, kind: screen.mode === "scarico" ? "scarico" : "carico", from: { name: "home" }, prefill })}
           onPickList={(gs1) => screen.mode === "cerca" ? replace({ name: "products" }) : replace({ name: "pick", kind: screen.mode, gs1 })} />}
@@ -119,9 +124,10 @@ export function App() {
           prefill: screen.gs1 ? { scans: [], lot: screen.gs1.lot, expiry: screen.gs1.expiry } : undefined })} />}
         {screen.name === "product" && <ProductDetail key={screen.id} id={screen.id} onMove={(kind) => go({ name: "move", id: screen.id, kind, from: screen })} />}
         {screen.name === "move" && <MovementForm key={screen.id + screen.kind} productId={screen.id} kind={screen.kind} prefill={screen.prefill} onDone={back} />}
-        {screen.name === "kitrun" && <KitRun onManage={() => go({ name: "kits" })} onDone={() => go({ name: "home" })} onOpenProduct={(id) => go({ name: "product", id, from: screen })} />}
-        {screen.name === "kits" && <KitList onEdit={(id) => go({ name: "kitedit", id })} />}
-        {screen.name === "kitedit" && <KitEdit id={screen.id} onDone={back} />}
+        {screen.name === "kitrun" && <KitRun onManage={() => go({ name: "kits", type: "scarico" })} onDone={() => go({ name: "home" })} onOpenProduct={(id) => go({ name: "product", id, from: screen })} />}
+        {screen.name === "delivery" && <DeliveryRun id={screen.id} onManage={() => go({ name: "kitedit", type: "carico", id: screen.id })} onDone={() => go({ name: "home" })} />}
+        {screen.name === "kits" && <KitList type={screen.type} onEdit={(id) => go({ name: "kitedit", type: screen.type, id })} />}
+        {screen.name === "kitedit" && <KitEdit id={screen.id} type={screen.type} onDone={back} />}
         {screen.name === "history" && <History />}
         {screen.name === "settings" && <Settings go={go} />}
         {screen.name === "minstock" && <MinStockList />}

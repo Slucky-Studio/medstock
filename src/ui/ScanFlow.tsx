@@ -1,8 +1,9 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CameraView } from "./CameraView.tsx";
 import type { DecodedSymbol } from "../scanner/protocol.ts";
 import { addScan, normalizeCode, sessionTotal, undoScan, unitCount, type ScanSession } from "../domain/index.ts";
 import { lookupCode, type CodeMatch } from "../storage/catalogRepo.ts";
+import { listKits } from "../storage/kitRepo.ts";
 import { productBalances } from "../storage/stockRepo.ts";
 import type { ProductRow } from "../storage/db.ts";
 import { Icon } from "./Icons.tsx";
@@ -41,7 +42,9 @@ async function resolve(symbols: DecodedSymbol[]): Promise<{ found: Resolved[]; u
   return { found: [...byProduct.values()], unknown };
 }
 
-export function ScanFlow({ mode, onOpenProduct, onContinue, onPickList, onKits }: {
+export function ScanFlow({ mode, onOpenProduct, onContinue, onPickList, onKits, onDelivery }: {
+  /** Solo nel carico: apre una consegna abituale (null = non ce ne sono ancora). */
+  onDelivery?: (id: string | null) => void;
   /** Solo nello scarico: apre i kit pronti. */
   onKits?: () => void;
   mode: ScanMode;
@@ -55,6 +58,8 @@ export function ScanFlow({ mode, onOpenProduct, onContinue, onPickList, onKits }
   const [msg, setMsg] = useState<{ tone: "warn" | "err"; text: string } | null>(null);
   const [choices, setChoices] = useState<Resolved[] | null>(null);
   const [badge, setBadge] = useState<string | null>(null);
+  const [deliveries, setDeliveries] = useState<Array<{ id: string; name: string }> | null>(null);
+  useEffect(() => { if (mode === "carico") void listKits("carico").then(setDeliveries); }, [mode]);
   const unknownGs1 = useRef<{ lot: string | null; expiry: string | null } | null>(null);
   const sessionRef = useRef<ScanSession | null>(null);
   const lastCount = useRef<{ productId: string; at: number } | null>(null);
@@ -162,6 +167,8 @@ export function ScanFlow({ mode, onOpenProduct, onContinue, onPickList, onKits }
       {mode !== "cerca"
         ? <button className="list-btn" onClick={() => onPickList(session ? null : unknownGs1.current)}><Icon name="cerca" size={18} />{session ? "Non è questo? Scegli dalla lista" : "Senza codice? Scegli dalla lista"}</button>
         : <button className="list-btn" onClick={() => onPickList(null)}><Icon name="cerca" size={18} />Non lo trova? Cerca per nome</button>}
+      {onDelivery && deliveries?.map((d) => <button key={d.id} className="list-btn" onClick={() => onDelivery(d.id)}><Icon name="pacco" size={18} />{d.name}</button>)}
+      {onDelivery && deliveries?.length === 0 && <button className="list-btn" onClick={() => onDelivery(null)}><Icon name="pacco" size={18} />Consegna abituale</button>}
       {onKits && <button className="list-btn" onClick={onKits}><Icon name="pacco" size={18} />Kit pronti</button>}
     </div>
   );

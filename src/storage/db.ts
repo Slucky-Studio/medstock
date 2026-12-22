@@ -1,6 +1,6 @@
 /** Database locale (IndexedDB tramite Dexie). Lo schema cambia solo con nuove versioni + migrazioni. */
 import Dexie, { type Table } from "dexie";
-import type { CodeKey, KitItem } from "../domain/index.ts";
+import type { CodeKey, KitItem, KitType } from "../domain/index.ts";
 
 export interface ProductRow {
   id: string;
@@ -54,8 +54,8 @@ export interface StockRow { productId: string; lotId: string; qty: number }
 
 export interface ThresholdRow { productId: string; min: number; updatedAt: string }
 
-/** Kit pronto: materiali da scaricare insieme, quantità per un kit. */
-export interface KitRow { id: string; name: string; defaultCount: number; items: KitItem[]; updatedAt: string }
+/** Kit pronto (scarico) o consegna abituale (carico): materiali da registrare insieme. */
+export interface KitRow { id: string; /** Assente = scarico. */ type?: KitType; name: string; defaultCount: number; items: KitItem[]; updatedAt: string }
 
 export interface ManualPackageRow { id: string; productId: string; label: string; units: number }
 export interface MetaRow { key: string; value: unknown }

@@ -1,16 +1,16 @@
-/** Kit pronti: definizione e scarico in un colpo solo. */
+/** Kit pronti (scarico) e consegne abituali (carico): definizione e registrazione in un colpo solo. */
 import { db, newId, type KitRow, type MovementRow } from "./db.ts";
-import { recordMovement, StockError } from "./stockRepo.ts";
-import { planKitLine, type KitFileKit, type KitItem, type KitLinePlan } from "../domain/index.ts";
+import { findOrCreateLot, recordMovement, StockError } from "./stockRepo.ts";
+import { planKitLine, type KitFileKit, type KitItem, type KitLinePlan, type KitType } from "../domain/index.ts";
 
 const localToday = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
 
-export async function listKits(): Promise<KitRow[]> {
-  return (await db.kits.toArray()).sort((a, b) => a.name.localeCompare(b.name, "it"));
+export async function listKits(type?: KitType): Promise<KitRow[]> {
+  return (await db.kits.toArray()).filter((k) => !type || (k.type ?? "scarico") === type).sort((a, b) => a.name.localeCompare(b.name, "it"));
 }
 
-export async function saveKit(k: { id?: string; name: string; defaultCount: number; items: KitItem[] }): Promise<KitRow> {
-  const row: KitRow = { id: k.id ?? newId(), name: k.name.trim(), defaultCount: k.defaultCount, items: k.items.filter((i) => i.qty > 0), updatedAt: new Date().toISOString() };
+export async function saveKit(k: { id?: string; type: KitType; name: string; defaultCount: number; items: KitItem[] }): Promise<KitRow> {
+  const row: KitRow = { id: k.id ?? newId(), type: k.type, name: k.name.trim(), defaultCount: k.defaultCount, items: k.items.filter((i) => i.qty > 0), updatedAt: new Date().toISOString() };
   await db.kits.put(row);
   return row;
 }
@@ -25,7 +25,8 @@ export async function importKits(kits: KitFileKit[]): Promise<{ saved: string[];
     if (missing.length) return { saved: [], missing: [...new Set(missing)] };
     const old = await listKits();
     for (const k of kits) {
-      await saveKit({ id: old.find((o) => o.name.toLowerCase() === k.name.trim().toLowerCase())?.id, name: k.name, defaultCount: k.defaultCount,
+      const type = k.type ?? "scarico";
+      await saveKit({ type, id: old.find((o) => (o.type ?? "scarico") === type && o.name.toLowerCase() === k.name.trim().toLowerCase())?.id, name: k.name, defaultCount: k.defaultCount,
         items: k.items.map((i) => ({ productId: byPage.get(i.notionPageId)!, qty: i.qty })) });
     }
     return { saved: kits.map((k) => k.name), missing: [] };
@@ -55,16 +56,36 @@ export async function unloadKit(label: string, lines: readonly KitItem[]): Promi
   });
 }
 
-/** Annulla uno scarico di kit con movimenti di correzione (quelli originali restano nello storico). */
+export interface DeliveryLine extends KitItem { lotNumber: string | null; expiry: string | null }
+
+/** Carica tutti i materiali di una consegna in un'unica transazione. */
+export async function loadDelivery(label: string, lines: readonly DeliveryLine[]): Promise<string> {
+  const used = lines.filter((l) => l.qty > 0);
+  if (!used.length) throw new StockError("Non c'è niente da caricare.", 0);
+  return db.transaction("rw", db.movements, db.stock, db.lots, async () => {
+    const groupId = newId();
+    for (const l of used) {
+      const lot = await findOrCreateLot(l.productId, l.lotNumber, l.expiry);
+      await recordMovement({ productId: l.productId, lotId: lot.id, type: "CARICO", qty: l.qty, source: "kit", groupId, groupLabel: label, detail: [label] });
+    }
+    return groupId;
+  });
+}
+
+/** Annulla un kit scaricato o una consegna caricata, con movimenti di correzione (quelli originali restano nello storico). */
 export async function undoKit(groupId: string): Promise<void> {
-  await db.transaction("rw", db.movements, db.stock, db.lots, async () => {
+  await db.transaction("rw", db.movements, db.stock, db.lots, db.products, async () => {
     const all: MovementRow[] = await db.movements.toArray();
     const corrected = new Set(all.map((m) => m.correctsMovementId).filter(Boolean));
-    const todo = all.filter((m) => m.groupId === groupId && m.type === "SCARICO" && !corrected.has(m.id));
-    if (!todo.length) throw new StockError("Questo kit è già stato annullato.", 0);
+    const todo = all.filter((m) => m.groupId === groupId && (m.type === "SCARICO" || m.type === "CARICO") && !corrected.has(m.id));
+    if (!todo.length) throw new StockError("È già stato annullato.", 0);
     const undoId = newId(), groupLabel = `Annullato: ${todo[0]!.groupLabel ?? "kit"}`;
     for (const m of todo) {
-      await recordMovement({ productId: m.productId, lotId: m.lotId, type: "RETTIFICA_POS", qty: m.qty, source: "kit", groupId: undoId, groupLabel, detail: [groupLabel], correctsMovementId: m.id });
+      if (m.type === "CARICO" && ((await db.stock.get([m.productId, m.lotId]))?.qty ?? 0) < m.qty) {
+        const name = (await db.products.get(m.productId))?.name ?? "un materiale";
+        throw new StockError(`Non posso annullare: hai già usato una parte di ${name}. Usa "Correggi giacenza" nella sua scheda.`, 0);
+      }
+      await recordMovement({ productId: m.productId, lotId: m.lotId, type: m.type === "SCARICO" ? "RETTIFICA_POS" : "RETTIFICA_NEG", qty: m.qty, source: "kit", groupId: undoId, groupLabel, detail: [groupLabel], correctsMovementId: m.id });
     }
   });
 }

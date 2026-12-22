@@ -25,7 +25,7 @@ export function KitRun({ onManage, onDone, onOpenProduct }: { onManage: () => vo
 
   const choose = (k: KitRow) => { setKitId(k.id); setCount(k.defaultCount); setExtra({}); setPlan(null); setErr(null); };
   const load = useCallback((first: boolean) => {
-    void Promise.all([listKits(), listProducts(true)]).then(([ks, ps]) => {
+    void Promise.all([listKits("scarico"), listProducts(true)]).then(([ks, ps]) => {
       setProducts(new Map(ps.map((p) => [p.id, p])));
       setKits(ks);
       setTick((t) => t + 1);
