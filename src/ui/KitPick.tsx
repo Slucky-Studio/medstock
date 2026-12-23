@@ -5,6 +5,12 @@ import type { KitRow } from "../storage/db.ts";
 import { Icon } from "./Icons.tsx";
 import { useRefresh } from "./useRefresh.ts";
 
+/** Materiali con quantità maggiore di 0. */
+export function countLabel(k: KitRow): string {
+  const n = k.items.filter((i) => i.qty > 0).length;
+  return n === 1 ? "1 materiale" : `${n} materiali`;
+}
+
 /** Carica → Consegne e Scarica → Kit pronti: una card per ogni consegna o kit, da toccare per aprirne i materiali. */
 export function KitPick({ type, onOpen, onManage }: { type: KitType; onOpen: (id: string) => void; onManage: () => void }) {
   const [kits, setKits] = useState<KitRow[] | null>(null);
@@ -26,7 +32,7 @@ export function KitPick({ type, onOpen, onManage }: { type: KitType; onOpen: (id
       {kits.map((k) => (
         <button key={k.id} className="card kit-card" onClick={() => onOpen(k.id)}>
           <span className={`kit-ic ${del ? "in" : "out"}`}><Icon name={del ? "pacco" : "esci"} size={26} /></span>
-          <span className="kit-card-t"><b>{k.name}</b><span className="muted small">{k.items.length === 1 ? "1 materiale" : `${k.items.length} materiali`}</span></span>
+          <span className="kit-card-t"><b>{k.name}</b><span className="muted small">{countLabel(k)}</span></span>
           <span className="muted">›</span>
         </button>))}
       <button className="list-btn" onClick={onManage}><Icon name="gear" size={18} />{del ? "Aggiungi o modifica le consegne" : "Aggiungi o modifica i kit"}</button>

@@ -347,3 +347,10 @@ button.kit-card { display: grid; grid-template-columns: 54px minmax(0, 1fr) auto
 .kit-ic { width: 54px; height: 54px; border-radius: 18px; display: flex; align-items: center; justify-content: center; }
 .kit-ic.in { background: var(--green); color: var(--green-ink); } .kit-ic.out { background: var(--red); color: var(--red-ink); }
 .kit-card-t { display: flex; flex-direction: column; gap: 2px; } .kit-card-t b { font-size: 19px; }
+
+/* Riga che scorre a sinistra per mostrare Elimina */
+.swipe { position: relative; overflow: hidden; border-top: 1px solid rgba(127, 127, 127, .15); }
+.swipe:first-of-type { border-top: 0; }
+.swipe-body { position: relative; background: var(--card); touch-action: pan-y; }
+.swipe-body .kit-line { border-top: 0; }
+.card button.swipe-del { position: absolute; right: 0; top: 6px; bottom: 6px; width: 84px; min-height: 0; padding: 0; border-radius: 16px; background: var(--red) !important; color: var(--red-ink); font-size: 15px; font-weight: 500; }

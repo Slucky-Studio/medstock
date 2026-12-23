@@ -3,7 +3,9 @@ import { singularUnit, validateKitFile, type KitItem, type KitType } from "../do
 import { deleteKit, importKits, listKits, saveKit } from "../storage/kitRepo.ts";
 import { listProducts } from "../storage/catalogRepo.ts";
 import type { KitRow, ProductRow } from "../storage/db.ts";
+import { countLabel } from "./KitPick.tsx";
 import { QtyInput } from "./QtyInput.tsx";
+import { SwipeRow } from "./SwipeRow.tsx";
 import { useRefresh } from "./useRefresh.ts";
 
 /** Impostazioni → Kit pronti / Consegne: elenco e importazione da file. */
@@ -35,7 +37,7 @@ export function KitList({ type, onEdit }: { type: KitType; onEdit: (id: string |
       {kits.map((k) => (
         <button key={k.id} className="list-row card" onClick={() => onEdit(k.id)}>
           <span style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 2 }}><b style={{ fontWeight: 500 }}>{k.name}</b>
-            <span className="muted small">{k.items.length} materiali{type === "scarico" ? ` · di solito ${k.defaultCount}` : ""}</span></span><span className="muted">›</span>
+            <span className="muted small">{countLabel(k)}{type === "scarico" ? ` · di solito ${k.defaultCount}` : ""}</span></span><span className="muted">›</span>
         </button>))}
       <button className="primary big" onClick={() => onEdit(null)}>{type === "carico" ? "Nuova consegna" : "Nuovo kit"}</button>
       <label className="button big">Importa da file
@@ -51,6 +53,7 @@ export function KitEdit({ id, type, onDone }: { id: string | null; type: KitType
   const [name, setName] = useState("");
   const [count, setCount] = useState(type === "carico" ? 1 : 5);
   const [items, setItems] = useState<KitItem[]>([]);
+  const [swiped, setSwiped] = useState<string | null>(null);
   const [armed, setArmed] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   useEffect(() => {
@@ -94,21 +97,23 @@ export function KitEdit({ id, type, onDone }: { id: string | null; type: KitType
         {items.map((i) => {
           const p = byId.get(i.productId);
           return (
-            <div key={i.productId} className={`kit-line wide ${i.qty === 0 ? "off" : ""}`}>
+            <SwipeRow key={i.productId} label={p?.name ?? "materiale"} open={swiped === i.productId} onOpen={(o) => setSwiped(o ? i.productId : null)}
+              onDelete={() => { setItems(items.filter((x) => x.productId !== i.productId)); setSwiped(null); }}>
+            <div className={`kit-line wide ${i.qty === 0 ? "off" : ""}`}>
               <span className="kit-name"><span>{p?.name ?? "Prodotto non trovato"}</span><span className="muted small">{p ? (i.qty === 1 ? singularUnit(p.unitLabel) : p.unitLabel) : ""}</span></span>
               <button className="kit-b" aria-label={`Meno ${p?.name ?? ""}`} disabled={i.qty <= 0} onClick={() => setQty(i.productId, i.qty - 1)}>−</button>
               <QtyInput label={`Quantità ${p?.name ?? ""}`} value={i.qty} onChange={(n) => setQty(i.productId, n)} />
               <button className="kit-b" aria-label={`Più ${p?.name ?? ""}`} onClick={() => setQty(i.productId, i.qty + 1)}>+</button>
-            </div>);
+            </div></SwipeRow>);
         })}
         <select className="text" style={{ marginTop: 12 }} aria-label="Aggiungi un materiale" value="" onChange={(e) => { if (e.target.value) setItems([...items, { productId: e.target.value, qty: 1 }]); }}>
           <option value="">+ Aggiungi un materiale</option>
           {free.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
         </select>
-        <p className="muted small" style={{ margin: "10px 0 0" }}>I materiali lasciati a 0 vengono tolti quando salvi.</p>
+        <p className="muted small" style={{ margin: "10px 0 0" }}>Scorri una riga verso sinistra per eliminarla. I materiali a 0 restano nell'elenco ma non vengono contati.</p>
       </section>
       {err && <div className="banner warn">{err}</div>}
-      <button className="primary big" disabled={!name.trim() || !items.some((i) => i.qty > 0)} onClick={() => void save()}>{del ? "Salva consegna" : "Salva kit"}</button>
+      <button className="primary big" disabled={!name.trim() || !items.length} onClick={() => void save()}>{del ? "Salva consegna" : "Salva kit"}</button>
       {id && <button className={`danger ${armed ? "solid" : ""}`} onClick={() => void remove()}>{armed ? "Tocca di nuovo per eliminare" : del ? "Elimina consegna" : "Elimina kit"}</button>}
     </div>
   );

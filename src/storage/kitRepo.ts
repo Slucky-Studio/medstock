@@ -10,7 +10,7 @@ export async function listKits(type?: KitType): Promise<KitRow[]> {
 }
 
 export async function saveKit(k: { id?: string; type: KitType; name: string; defaultCount: number; items: KitItem[] }): Promise<KitRow> {
-  const row: KitRow = { id: k.id ?? newId(), type: k.type, name: k.name.trim(), defaultCount: k.defaultCount, items: k.items.filter((i) => i.qty > 0), updatedAt: new Date().toISOString() };
+  const row: KitRow = { id: k.id ?? newId(), type: k.type, name: k.name.trim(), defaultCount: k.defaultCount, items: k.items, updatedAt: new Date().toISOString() };
   await db.kits.put(row);
   return row;
 }
