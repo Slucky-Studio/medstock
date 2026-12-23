@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { singularUnit, validateKitFile, type KitItem, type KitType } from "../domain/index.ts";
+import { validateKitFile, type KitItem, type KitType } from "../domain/index.ts";
 import { deleteKit, importKits, listKits, saveKit } from "../storage/kitRepo.ts";
 import { listProducts } from "../storage/catalogRepo.ts";
 import type { KitRow, ProductRow } from "../storage/db.ts";
@@ -100,7 +100,7 @@ export function KitEdit({ id, type, onDone, onOpenProduct }: { onOpenProduct: (i
             <SwipeRow key={i.productId} label={p?.name ?? "materiale"} open={swiped === i.productId} onOpen={(o) => setSwiped(o ? i.productId : null)}
               onDelete={() => { setItems(items.filter((x) => x.productId !== i.productId)); setSwiped(null); }}>
             <div className={`kit-line wide ${i.qty === 0 ? "off" : ""}`}>
-              <button className="kit-name" disabled={!p} onClick={() => onOpenProduct(i.productId)}><span>{p?.name ?? "Prodotto non trovato"}</span><span className="muted small">{p ? `${i.qty === 1 ? singularUnit(p.unitLabel) : p.unitLabel} ›` : ""}</span></button>
+              <button className="kit-name" disabled={!p} onClick={() => onOpenProduct(i.productId)}><span>{p?.name ?? "Prodotto non trovato"}</span></button>
               <button className="kit-b" aria-label={`Meno ${p?.name ?? ""}`} disabled={i.qty <= 0} onClick={() => setQty(i.productId, i.qty - 1)}>−</button>
               <QtyInput label={`Quantità ${p?.name ?? ""}`} value={i.qty} onChange={(n) => setQty(i.productId, n)} />
               <button className="kit-b" aria-label={`Più ${p?.name ?? ""}`} onClick={() => setQty(i.productId, i.qty + 1)}>+</button>
