@@ -109,7 +109,7 @@ export function KitRun({ id, onManage, onDone, onOpenProduct }: { id: string; on
             <div key={i.productId} className={`kit-line ${l && l.missing > 0 ? "bad" : ""}`}>
               <button className="kit-name" onClick={() => onOpenProduct(i.productId)}>
                 <span>{p?.name ?? "Prodotto non trovato"}</span>
-                <span className="muted small">{l ? `in armadio ${l.available}` : " "}{l && l.expired > 0 ? ` · ${l.expired} scaduti, esclusi` : ""}{l && l.missing > 0 ? ` · ne mancano ${l.missing}` : ""}</span>
+                <span className="muted small">{l ? `in armadio ${l.available}` : " "}{l && l.expired > 0 ? ` · ${l.expired} scaduti, esclusi` : ""}{l && l.missing > 0 ? ` · ne mancano ${l.missing}` : ""} ›</span>
               </button>
               <button className="kit-b" aria-label={`Meno ${p?.name ?? ""}`} disabled={qty <= 0} onClick={() => tune(-1)}>−</button>
               <b className="kit-q">{qty}</b>
@@ -117,7 +117,6 @@ export function KitRun({ id, onManage, onDone, onOpenProduct }: { id: string; on
             </div>
           );
         })}
-        <p className="muted small" style={{ margin: "10px 0 0" }}>I − e + delle righe valgono solo per questa volta. Prendo prima i lotti che scadono prima.</p>
       </section>
 
       {err && <div className="banner warn">{err}</div>}

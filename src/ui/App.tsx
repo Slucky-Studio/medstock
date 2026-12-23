@@ -128,7 +128,7 @@ export function App() {
         {screen.name === "kitrun" && <KitRun id={screen.id} onManage={() => go({ name: "kitedit", type: "scarico", id: screen.id })} onDone={() => go({ name: "home" })} onOpenProduct={(id) => go({ name: "product", id, from: screen })} />}
         {screen.name === "delivery" && <DeliveryRun id={screen.id} onManage={() => go({ name: "kitedit", type: "carico", id: screen.id })} onDone={() => go({ name: "home" })} />}
         {screen.name === "kits" && <KitList type={screen.type} onEdit={(id) => go({ name: "kitedit", type: screen.type, id })} />}
-        {screen.name === "kitedit" && <KitEdit id={screen.id} type={screen.type} onDone={back} />}
+        {screen.name === "kitedit" && <KitEdit id={screen.id} type={screen.type} onDone={back} onOpenProduct={(id) => go({ name: "product", id, from: screen })} />}
         {screen.name === "history" && <History />}
         {screen.name === "settings" && <Settings go={go} />}
         {screen.name === "minstock" && <MinStockList />}
