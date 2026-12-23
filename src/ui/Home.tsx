@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import type { Screen } from "./App.tsx";
+import { flushSync } from "react-dom";
+import { MediIcon } from "./MediIcon.tsx";
 import { Icon } from "./Icons.tsx";
 import { useInventory } from "./useInventory.ts";
 import { getSettings } from "../storage/settingsRepo.ts";
@@ -16,6 +18,8 @@ export function Home({ go }: { go: (s: Screen) => void }) {
   }, []);
 
   if (rows === null) return null;
+  // Il campo va attivato dentro il tocco, altrimenti iOS non apre la tastiera.
+  const openVoice = () => { flushSync(() => go({ name: "medi" })); document.getElementById("voice-text")?.focus(); };
   const count = (lv: string) => rows.filter((r) => r.level === lv).length;
   const c = { riordinare: count("riordinare"), calo: count("calo"), daContare: count("da-contare"), ok: count("ok"), senzaSoglia: count("senza-soglia"),
     scadenza: rows.filter((r) => r.expiring > 0).length };
@@ -28,7 +32,10 @@ export function Home({ go }: { go: (s: Screen) => void }) {
     <div className="stack">
       <div className="home-top">
         <span className="hello">{greeting(new Date().getHours())}{name ? <>,<br />{name}</> : ""}</span>
-        <button className="round-btn" aria-label="Impostazioni" onClick={() => go({ name: "settings" })} style={{ width: 52, height: 52, borderRadius: 26 }}><Icon name="gear" size={22} /></button>
+        <span className="home-btns">
+        {rows.length > 0 && <button className="round-btn ai" aria-label="Medi" onClick={openVoice} style={{ width: 52, height: 52, borderRadius: 26 }}><MediIcon size={29} /></button>}
+        <button className="round-btn" aria-label="Impostazioni" onClick={() => go({ name: "settings" })} style={{ width: 44, height: 44, minHeight: 44, padding: 0, borderRadius: 22 }}><Icon name="gear" size={19} /></button>
+        </span>
       </div>
 
       {rows.length === 0 ? (

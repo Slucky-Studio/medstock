@@ -18,13 +18,14 @@ import { KitEdit, KitList } from "./KitManage.tsx";
 import { History } from "./History.tsx";
 import { Settings } from "./Settings.tsx";
 import { MinStockList } from "./MinStockList.tsx";
+import { VoicePanel, type MediAnswer } from "./VoicePanel.tsx";
 import { Background } from "./Background.tsx";
 import { Icon } from "./Icons.tsx";
 
 /** Navigazione a stato interno: l'URL non cambia mai (evita i problemi della fotocamera nelle PWA iOS). */
 export type Screen =
   | { name: "home" } | { name: "scan" } | { name: "products"; filter?: string } | { name: "import" }
-  | { name: "history" } | { name: "settings" } | { name: "minstock" }
+  | { name: "medi"; init?: MediAnswer } | { name: "history" } | { name: "settings" } | { name: "minstock" }
   | { name: "kitpick"; type: KitType } | { name: "kitrun"; id: string } | { name: "delivery"; id: string } | { name: "kits"; type: KitType } | { name: "kitedit"; type: KitType; id: string | null }
   | { name: "scanflow"; mode: ScanMode }
   | { name: "pick"; kind: "carico" | "scarico"; gs1?: { lot: string | null; expiry: string | null } | null }
@@ -32,7 +33,7 @@ export type Screen =
   | { name: "move"; id: string; kind: MovementKind; from: Screen; prefill?: ScanPrefill };
 
 const TITLES: Record<Screen["name"], string> = {
-  home: "", scan: "Prova scansione", scanflow: "", products: "Prodotti", import: "Importa catalogo", product: "", history: "Storico",
+  home: "", medi: "", scan: "Prova scansione", scanflow: "", products: "Prodotti", import: "Importa catalogo", product: "", history: "Storico",
   move: "", settings: "Impostazioni", minstock: "Scorte minime", kitrun: "Kit pronti", kitpick: "", kits: "", kitedit: "", delivery: "Consegna", pick: "",
 };
 
@@ -100,13 +101,13 @@ export function App() {
       : screen.name === "kitedit" ? (screen.type === "carico" ? "Consegna" : "Kit")
       : TITLES[screen.name];
     return <>
-      {screen.name !== "home" && (
+      {screen.name !== "home" && screen.name !== "medi" && (
         <header className="topbar">
           <button className="round-btn" onClick={back} aria-label="Indietro"><Icon name="back" size={20} stroke={2} /></button>
           {title && <h1>{title}</h1>}
         </header>
       )}
-      {screen.name === "home" && <div style={{ height: "calc(env(safe-area-inset-top) + 18px)" }} />}
+      {(screen.name === "home" || screen.name === "medi") && <div style={{ height: "calc(env(safe-area-inset-top) + 18px)" }} />}
 
       {pwa.needRefresh && (
         <div className="banner update"><span>È disponibile una nuova versione.</span><button onClick={applyUpdate}>Aggiorna</button></div>
@@ -114,6 +115,7 @@ export function App() {
 
       <main className="content">
         {screen.name === "home" && <Home go={go} />}
+        {screen.name === "medi" && <VoicePanel init={screen.init} go={go} onBack={back} onClose={() => go({ name: "home" })} />}
         {screen.name === "scan" && <ScanTest onOpenProduct={(id) => go({ name: "product", id, from: screen })} />}
         {screen.name === "products" && <Products {...uiFor<ProductsUi>()} initial={(uiAt.current[i] as ProductsUi | undefined) ?? (screen.filter ? { q: "", filter: screen.filter } : undefined)} onOpen={(id) => go({ name: "product", id, from: screen })} />}
         {screen.name === "scanflow" && <ScanFlow key={screen.mode} mode={screen.mode} onKits={screen.mode === "cerca" ? undefined : () => replace({ name: "kitpick", type: screen.mode === "carico" ? "carico" : "scarico" })}

@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
 import { getProduct } from "../storage/catalogRepo.ts";
 import { findOrCreateLot, productBalances, recordMovement, StockError, type LotBalance } from "../storage/stockRepo.ts";
-import { adjustmentFor, groupScans, isContainerUnit, matchLot, singularUnit, summarizeQuantity, unitCount, usualDelivery } from "../domain/index.ts";
+import { adjustmentFor, groupScans, isContainerUnit, matchLot, packOptions, singularUnit, summarizeQuantity, unitCount, usualDelivery, type PackOption } from "../domain/index.ts";
 import type { ScanPrefill } from "./ScanFlow.tsx";
 import { listKits } from "../storage/kitRepo.ts";
 import { LotSuggestions } from "./LotSuggestions.tsx";
 import { Icon } from "./Icons.tsx";
 import { ExpiryInput } from "./ExpiryInput.tsx";
-import { QuantityPicker, emptyQty, toParts, type PackOption, type QtyState } from "./QuantityPicker.tsx";
+import { QuantityPicker, emptyQty, toParts, type QtyState } from "./QuantityPicker.tsx";
 
 export type MovementKind = "carico" | "inventario" | "scarico" | "rettifica";
 
@@ -61,16 +61,7 @@ export function MovementForm({ productId, kind, onDone, prefill }: { productId: 
     });
   }, [productId, kind]);
 
-  const options: PackOption[] = useMemo(() => {
-    if (!data) return [];
-    const fromPackages = data.packages.map((m) => ({ key: `m:${m.id}`, label: m.label, units: m.units }));
-    const seen = new Set(fromPackages.map((o) => o.units));
-    const fromCodes: PackOption[] = [];
-    for (const c of data.codes) if (c.unitsPerScan > 1 && !seen.has(c.unitsPerScan)) {
-      seen.add(c.unitsPerScan); fromCodes.push({ key: `c:${c.unitsPerScan}`, label: `${c.level} da ${c.unitsPerScan}`, units: c.unitsPerScan });
-    }
-    return [...fromPackages, ...fromCodes];
-  }, [data]);
+  const options: PackOption[] = useMemo(() => (data ? packOptions(data.packages, data.codes) : []), [data]);
 
   useEffect(() => {
     if (!data || qtyApplied || !prefill?.scans.length) return;

@@ -1,6 +1,4 @@
-import { packName, singularUnit, type QuantityPart } from "../domain/index.ts";
-
-export interface PackOption { key: string; label: string; units: number }
+import { packName, singularUnit, type PackOption, type QuantityPart } from "../domain/index.ts";
 
 export interface QtyState { loose: number; packs: Record<string, number> }
 export const emptyQty: QtyState = { loose: 0, packs: {} };

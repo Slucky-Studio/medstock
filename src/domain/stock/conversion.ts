@@ -39,3 +39,15 @@ export function summarizeQuantity(parts: readonly QuantityPart[], unitLabel: str
   if (!Number.isSafeInteger(total) || total <= 0) throw new RangeError("Il totale deve essere maggiore di zero");
   return { total, lines };
 }
+
+export interface PackOption { key: string; label: string; units: number }
+
+/** Confezioni utilizzabili per un prodotto: quelle senza codice più quelle dei codici, senza doppioni di quantità. */
+export function packOptions(packages: ReadonlyArray<{ id: string; label: string; units: number }>, codes: ReadonlyArray<{ level: string; unitsPerScan: number }>): PackOption[] {
+  const out: PackOption[] = packages.map((m) => ({ key: `m:${m.id}`, label: m.label, units: m.units }));
+  const seen = new Set(out.map((o) => o.units));
+  for (const c of codes) if (c.unitsPerScan > 1 && !seen.has(c.unitsPerScan)) {
+    seen.add(c.unitsPerScan); out.push({ key: `c:${c.unitsPerScan}`, label: `${c.level} da ${c.unitsPerScan}`, units: c.unitsPerScan });
+  }
+  return out;
+}

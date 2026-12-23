@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { MovementRow, LotRow, ProductRow } from "../storage/db.ts";
+import { signedQty, unitCount } from "../domain/index.ts";
 import { lotLabel } from "./MovementForm.tsx";
 
 const LABEL: Record<MovementRow["type"], string> = {
@@ -47,16 +48,20 @@ export function MovementList({ rows, lots, products, pageSize = 30, groupByDay =
         <div className="mv-head"><span>{prod ? prod.name : LABEL[m.type]}</span>
           <span className={fix ? "qty-fix" : plus ? "qty-plus" : "qty-minus"}>{plus ? "+" : "−"}{m.qty}</span></div>
         <span className="muted small">{[prod ? LABEL[m.type] : null, groupByDay ? time : new Date(m.at).toLocaleString("it-IT"),
-          m.detail?.join(" · "), lot && (lot.lotNumber || lot.expiry) ? lotLabel(lot) : null].filter(Boolean).join(" · ")}</span>
+          m.detail?.join(" · "), m.source === "voce" && !fix ? "a voce" : null, lot && (lot.lotNumber || lot.expiry) ? lotLabel(lot) : null].filter(Boolean).join(" · ")}</span>
         {m.note && <span className="small">Nota: {m.note}</span>}
       </div>
     );
   };
   const grouped = (g: MovementRow[]) => {
-    const m = g[0]!, id = m.groupId!, isOpen = open === id, out = m.type === "SCARICO", inn = m.type === "CARICO", minus = out || m.type === "RETTIFICA_NEG";
-    const undone = (out || inn) && g.every((x) => undoneIds?.has(x.id));
+    const m = g[0]!, id = m.groupId!, isOpen = open === id, voice = m.source === "voce";
+    const fix = m.type === "RETTIFICA_POS" || m.type === "RETTIFICA_NEG", out = !fix && g.every((x) => x.type === "SCARICO"), inn = !fix && g.every((x) => x.type === "CARICO");
+    const undone = !fix && g.every((x) => undoneIds?.has(x.id));
+    // Un comando a voce può contenere sia carichi sia scarichi: il segno si calcola riga per riga.
     const perProduct = new Map<string, number>();
-    for (const x of g) perProduct.set(x.productId, (perProduct.get(x.productId) ?? 0) + x.qty);
+    for (const x of g) perProduct.set(x.productId, (perProduct.get(x.productId) ?? 0) + signedQty(x));
+    const only = voice && perProduct.size === 1 ? products?.get(m.productId)?.name : undefined;
+    const what = fix ? "Correzione" : voice ? (out ? "Scarico a voce" : inn ? "Carico a voce" : "Carico e scarico a voce") : out ? "Kit scaricato" : "Consegna caricata";
     const undo = () => {
       if (armed !== id) { setArmed(id); setTimeout(() => setArmed((a) => (a === id ? null : a)), 3000); return; }
       setArmed(null); onUndoGroup?.(id);
@@ -64,12 +69,12 @@ export function MovementList({ rows, lots, products, pageSize = 30, groupByDay =
     return (
       <div className="mv">
         <button className="mv-group" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : id)}>
-          <span className="mv-head"><span>{m.groupLabel}</span><span className="muted">{isOpen ? "▴" : "▾"}</span></span>
-          <span className="muted small">{[out ? "Kit scaricato" : inn ? "Consegna caricata" : "Correzione", new Date(m.at).toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" }), `${perProduct.size} materiali`, undone ? "annullato" : null].filter(Boolean).join(" · ")}</span>
+          <span className="mv-head"><span>{only ?? m.groupLabel}</span><span className="muted">{isOpen ? "▴" : "▾"}</span></span>
+          <span className="muted small">{[what, new Date(m.at).toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" }), only ? unitCount(Math.abs([...perProduct.values()][0]!), products?.get(m.productId)?.unitLabel ?? "") : `${perProduct.size} materiali`, undone ? "annullato" : null].filter(Boolean).join(" · ")}</span>
         </button>
         {isOpen && <>
-          {[...perProduct].map(([pid, q]) => <div key={pid} className="kv"><span>{products?.get(pid)?.name ?? pid}</span><b className={out ? "qty-minus" : inn ? "qty-plus" : "qty-fix"}>{minus ? "−" : "+"}{q}</b></div>)}
-          {(out || inn) && !undone && onUndoGroup && <button className={`danger ${armed === id ? "solid" : ""}`} onClick={undo}>{armed === id ? "Tocca di nuovo per annullare" : inn ? "Annulla questa consegna" : "Annulla questo kit"}</button>}
+          {[...perProduct].map(([pid, q]) => <div key={pid} className="kv"><span>{products?.get(pid)?.name ?? pid}</span><b className={fix ? "qty-fix" : q < 0 ? "qty-minus" : "qty-plus"}>{q < 0 ? "−" : "+"}{Math.abs(q)}</b></div>)}
+          {!fix && !undone && onUndoGroup && <button className={`danger ${armed === id ? "solid" : ""}`} onClick={undo}>{armed === id ? "Tocca di nuovo per annullare" : voice ? "Annulla questo comando" : inn ? "Annulla questa consegna" : "Annulla questo kit"}</button>}
         </>}
       </div>
     );

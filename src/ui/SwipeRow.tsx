@@ -3,8 +3,8 @@ import { useRef, useState, type PointerEvent, type ReactNode } from "react";
 const W = 92; // larghezza del tasto Elimina
 
 /** Riga di elenco: scorrendo verso sinistra compare "Elimina". Verso destra, o con un tocco, si richiude. */
-export function SwipeRow({ open, onOpen, onDelete, label, children }: {
-  open: boolean; onOpen: (open: boolean) => void; onDelete: () => void; label: string; children: ReactNode;
+export function SwipeRow({ open, onOpen, onDelete, label, locked = false, children }: {
+  open: boolean; onOpen: (open: boolean) => void; onDelete: () => void; label: string; /** true mentre la riga viene trascinata per spostarla. */ locked?: boolean; children: ReactNode;
 }) {
   const [dx, setDx] = useState<number | null>(null);
   const g = useRef({ id: -1, x: 0, y: 0, base: 0, drag: false, moved: false });
@@ -13,7 +13,7 @@ export function SwipeRow({ open, onOpen, onDelete, label, children }: {
   const down = (e: PointerEvent) => { g.current = { id: e.pointerId, x: e.clientX, y: e.clientY, base: open ? -W : 0, drag: false, moved: false }; };
   const move = (e: PointerEvent<HTMLDivElement>) => {
     const s = g.current;
-    if (s.id !== e.pointerId) return;
+    if (s.id !== e.pointerId || locked) return;
     const mx = e.clientX - s.x, my = e.clientY - s.y;
     if (!s.drag) {
       if (Math.abs(mx) < 8 || Math.abs(mx) <= Math.abs(my) || (!open && mx > 0)) return;

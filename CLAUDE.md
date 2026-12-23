@@ -27,7 +27,7 @@ Se mancano, fermati e chiedili all'utente.
 
 React + TypeScript (strict) + Vite, vite-plugin-pwa, IndexedDB con Dexie.js, zxing-wasm (reader) in Web Worker, GitHub Actions → GitHub Pages (organizzazione `Slucky-Studio`, repo `medstock`). Verifica le licenze al momento dell'installazione.
 
-## Stato attuale (22/12/2026, versione 0.9.6)
+## Stato attuale (23/12/2026, versione 0.10.9)
 
 Fasi 0–5 completate e verificate dall'utente sull'iPhone, più la grafica "stile A" approvata (bozzetti nel canvas di design dell'utente):
 - dominio (`src/domain/`): codici (GTIN, AIC, GS1 anche in forma "(01)…", PZN), giacenza, FEFO, conversioni, catalogo, backup, stati (rosso < minima, giallo ≤ 1,5 × minima, scadenza entro 30 giorni), ricerca tollerante;
@@ -38,6 +38,7 @@ Fasi 0–5 completate e verificate dall'utente sull'iPhone, più la grafica "sti
 - "Aggiungi/Cambia lotto e scadenza" nella scheda (`assignLot`): due correzioni nella stessa transazione, i movimenti restano immutabili;
 - kit pronti (`domain/stock/kit.ts`, `kitRepo`, `KitRun`, `KitManage`): Scarica → Kit pronti toglie N kit in una transazione (tutto o niente, FEFO, lotti scaduti esclusi); movimenti con `groupId`/`groupLabel`, annullamento con rettifiche; i kit si importano da file privato `medstock-kit-*.json` (mai nel repo);
 - consegne abituali = righe della tabella `kits` con `type: "carico"` (`DeliveryRun`): Carica → Consegne → card (`KitPick`, comune ai kit); il tasto "Consegna abituale" nel carico di un prodotto usa la quantità di quella consegna;
+- assistente "Medi" (nome e icona scelti dall'utente il 23/12/2026; ogni risposta = frase + righe materiale, in azzurro solo ciò che risponde alla domanda), Medi è una schermata della pila e ogni risposta ne apre un'altra sopra (gesto indietro → frasi pronte; dopo Conferma si torna lì con un avviso, l'annullamento è solo nello Storico), frasi pronte modificabili in `meta.presets` (`presets.ts`, `presetRepo`, `PresetList`); comandi a voce (fase 8, ramo `voce`, approvati e pubblicati il 24/12/2026): `domain/voice/` è l'interprete puro (testo + catalogo → proposta, non salva nulla; vocabolario in `words.ts`; ogni frase non capita va aggiunta a `tests/voice-phrases.test.ts`), `VoicePanel` usa la dettatura della tastiera in una `textarea` non controllata, `voiceRepo.saveVoice` registra tutto o niente con `recordMovement` (`source: "voce"`); consegne e kit salvati si richiamano a voce (`kitCommand`, `kitDraft`): righe da rivedere, poi `saveVoice` con il nome della consegna; soprannomi nella tabella `nicknames` (Dexie v5, facoltativa nei backup);
 - da fare: codici di garze e salviette, da collegare quando l'utente li manda;
 - fotocamera: si spegne uscendo dalla schermata (decisione dell'utente del 22/12/2026: provata e scartata la pausa di 5 minuti, che lasciava acceso l'indicatore di iOS); iOS quindi può richiedere il permesso;
 - prossima: rifiniture fase 7.

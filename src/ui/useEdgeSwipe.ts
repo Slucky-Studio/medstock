@@ -25,6 +25,9 @@ export function useEdgeSwipe(
     let startX = 0, startY = 0, startT = 0, dx = 0, active = false, decided = false, horizontal = false, startScroll = 0;
     let topEl: HTMLElement | null = null, underEl: HTMLElement | null = null;
 
+    const pinned: HTMLElement[] = [];
+    let unlock = 0;
+
     const paint = (x: number, animate: boolean) => {
       const w = window.innerWidth;
       const tr = animate ? `transform ${MS}ms ease-out` : "none";
@@ -35,7 +38,13 @@ export function useEdgeSwipe(
     const begin = () => {
       topEl = r.current.top(); underEl = r.current.under();
       if (topEl) {
-        Object.assign(topEl.style, { position: "relative", zIndex: "2", background: "var(--bg)", minHeight: "100vh", boxShadow: "-10px 0 24px rgba(0,0,0,.35)" });
+        // Anche la pagina sopra resta ferma in verticale: se il dito sale o scende (o iOS scorre lo stesso) non deve ballare.
+        const sticky = [...topEl.querySelectorAll<HTMLElement>("[data-sticky]")].map((el) => ({ el, y: el.getBoundingClientRect().top }));
+        cancelAnimationFrame(unlock);
+        document.body.style.minHeight = `${document.documentElement.scrollHeight}px`;
+        Object.assign(topEl.style, { position: "fixed", top: `${-startScroll}px`, left: "0", right: "0", zIndex: "2", background: "var(--bg)", minHeight: "100vh", boxShadow: "-10px 0 24px rgba(0,0,0,.35)" });
+        // I tasti agganciati al fondo dello schermo restano dove si vedevano.
+        for (const { el, y } of sticky) { const dy = y - el.getBoundingClientRect().top; if (Math.abs(dy) > 0.5) { el.style.translate = `0 ${dy}px`; pinned.push(el); } }
       }
       if (underEl) {
         // La pagina sotto è "fotografata" alla posizione di scorrimento in cui era stata lasciata.
@@ -48,7 +57,9 @@ export function useEdgeSwipe(
       if (underEl) delete underEl.dataset.peek;
       for (const el of [topEl, underEl]) if (el) for (const k of ["position", "top", "left", "right", "transform", "transition", "zIndex", "pointerEvents", "display", "background", "boxShadow", "minHeight"] as const) el.style[k] = "";
       topEl = underEl = null;
+      release();
     };
+    const release = () => { for (const el of pinned.splice(0)) el.style.translate = ""; document.body.style.minHeight = ""; };
 
     const onStart = (ev: TouchEvent) => {
       const t = ev.touches[0];
@@ -61,14 +72,15 @@ export function useEdgeSwipe(
       if (!active) return;
       const t = ev.touches[0]; if (!t) return;
       const mx = t.clientX - startX, my = t.clientY - startY;
+      // Va fermato già il primo movimento, altrimenti iOS comincia a scorrere la pagina e non si può più bloccare.
+      if (!decided && Math.abs(mx) > Math.abs(my) && ev.cancelable) ev.preventDefault();
       if (!decided && (Math.abs(mx) > 8 || Math.abs(my) > 8)) {
         decided = true; horizontal = mx > 0 && Math.abs(mx) > Math.abs(my);
         if (!horizontal) { active = false; return; }
         begin();
       }
       if (!horizontal) return;
-      ev.preventDefault();
-      if (Math.abs(window.scrollY - startScroll) > 1) window.scrollTo(0, startScroll);
+      if (ev.cancelable) ev.preventDefault();
       dx = Math.max(0, mx);
       paint(dx, false);
     };
@@ -81,10 +93,10 @@ export function useEdgeSwipe(
       if (dx > w * COMMIT || (speed > FAST && dx > 40)) {
         paint(w, true);
         // Finita l'animazione si torna indietro; la pagina sotto viene rimessa a posto prima di essere disegnata.
-        window.setTimeout(() => { r.current.onBack(); topEl = underEl = null; }, MS);
+        window.setTimeout(() => { r.current.onBack(); topEl = underEl = null; unlock = requestAnimationFrame(() => { unlock = requestAnimationFrame(release); }); }, MS);
       } else {
         paint(0, true);
-        window.setTimeout(clear, MS);
+        window.setTimeout(() => { if (!topEl) return; clear(); window.scrollTo(0, startScroll); }, MS);
       }
     };
 

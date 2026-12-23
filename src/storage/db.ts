@@ -41,7 +41,7 @@ import type { Movement } from "../domain/index.ts";
 export interface LotRow { id: string; productId: string; lotNumber: string | null; expiry: string | null; createdAt: string }
 
 export interface MovementRow extends Movement {
-  source: "manuale" | "scansione" | "inventario" | "rettifica" | "kit";
+  source: "manuale" | "scansione" | "inventario" | "rettifica" | "kit" | "voce";
   /** Movimenti registrati insieme (es. un kit): stesso identificativo e stessa etichetta. */
   groupId?: string;
   groupLabel?: string;
@@ -57,6 +57,9 @@ export interface ThresholdRow { productId: string; min: number; updatedAt: strin
 /** Kit pronto (scarico) o consegna abituale (carico): materiali da registrare insieme. */
 export interface KitRow { id: string; /** Assente = scarico. */ type?: KitType; name: string; defaultCount: number; items: KitItem[]; updatedAt: string }
 
+/** Soprannomi scelti dall'utente per i comandi a voce. Separati dal catalogo, che viene sostituito a ogni importazione. */
+export interface NicknameRow { productId: string; names: string[]; updatedAt: string }
+
 export interface ManualPackageRow { id: string; productId: string; label: string; units: number }
 export interface MetaRow { key: string; value: unknown }
 
@@ -70,6 +73,7 @@ export class MedstockDB extends Dexie {
   stock!: Table<StockRow, [string, string]>;
   thresholds!: Table<ThresholdRow, string>;
   kits!: Table<KitRow, string>;
+  nicknames!: Table<NicknameRow, string>;
 
   constructor() {
     super("medstock");
@@ -90,6 +94,8 @@ export class MedstockDB extends Dexie {
     this.version(3).stores({ thresholds: "productId" });
     // v4: kit pronti (materiali scaricati insieme).
     this.version(4).stores({ kits: "id" });
+    // v5: soprannomi per i comandi a voce.
+    this.version(5).stores({ nicknames: "productId" });
   }
 }
 

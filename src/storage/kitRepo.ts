@@ -3,7 +3,7 @@ import { db, newId, type KitRow, type MovementRow } from "./db.ts";
 import { findOrCreateLot, recordMovement, StockError } from "./stockRepo.ts";
 import { planKitLine, type KitFileKit, type KitItem, type KitLinePlan, type KitType } from "../domain/index.ts";
 
-const localToday = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+export const localToday = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
 
 export async function listKits(type?: KitType): Promise<KitRow[]> {
   return (await db.kits.toArray()).filter((k) => !type || (k.type ?? "scarico") === type).sort((a, b) => a.name.localeCompare(b.name, "it"));
@@ -72,7 +72,7 @@ export async function loadDelivery(label: string, lines: readonly DeliveryLine[]
   });
 }
 
-/** Annulla un kit scaricato o una consegna caricata, con movimenti di correzione (quelli originali restano nello storico). */
+/** Annulla un gruppo di movimenti (kit, consegna o comando a voce), con movimenti di correzione (quelli originali restano nello storico). */
 export async function undoKit(groupId: string): Promise<void> {
   await db.transaction("rw", db.movements, db.stock, db.lots, db.products, async () => {
     const all: MovementRow[] = await db.movements.toArray();
@@ -85,7 +85,7 @@ export async function undoKit(groupId: string): Promise<void> {
         const name = (await db.products.get(m.productId))?.name ?? "un materiale";
         throw new StockError(`Non posso annullare: hai già usato una parte di ${name}. Usa "Correggi giacenza" nella sua scheda.`, 0);
       }
-      await recordMovement({ productId: m.productId, lotId: m.lotId, type: m.type === "SCARICO" ? "RETTIFICA_POS" : "RETTIFICA_NEG", qty: m.qty, source: "kit", groupId: undoId, groupLabel, detail: [groupLabel], correctsMovementId: m.id });
+      await recordMovement({ productId: m.productId, lotId: m.lotId, type: m.type === "SCARICO" ? "RETTIFICA_POS" : "RETTIFICA_NEG", qty: m.qty, source: m.source, groupId: undoId, groupLabel, detail: [groupLabel], correctsMovementId: m.id });
     }
   });
 }

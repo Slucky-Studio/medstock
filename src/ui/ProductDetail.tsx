@@ -10,6 +10,7 @@ import { lotLabel } from "./MovementForm.tsx";
 import { MovementList } from "./MovementList.tsx";
 import { MinStockSheet } from "./MinStockSheet.tsx";
 import { AssignLotSheet } from "./AssignLotSheet.tsx";
+import { NicknamesCard } from "./NicknamesCard.tsx";
 import { Icon } from "./Icons.tsx";
 import { LEVEL_LABEL } from "./useInventory.ts";
 
@@ -96,6 +97,8 @@ export function ProductDetail({ id, onMove }: { id: string; onMove: (kind: Movem
           <p style={{ margin: 0 }}>{p.needPerWeek ?? "–"} a settimana · {p.needPerMonth ?? "–"} al mese</p>
           <p className="muted small" style={{ marginBottom: 0 }}>Solo informativo: serve a suggerire la scorta minima.</p></section>
       )}
+
+      <NicknamesCard productId={id} productName={p.name} />
 
       <section className="card"><h2>Dettagli</h2>
         <dl className="facts">

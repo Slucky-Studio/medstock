@@ -354,3 +354,75 @@ button.kit-card { display: grid; grid-template-columns: 54px minmax(0, 1fr) auto
 .swipe-body { position: relative; background: var(--card); touch-action: pan-y; }
 .swipe-body .kit-line { border-top: 0; }
 .card button.swipe-del { position: absolute; right: 0; top: 6px; bottom: 6px; width: 84px; min-height: 0; padding: 0; border-radius: 16px; background: var(--red) !important; color: var(--red-ink); font-size: 15px; font-weight: 500; }
+
+/* Comandi a voce */
+.home-btns { display: flex; align-items: center; gap: 12px; }
+.voice-top { gap: 12px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+.voice-top .round-btn { width: 52px; height: 52px; min-height: 52px; border-radius: 26px; padding: 0; }
+.voice select.text { -webkit-appearance: none; appearance: none; height: 52px; padding-right: 40px; background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(-45deg, transparent 50%, var(--muted) 50%); background-size: 7px 7px; background-repeat: no-repeat; background-position: right 23px center, right 16px center; }
+.voice-top h1 { font-size: 21px; font-weight: 700; line-height: 1.2; text-wrap: balance; }
+.voice-text { width: 100%; min-height: 104px; resize: none; border: 2px solid var(--azure); border-radius: 26px; padding: 16px 18px; background: var(--card); color: var(--text); font: inherit; font-size: 20px; line-height: 1.35; outline: none; box-shadow: var(--shadow); }
+.voice-text::placeholder { color: var(--muted); }
+.voice.small-field .voice-text:not(:focus) { min-height: 0; padding: 14px 18px; font-size: 17px; overflow: hidden; }
+.voice.small-field .stack > button.primary.big { min-height: 48px; font-size: 16px; }
+.voice-lines { padding: 6px 14px; }
+.voice-line { display: flex; flex-direction: column; gap: 10px; padding: 8px 0; border-top: 1px solid rgba(127, 127, 127, .15); }
+.voice-line:first-child { border-top: 0; }
+.voice-line > .banner { padding: 9px 13px; border-radius: 15px; }
+.voice-head { display: grid; grid-template-columns: minmax(0, 1fr) auto 36px; align-items: center; gap: 10px; }
+.voice-head b { font-size: 16px; white-space: nowrap; }
+.card button.voice-main { background: none !important; padding: 0; min-height: 44px; flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; text-align: left; font-weight: 400; border-radius: 0; opacity: 1; grid-column: 1; }
+.voice-name { font-size: 15px; font-weight: 500; line-height: 1.2; }
+.card button.voice-x { min-height: 44px; width: 36px; padding: 0; background: none !important; color: var(--muted); font-size: 15px; grid-column: 3; }
+.card button.voice-exp { min-height: 38px; font-size: 14px; font-weight: 400; border-radius: 14px; }
+.voice-edit { display: flex; flex-direction: column; gap: 10px; padding-bottom: 6px; }
+.voice-kit { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 0; }
+.voice-kit h2 { margin: 0 0 2px; font-size: 18px; font-weight: 700; }
+.voice-times { display: flex; align-items: center; gap: 8px; } .voice-times .kit-b { width: 44px; } .voice-times b { white-space: nowrap; }
+.voice-ok:not(:disabled) { position: sticky; bottom: 0; box-shadow: var(--shadow); }
+.voice-warn { flex-direction: row; align-items: center; gap: 10px; font-size: 13px; } .voice-warn span { flex: 1; }
+.card .voice-warn button { min-height: 40px; padding: 0 12px; border-radius: 14px; font-size: 13px; background: var(--yellow) !important; color: var(--yellow-ink); }
+.voice-sum { margin: 0; font-size: 22px; font-weight: 700; line-height: 1.25; }
+/* In azzurro solo ciò che risponde alla domanda. */
+.voice-sum em { font-style: normal; color: var(--azure-text); } .hl-value .voice-row b, .hl-name .voice-row .voice-name { color: var(--azure-text); }
+.round-btn.ai { padding: 0; background: var(--azure); color: var(--azure-ink); }
+.voice-choice { display: flex; flex-wrap: wrap; gap: 8px; }
+.voice-choice button { min-height: 44px; padding: 0 12px; font-size: 14px; flex: 1 1 auto; }
+.voice-choice.two button { flex: 1 1 0; }
+.card .voice-choice button.on { background: var(--azure) !important; color: var(--azure-ink); }
+.voice-qty { display: grid; grid-template-columns: 64px minmax(0, 1fr) 64px; gap: 10px; align-items: center; }
+.voice-qty .kit-b { min-height: 48px; font-size: 24px; } .voice-qty .kit-in { min-height: 48px; font-size: 26px; }
+.card button.voice-ex { width: 100%; background: none !important; border-radius: 0; padding: 0; min-height: 46px; text-align: left; justify-content: flex-start; font-weight: 400; color: var(--text); border-top: 1px solid rgba(127, 127, 127, .15); }
+.card h2 + button.voice-ex { border-top: 0; }
+.voice-answer { padding: 14px; }
+.voice-answer .voice-sum { font-size: 20px; margin-bottom: 8px; }
+.card button.voice-row { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px; min-height: 56px; padding: 8px 0; background: none !important; border-radius: 0; border-top: 1px solid rgba(127, 127, 127, .15); text-align: left; font-weight: 400; color: var(--text); }
+.voice-row > span { display: flex; flex-direction: column; gap: 2px; } .voice-row b { font-size: 16px; white-space: nowrap; }
+.voice-note { margin: 8px 0 0; } .card button.voice-act { width: 100%; min-height: 46px; margin-top: 8px; font-size: 15px; }
+.medi { display: flex; align-items: center; gap: 12px; } .medi-ic { width: 48px; height: 48px; flex: none; border-radius: 24px; background: var(--azure); color: var(--azure-ink); display: inline-flex; align-items: center; justify-content: center; }
+.nick-list { display: flex; flex-wrap: wrap; gap: 8px; }
+.nick-add { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+
+.card button.voice-row.pressed { border-radius: 12px; border-top-color: transparent; background: var(--card-2) !important; box-shadow: -8px 0 0 var(--card-2), 8px 0 0 var(--card-2); }
+
+/* Effetto di pressione su tutti i tasti (vedi press.ts) */
+button, .button, select { transition: scale .22s cubic-bezier(.3, 1.6, .5, 1), filter .22s; }
+button.pressed, .button.pressed, select.pressed { scale: .95; filter: brightness(.86); transition-duration: .07s; }
+.products-card.pressed, .list-row.pressed, .voice-row.pressed, .voice-ex.pressed, .voice-main.pressed, .kit-name.pressed, .mv-group.pressed { scale: .98; }
+@media (prefers-reduced-motion: reduce) { button.pressed, .button.pressed, select.pressed { scale: 1; } }
+
+/* Frasi pronte di Medi */
+.presets-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; } .presets-head h2 { margin: 0; }
+.card button.preset-add { min-height: 40px; padding: 0 14px; font-size: 14px; border-radius: 14px; color: var(--azure-text); }
+.preset { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.preset + .preset { border-top: 1px solid rgba(127, 127, 127, .15); } .preset .swipe { border-top: 0; }
+.preset-row { display: grid; grid-template-columns: minmax(0, 1fr) 40px; align-items: center; }
+.card .preset-row button.voice-ex { border-top: 0; min-height: 50px; padding: 8px 0; line-height: 1.25; }
+.card button.preset-pen { min-height: 44px; padding: 0; background: none !important; color: var(--muted); }
+.reordering .preset { transition: transform .18s ease-out; will-change: transform; }
+.preset.dragging { position: relative; z-index: 3; transition: none; border-top-color: transparent !important; border-radius: 14px; box-shadow: -9px 0 0 var(--card-2), 9px 0 0 var(--card-2), 0 12px 26px rgba(0, 0, 0, .55); }
+.preset.dragging .swipe { border-radius: 0; } .preset.dragging .swipe-body { background: var(--card-2); } .preset.dragging .swipe-del { visibility: hidden; }
+
+/* Avviso dopo la conferma */
+.toast { position: fixed; z-index: 30; left: 18px; right: 18px; top: calc(env(safe-area-inset-top) + 14px); display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 52px; padding: 10px 18px; border-radius: 26px; background: var(--green); color: var(--green-ink); font-weight: 700; box-shadow: var(--shadow); pointer-events: none; animation: toast .25s ease-out; }
+@keyframes toast { from { transform: translateY(-30px); opacity: 0; } }
