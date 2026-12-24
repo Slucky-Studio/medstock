@@ -141,7 +141,7 @@ function PresetSheet({ preset, onClose }: { preset: Preset | null; onClose: (cha
   return (
     <Sheet label={preset ? "Modifica frase" : "Nuova frase"} onClose={() => onClose(false)}>
         <h1 style={{ fontSize: 24, fontWeight: 700 }}>{preset ? "Modifica frase" : "Nuova frase"}</h1>
-        <textarea className="voice-text" rows={2} maxLength={PRESET_MAX} aria-label="Frase" placeholder="es. Ho preso una siringa e due garze" value={text}
+        <textarea className="voice-text" rows={2} autoFocus maxLength={PRESET_MAX} aria-label="Frase" placeholder="es. Ho preso una siringa e due garze" value={text}
           onChange={(e) => { setText(e.target.value); setErr(null); }} onKeyDown={(e) => { if (e.key === "Enter" && !e.nativeEvent.isComposing) { e.preventDefault(); done(savePreset(preset?.id ?? null, text)); } }} />
         {err && <div className="banner warn">{err}</div>}
         <button className="primary big" disabled={!text.trim()} onClick={() => done(savePreset(preset?.id ?? null, text))}>Salva</button>

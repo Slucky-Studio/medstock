@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import type { Screen } from "./App.tsx";
+import { flushSync } from "react-dom";
 import { MediIcon } from "./MediIcon.tsx";
 import { Icon } from "./Icons.tsx";
 import { useInventory } from "./useInventory.ts";
@@ -17,7 +18,8 @@ export function Home({ go }: { go: (s: Screen) => void }) {
   }, []);
 
   if (rows === null) return null;
-  const openVoice = () => go({ name: "medi" });
+  // Il campo va attivato dentro il tocco, altrimenti iOS non apre la tastiera.
+  const openVoice = () => { flushSync(() => go({ name: "medi" })); document.getElementById("voice-text")?.focus(); };
   const count = (lv: string) => rows.filter((r) => r.level === lv).length;
   const c = { riordinare: count("riordinare"), calo: count("calo"), daContare: count("da-contare"), ok: count("ok"), senzaSoglia: count("senza-soglia"),
     scadenza: rows.filter((r) => r.expiring > 0).length };
