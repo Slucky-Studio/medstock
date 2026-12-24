@@ -142,9 +142,9 @@ export function VoicePanel({ init, go, onBack, onClose }: {
       <header className="voice-top"><span className="medi"><span className="medi-ic"><MediIcon size={28} /></span><h1>{name === null ? "\u00a0" : <>Ciao{name ? ` ${name}` : ""},<br />di cosa hai bisogno?</>}</h1></span><button className="round-btn" aria-label="Chiudi" onClick={onClose}>✕</button></header>
       {toast && <div className="toast" role="status"><Icon name="correggi" size={18} />{toast}</div>}
       <div className="stack">
-        <textarea id={init ? undefined : "voice-text"} ref={area} className="voice-text" rows={2} defaultValue={init?.text} aria-label="Cosa vuoi fare?" placeholder="Tocca il microfono della tastiera e parla, oppure scrivi"
+        <textarea ref={area} className="voice-text" rows={2} defaultValue={init?.text} aria-label="Cosa vuoi fare?" placeholder="Tocca il microfono della tastiera e parla, oppure scrivi"
             autoCapitalize="sentences" enterKeyHint="go"
-            onFocus={(e) => grow(e.currentTarget)}
+            onFocus={(e) => { if (init) grow(e.currentTarget); }}
             onInput={(e) => { grow(e.currentTarget); const data = (e.nativeEvent as InputEvent).data; if (data === null || data === undefined || data.length > 1) dictatedAt.current = Date.now(); if (view.kind !== "idle") setView({ kind: "idle" }); }}
             onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void run(); } }} />
           <button className="primary big" disabled={busy || !data} onClick={() => void run()}>Chiedi a Medi</button>
