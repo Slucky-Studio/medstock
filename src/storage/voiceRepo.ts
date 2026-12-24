@@ -20,7 +20,7 @@ export async function loadVoiceData(): Promise<VoiceData> {
   const active = products.filter((p) => p.status === "active").sort((a, b) => a.name.localeCompare(b.name, "it"));
   const byId = new Map(nicks.map((n) => [n.productId, n.names]));
   const toVoice = (p: ProductRow): VoiceProduct => ({
-    id: p.id, name: p.name, aliases: p.searchAliases, nicknames: byId.get(p.id) ?? [], unitLabel: p.unitLabel, packageInfo: p.packageInfo,
+    id: p.id, name: p.name, aliases: p.catalogName ? [...p.searchAliases, p.catalogName] : p.searchAliases, nicknames: byId.get(p.id) ?? [], unitLabel: p.unitLabel, packageInfo: p.packageInfo,
     packs: packOptions(packages.filter((m) => m.productId === p.id), codes.filter((c) => c.productId === p.id)),
   });
   const lots = new Map<string, VoiceLot[]>(), neverCounted = new Set<string>(), levels = new Map<string, ProductLevel>(), minOf = new Map(mins.map((m) => [m.productId, m.min]));

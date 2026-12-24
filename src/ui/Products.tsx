@@ -31,7 +31,7 @@ export function Products({ onOpen, pickFor, initial, onUi }: {
   }, []);
 
   const hay = useMemo(() => new Map((rows ?? []).map(({ p }) => [p.id, searchText([
-    p.name, ...p.searchAliases, p.manufacturer, p.supplier, ...p.categories, p.ref, p.notes, p.unitLabel, ...(codes.get(p.id) ?? []),
+    p.name, p.catalogName, ...p.searchAliases, p.manufacturer, p.supplier, ...p.categories, p.ref, p.notes, p.unitLabel, ...(codes.get(p.id) ?? []),
   ])])), [rows, codes]);
 
   const filters = useMemo(() => {

@@ -17,6 +17,7 @@ import type { KitType } from "../domain/index.ts";
 import { KitEdit, KitList } from "./KitManage.tsx";
 import { History } from "./History.tsx";
 import { Settings } from "./Settings.tsx";
+import { NamesList } from "./NamesList.tsx";
 import { MinStockList } from "./MinStockList.tsx";
 import { VoicePanel, type MediAnswer } from "./VoicePanel.tsx";
 import { Background } from "./Background.tsx";
@@ -25,7 +26,7 @@ import { Icon } from "./Icons.tsx";
 /** Navigazione a stato interno: l'URL non cambia mai (evita i problemi della fotocamera nelle PWA iOS). */
 export type Screen =
   | { name: "home" } | { name: "scan" } | { name: "products"; filter?: string } | { name: "import" }
-  | { name: "medi"; init?: MediAnswer } | { name: "history" } | { name: "settings" } | { name: "minstock" }
+  | { name: "medi"; init?: MediAnswer } | { name: "history" } | { name: "settings" } | { name: "minstock" } | { name: "names" }
   | { name: "kitpick"; type: KitType } | { name: "kitrun"; id: string } | { name: "delivery"; id: string } | { name: "kits"; type: KitType } | { name: "kitedit"; type: KitType; id: string | null }
   | { name: "scanflow"; mode: ScanMode }
   | { name: "pick"; kind: "carico" | "scarico"; gs1?: { lot: string | null; expiry: string | null } | null }
@@ -34,7 +35,7 @@ export type Screen =
 
 const TITLES: Record<Screen["name"], string> = {
   home: "", medi: "", scan: "Prova scansione", scanflow: "", products: "Prodotti", import: "Importa catalogo", product: "", history: "Storico",
-  move: "", settings: "Impostazioni", minstock: "Scorte minime", kitrun: "Scarico rapido", kitpick: "", kits: "", kitedit: "", delivery: "Carico rapido", pick: "",
+  move: "", settings: "Impostazioni", minstock: "Scorte minime", names: "Nomi dei materiali", kitrun: "Scarico rapido", kitpick: "", kits: "", kitedit: "", delivery: "Carico rapido", pick: "",
 };
 
 interface Layer { s: Screen; uid: number }
@@ -134,6 +135,7 @@ export function App() {
         {screen.name === "history" && <History />}
         {screen.name === "settings" && <Settings go={go} />}
         {screen.name === "minstock" && <MinStockList />}
+        {screen.name === "names" && <NamesList />}
         {screen.name === "import" && <ImportCatalog onDone={() => replace({ name: "products" })} />}
       </main>
     </>;

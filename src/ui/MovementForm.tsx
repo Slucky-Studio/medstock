@@ -79,7 +79,7 @@ export function MovementForm({ productId, kind, onDone, prefill }: { productId: 
   try { if (parts.length) summary = summarizeQuantity(parts, p.unitLabel); } catch { summary = null; }
   const selected = lots.find((l) => l.lot.id === lotId);
   // Prodotti contati a scatola (es. "scatole"): la riga dice "Confezione" e, se Notion lo indica, cosa contiene.
-  const contents = p.name.trim().split(/\s+/)[0]?.toLowerCase() ?? "";
+  const contents = (p.catalogName ?? p.name).trim().split(/\s+/)[0]?.toLowerCase() ?? "";
   const loose = options.length === 0 && isContainerUnit(p.unitLabel)
     ? { label: "Confezione", sub: p.packageInfo && p.packageInfo > 1 && contents ? `${p.packageInfo} ${contents}` : `1 ${singularUnit(p.unitLabel)}` }
     : undefined;

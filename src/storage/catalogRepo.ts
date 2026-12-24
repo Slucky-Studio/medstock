@@ -1,7 +1,7 @@
 /** Operazioni sul catalogo. Non tocca mai giacenze, lotti, soglie o movimenti. */
 import { db, newId, type CodeRow, type ProductRow } from "./db.ts";
 import {
-  diffCatalog, keysForCatalogCode, nextProductId, productFingerprint, normalizeCode,
+  checkName, diffCatalog, keysForCatalogCode, nextProductId, productFingerprint, normalizeCode,
   type CatalogDiff, type CatalogFile, type CatalogProduct, type ExistingProduct,
 } from "../domain/index.ts";
 
@@ -48,7 +48,9 @@ export async function applyCatalog(catalog: CatalogFile): Promise<CatalogDiff> {
       await replaceCodesAndPackages(id, p);
     }
     for (const ch of diff.changed) {
-      await db.products.put(toRow(ch.id, ch.incoming, now));
+      const old = await db.products.get(ch.id), row = toRow(ch.id, ch.incoming, now);
+      // Il nome scelto dall'utente resta anche dopo una nuova importazione.
+      await db.products.put(old?.catalogName && old.name !== row.name ? { ...row, name: old.name, catalogName: row.name } : row);
       await replaceCodesAndPackages(ch.id, ch.incoming);
     }
     for (const r of diff.toReactivate) await db.products.update(r.id, { status: "active" });
@@ -69,6 +71,18 @@ export async function getProduct(id: string) {
   const codes = await db.codes.where("productId").equals(id).toArray();
   const packages = await db.manualPackages.where("productId").equals(id).toArray();
   return { product, codes, packages };
+}
+
+/** Cambia il nome mostrato di un materiale; null rimette quello del catalogo. Movimenti, lotti e codici non cambiano. */
+export async function renameProduct(id: string, name: string | null): Promise<void> {
+  await db.transaction("rw", db.products, async () => {
+    const p = await db.products.get(id);
+    if (!p) throw new Error("Materiale non trovato.");
+    const { catalogName, ...rest } = p, original = catalogName ?? p.name;
+    const c = checkName(name ?? original, (await db.products.toArray()).filter((x) => x.id !== id && x.status === "active").map((x) => x.name));
+    if (!c.ok) throw new Error(c.error);
+    await db.products.put(c.name === original ? { ...rest, name: original } : { ...rest, name: c.name, catalogName: original });
+  });
 }
 
 export interface CodeMatch { product: ProductRow; code: CodeRow }

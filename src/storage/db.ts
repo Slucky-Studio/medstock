@@ -6,6 +6,8 @@ export interface ProductRow {
   id: string;
   notionPageId: string;
   name: string;
+  /** Presente solo se l'utente ha cambiato nome al materiale: è il nome del catalogo. Le reimportazioni aggiornano questo, non `name`. */
+  catalogName?: string;
   searchAliases: string[];
   manufacturer: string | null;
   categories: string[];

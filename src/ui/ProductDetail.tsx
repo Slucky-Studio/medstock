@@ -47,7 +47,7 @@ export function ProductDetail({ id, onMove }: { id: string; onMove: (kind: Movem
   const today = new Date().toISOString().slice(0, 10);
   const activeLots = bal.lots.filter((l) => l.qty > 0);
 
-  const inPack = packContents(p, packages.map((m) => m.units), codes.map((c) => c.unitsPerScan));
+  const inPack = packContents({ ...p, name: p.catalogName ?? p.name }, packages.map((m) => m.units), codes.map((c) => c.unitsPerScan));
   return (
     <div className="stack">
       <section className={`hero h-${level}`}>

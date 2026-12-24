@@ -32,7 +32,7 @@ export function History() {
       const okF = f === "tutti" || (f === "carichi" && (m.type === "CARICO" || m.type === "INIZIALE")) || (f === "scarichi" && m.type === "SCARICO")
         || (f === "correzioni" && m.type.startsWith("RETTIFICA")) || (f === "mese" && new Date(m.at).getTime() >= monthAgo);
       const p = products.get(m.productId);
-      return okF && (!q || matchesQuery(searchText([p?.name, ...(p?.searchAliases ?? [])]), q));
+      return okF && (!q || matchesQuery(searchText([p?.name, p?.catalogName, ...(p?.searchAliases ?? [])]), q));
     });
   }, [rows, f, q, products]);
   const undoneIds = useMemo(() => new Set((rows ?? []).map((m) => m.correctsMovementId).filter((x): x is string => !!x)), [rows]);
