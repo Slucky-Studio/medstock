@@ -12,7 +12,7 @@ export default defineConfig({
     VitePWA({
       registerType: "prompt",
       injectRegister: false,
-      includeAssets: ["icons/apple-touch-icon-v2.png", "wasm/zxing_reader.wasm"],
+      includeAssets: ["icons/apple-touch-icon-v3.png", "wasm/zxing_reader.wasm"],
       manifest: {
         name: "MEDSTOCK",
         short_name: "MEDSTOCK",
@@ -25,9 +25,9 @@ export default defineConfig({
         background_color: "#0E0F11",
         theme_color: "#0E0F11",
         icons: [
-          { src: "icons/icon-192-v2.png", sizes: "192x192", type: "image/png" },
-          { src: "icons/icon-512-v2.png", sizes: "512x512", type: "image/png" },
-          { src: "icons/icon-512-v2.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+          { src: "icons/icon-192-v3.png", sizes: "192x192", type: "image/png" },
+          { src: "icons/icon-512-v3.png", sizes: "512x512", type: "image/png" },
+          { src: "icons/icon-512-v3.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
         ],
       },
       workbox: {
