@@ -5,6 +5,7 @@ import { lotLabel } from "./MovementForm.tsx";
 import { Icon } from "./Icons.tsx";
 import { ExpiryInput } from "./ExpiryInput.tsx";
 import { LotSuggestions } from "./LotSuggestions.tsx";
+import { Sheet } from "./Sheet.tsx";
 
 /** Pannello dal basso: assegna (o cambia) lotto e scadenza a una parte dei pezzi di un lotto. */
 export function AssignLotSheet({ p, lot, qty, onClose }: { p: ProductRow; lot: LotRow; qty: number; onClose: (changed: boolean) => void }) {
@@ -21,9 +22,7 @@ export function AssignLotSheet({ p, lot, qty, onClose }: { p: ProductRow; lot: L
   };
 
   return (
-    <div className="sheet-veil" onClick={(e) => { if (e.target === e.currentTarget) onClose(false); }}>
-      <div className="sheet" role="dialog" aria-label="Lotto e scadenza">
-        <span className="grab" />
+    <Sheet label="Lotto e scadenza" onClose={() => onClose(false)}>
         <div><h1 style={{ fontSize: 24, fontWeight: 700 }}>{lot.lotNumber || lot.expiry ? "Cambia lotto e scadenza" : "Aggiungi lotto e scadenza"}</h1>
           <span className="muted small">{p.name} · ora: {lotLabel(lot)}</span></div>
 
@@ -46,7 +45,6 @@ export function AssignLotSheet({ p, lot, qty, onClose }: { p: ProductRow; lot: L
         <p className="muted small" style={{ margin: 0 }}>Il carico già fatto non cambia: nello storico compare una correzione "Lotto assegnato" e la giacenza totale resta uguale.</p>
         {err && <div className="banner warn">{err}</div>}
         <button className="primary big" disabled={saving || (!lotNumber.trim() && !expiry)} onClick={() => void save()}>Salva</button>
-      </div>
-    </div>
+    </Sheet>
   );
 }

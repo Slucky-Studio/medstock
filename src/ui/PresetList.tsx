@@ -5,6 +5,7 @@ import { deletePreset, listPresets, reorderPresets, restorePresets, savePreset }
 import { Icon } from "./Icons.tsx";
 import { SwipeRow } from "./SwipeRow.tsx";
 import { useRefresh } from "./useRefresh.ts";
+import { Sheet } from "./Sheet.tsx";
 
 const HOLD_MS = 350, DROP_MS = 170;
 
@@ -138,9 +139,7 @@ function PresetSheet({ preset, onClose }: { preset: Preset | null; onClose: (cha
   const [armed, setArmed] = useState(false);
   const done = (p: Promise<void>) => void p.then(() => onClose(true), (e: unknown) => setErr(e instanceof Error ? e.message : String(e)));
   return (
-    <div className="sheet-veil" onClick={(e) => { if (e.target === e.currentTarget) onClose(false); }}>
-      <div className="sheet" role="dialog" aria-label={preset ? "Modifica frase" : "Nuova frase"}>
-        <span className="grab" />
+    <Sheet label={preset ? "Modifica frase" : "Nuova frase"} onClose={() => onClose(false)}>
         <h1 style={{ fontSize: 24, fontWeight: 700 }}>{preset ? "Modifica frase" : "Nuova frase"}</h1>
         <textarea className="voice-text" rows={2} autoFocus maxLength={PRESET_MAX} aria-label="Frase" placeholder="es. Ho preso una siringa e due garze" value={text}
           onChange={(e) => { setText(e.target.value); setErr(null); }} onKeyDown={(e) => { if (e.key === "Enter" && !e.nativeEvent.isComposing) { e.preventDefault(); done(savePreset(preset?.id ?? null, text)); } }} />
@@ -148,7 +147,6 @@ function PresetSheet({ preset, onClose }: { preset: Preset | null; onClose: (cha
         <button className="primary big" disabled={!text.trim()} onClick={() => done(savePreset(preset?.id ?? null, text))}>Salva</button>
         {preset ? <button className={`danger ${armed ? "solid" : ""}`} onClick={() => { if (!armed) { setArmed(true); setTimeout(() => setArmed(false), 3000); } else done(deletePreset(preset.id)); }}>{armed ? "Tocca di nuovo per eliminare" : "Elimina"}</button>
           : <button className="list-btn" onClick={() => onClose(false)}>Annulla</button>}
-      </div>
-    </div>
+    </Sheet>
   );
 }

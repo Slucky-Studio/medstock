@@ -40,6 +40,8 @@ export interface MediAnswer { text: string; view: View; data: VoiceData; error: 
 let lastIds: string[] = [];
 /** Avviso "Salvato" da mostrare sulla schermata iniziale di Medi dopo la conferma. */
 let justSaved: string | null = null;
+/** Il campo è alto due righe e cresce solo se la frase è più lunga. */
+const grow = (el: HTMLTextAreaElement) => { el.style.height = ""; if (el.scrollHeight > el.clientHeight + 1) el.style.height = `${Math.min(el.scrollHeight + 4, 190)}px`; };
 const TOAST_MS = 3500;
 
 /** Comandi a voce: si detta (o si scrive) in un normale campo di testo, l'interprete propone, si salva solo con "Conferma". */
@@ -140,10 +142,10 @@ export function VoicePanel({ init, go, onBack, onClose }: {
       <header className="voice-top"><span className="medi"><span className="medi-ic"><MediIcon size={28} /></span><h1>{name === null ? "\u00a0" : <>Ciao{name ? ` ${name}` : ""},<br />di cosa hai bisogno?</>}</h1></span><button className="round-btn" aria-label="Chiudi" onClick={onClose}>✕</button></header>
       {toast && <div className="toast" role="status"><Icon name="correggi" size={18} />{toast}</div>}
       <div className="stack">
-        <textarea id={init ? undefined : "voice-text"} ref={area} className="voice-text" rows={3} defaultValue={init?.text} aria-label="Cosa vuoi fare?" placeholder="Tocca il microfono della tastiera e parla, oppure scrivi"
+        <textarea id={init ? undefined : "voice-text"} ref={area} className="voice-text" rows={2} defaultValue={init?.text} aria-label="Cosa vuoi fare?" placeholder="Tocca il microfono della tastiera e parla, oppure scrivi"
             autoCapitalize="sentences" enterKeyHint="go"
-            onFocus={(e) => { e.currentTarget.style.height = ""; }}
-            onInput={(e) => { const data = (e.nativeEvent as InputEvent).data; if (data === null || data === undefined || data.length > 1) dictatedAt.current = Date.now(); if (view.kind !== "idle") setView({ kind: "idle" }); }}
+            onFocus={(e) => grow(e.currentTarget)}
+            onInput={(e) => { grow(e.currentTarget); const data = (e.nativeEvent as InputEvent).data; if (data === null || data === undefined || data.length > 1) dictatedAt.current = Date.now(); if (view.kind !== "idle") setView({ kind: "idle" }); }}
             onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void run(); } }} />
           <button className="primary big" disabled={busy || !data} onClick={() => void run()}>Chiedi a Medi</button>
         {err && <div className="banner err" role="alert">{err}</div>}
