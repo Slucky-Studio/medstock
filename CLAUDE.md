@@ -27,7 +27,7 @@ Se mancano, fermati e chiedili all'utente.
 
 React + TypeScript (strict) + Vite, vite-plugin-pwa, IndexedDB con Dexie.js, zxing-wasm (reader) in Web Worker, GitHub Actions → GitHub Pages (organizzazione `Slucky-Studio`, repo `medstock`). Verifica le licenze al momento dell'installazione.
 
-## Stato attuale (23/12/2026, versione 0.11.1)
+## Stato attuale (23/12/2026, versione 0.12.0)
 
 Fasi 0–5 completate e verificate dall'utente sull'iPhone, più la grafica "stile A" approvata (bozzetti nel canvas di design dell'utente):
 - dominio (`src/domain/`): codici (GTIN, AIC, GS1 anche in forma "(01)…", PZN), giacenza, FEFO, conversioni, catalogo, backup, stati (rosso < minima, giallo ≤ 1,5 × minima, scadenza entro 30 giorni), ricerca tollerante;
@@ -37,6 +37,7 @@ Fasi 0–5 completate e verificate dall'utente sull'iPhone, più la grafica "sti
 - filtri di Prodotti riordinabili (tieni premuto e trascina), ordine in `settings.chipOrder`;
 - "Aggiungi/Cambia lotto e scadenza" nella scheda (`assignLot`): due correzioni nella stessa transazione, i movimenti restano immutabili;
 - nomi dei materiali modificabili da Impostazioni (`renameProduct`, `NamesList`): `name` è quello scelto, `catalogName` quello del catalogo (c'è solo se diverso e viene aggiornato dalle importazioni);
+- Storico: ogni carico o scarico si annulla toccandolo (`undoKit` per i gruppi, `undoMovement` per i singoli), sempre con movimenti di correzione; inventario e correzioni no;
 - nomi mostrati (24/12/2026, scelta dell'utente): i kit si chiamano "Scarichi rapidi", le consegne "Carichi rapidi"; nel codice restano kit e delivery;
 - kit pronti (`domain/stock/kit.ts`, `kitRepo`, `KitRun`, `KitManage`): Scarica → Kit pronti toglie N kit in una transazione (tutto o niente, FEFO, lotti scaduti esclusi); movimenti con `groupId`/`groupLabel`, annullamento con rettifiche; i kit si importano da file privato `medstock-kit-*.json` (mai nel repo);
 - consegne abituali = righe della tabella `kits` con `type: "carico"` (`DeliveryRun`): Carica → Consegne → card (`KitPick`, comune ai kit); il tasto "Consegna abituale" nel carico di un prodotto usa la quantità di quella consegna;

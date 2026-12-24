@@ -72,20 +72,27 @@ export async function loadDelivery(label: string, lines: readonly DeliveryLine[]
   });
 }
 
-/** Annulla un gruppo di movimenti (kit, consegna o comando a voce), con movimenti di correzione (quelli originali restano nello storico). */
-export async function undoKit(groupId: string): Promise<void> {
+/** Annulla con movimenti di correzione: quelli originali restano nello storico. Tutto o niente. */
+async function undoWhere(pick: (m: MovementRow) => boolean): Promise<void> {
   await db.transaction("rw", db.movements, db.stock, db.lots, db.products, async () => {
     const all: MovementRow[] = await db.movements.toArray();
     const corrected = new Set(all.map((m) => m.correctsMovementId).filter(Boolean));
-    const todo = all.filter((m) => m.groupId === groupId && (m.type === "SCARICO" || m.type === "CARICO") && !corrected.has(m.id));
+    const todo = all.filter((m) => pick(m) && (m.type === "SCARICO" || m.type === "CARICO") && !corrected.has(m.id));
     if (!todo.length) throw new StockError("È già stato annullato.", 0);
-    const undoId = newId(), groupLabel = `Annullato: ${todo[0]!.groupLabel ?? "kit"}`;
+    const first = todo[0]!, grouped = first.groupId !== undefined, undoId = newId();
+    const label = `Annullato: ${first.groupLabel ?? (first.type === "SCARICO" ? "scarico" : "carico")}`;
     for (const m of todo) {
       if (m.type === "CARICO" && ((await db.stock.get([m.productId, m.lotId]))?.qty ?? 0) < m.qty) {
         const name = (await db.products.get(m.productId))?.name ?? "un materiale";
         throw new StockError(`Non posso annullare: hai già usato una parte di ${name}. Usa "Correggi giacenza" nella sua scheda.`, 0);
       }
-      await recordMovement({ productId: m.productId, lotId: m.lotId, type: m.type === "SCARICO" ? "RETTIFICA_POS" : "RETTIFICA_NEG", qty: m.qty, source: m.source, groupId: undoId, groupLabel, detail: [groupLabel], correctsMovementId: m.id });
+      await recordMovement({ productId: m.productId, lotId: m.lotId, type: m.type === "SCARICO" ? "RETTIFICA_POS" : "RETTIFICA_NEG", qty: m.qty, detail: [label], correctsMovementId: m.id,
+        ...(grouped ? { source: m.source, groupId: undoId, groupLabel: label } : { source: "rettifica" as const }) });
     }
   });
 }
+
+/** Annulla un gruppo di movimenti (scarico o carico rapido, comando a voce). */
+export const undoKit = (groupId: string): Promise<void> => undoWhere((m) => m.groupId === groupId);
+/** Annulla un carico o uno scarico singolo, fatto a mano o con la scansione. */
+export const undoMovement = (id: string): Promise<void> => undoWhere((m) => m.id === id && m.groupId === undefined);

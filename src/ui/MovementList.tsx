@@ -26,10 +26,12 @@ function toEntries(rows: MovementRow[], group: boolean): MovementRow[][] {
   return out;
 }
 
-export function MovementList({ rows, lots, products, pageSize = 30, groupByDay = false, undoneIds, onUndoGroup }: {
+export function MovementList({ rows, lots, products, pageSize = 30, groupByDay = false, undoneIds, onUndoGroup, onUndoOne }: {
   rows: MovementRow[]; lots: Map<string, LotRow>; products?: Map<string, ProductRow>; pageSize?: number; groupByDay?: boolean;
   /** Movimenti già annullati da una correzione. */
   undoneIds?: ReadonlySet<string>; onUndoGroup?: (groupId: string) => void;
+  /** Per i carichi e gli scarichi singoli: toccandoli compare "Annulla". */
+  onUndoOne?: (id: string) => void;
 }) {
   const [shown, setShown] = useState(pageSize);
   const [open, setOpen] = useState<string | null>(null);
@@ -43,13 +45,21 @@ export function MovementList({ rows, lots, products, pageSize = 30, groupByDay =
     const lot = lots.get(m.lotId);
     const prod = products?.get(m.productId);
     const time = new Date(m.at).toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" });
+    const canUndo = !!onUndoOne && !m.groupId && (m.type === "CARICO" || m.type === "SCARICO"), undone = !!undoneIds?.has(m.id), isOpen = canUndo && open === m.id;
+    const body = <>
+        <span className="mv-head"><span>{prod ? prod.name : LABEL[m.type]}</span>
+          <span className={fix ? "qty-fix" : plus ? "qty-plus" : "qty-minus"}>{plus ? "+" : "−"}{m.qty}</span></span>
+        <span className="muted small">{[prod ? LABEL[m.type] : null, groupByDay ? time : new Date(m.at).toLocaleString("it-IT"),
+          m.detail?.join(" · "), m.source === "voce" && !fix ? "a voce" : null, lot && (lot.lotNumber || lot.expiry) ? lotLabel(lot) : null, canUndo && undone ? "annullato" : null].filter(Boolean).join(" · ")}</span></>;
+    const undo = () => {
+      if (armed !== m.id) { setArmed(m.id); setTimeout(() => setArmed((a) => (a === m.id ? null : a)), 3000); return; }
+      setArmed(null); setOpen(null); onUndoOne?.(m.id);
+    };
     return (
       <div className="mv">
-        <div className="mv-head"><span>{prod ? prod.name : LABEL[m.type]}</span>
-          <span className={fix ? "qty-fix" : plus ? "qty-plus" : "qty-minus"}>{plus ? "+" : "−"}{m.qty}</span></div>
-        <span className="muted small">{[prod ? LABEL[m.type] : null, groupByDay ? time : new Date(m.at).toLocaleString("it-IT"),
-          m.detail?.join(" · "), m.source === "voce" && !fix ? "a voce" : null, lot && (lot.lotNumber || lot.expiry) ? lotLabel(lot) : null].filter(Boolean).join(" · ")}</span>
+        {canUndo && !undone ? <button className="mv-group" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : m.id)}>{body}</button> : body}
         {m.note && <span className="small">Nota: {m.note}</span>}
+        {isOpen && !undone && <button className={`danger ${armed === m.id ? "solid" : ""}`} onClick={undo}>{armed === m.id ? "Tocca di nuovo per annullare" : m.type === "SCARICO" ? "Annulla questo scarico" : "Annulla questo carico"}</button>}
       </div>
     );
   };
