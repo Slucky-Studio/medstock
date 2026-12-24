@@ -61,7 +61,7 @@ export function MovementList({ rows, lots, products, pageSize = 30, groupByDay =
     const perProduct = new Map<string, number>();
     for (const x of g) perProduct.set(x.productId, (perProduct.get(x.productId) ?? 0) + signedQty(x));
     const only = voice && perProduct.size === 1 ? products?.get(m.productId)?.name : undefined;
-    const what = fix ? "Correzione" : voice ? (out ? "Scarico a voce" : inn ? "Carico a voce" : "Carico e scarico a voce") : out ? "Kit scaricato" : "Consegna caricata";
+    const what = fix ? "Correzione" : voice ? (out ? "Scarico a voce" : inn ? "Carico a voce" : "Carico e scarico a voce") : out ? "Scarico rapido" : "Carico rapido";
     const undo = () => {
       if (armed !== id) { setArmed(id); setTimeout(() => setArmed((a) => (a === id ? null : a)), 3000); return; }
       setArmed(null); onUndoGroup?.(id);
@@ -74,7 +74,7 @@ export function MovementList({ rows, lots, products, pageSize = 30, groupByDay =
         </button>
         {isOpen && <>
           {[...perProduct].map(([pid, q]) => <div key={pid} className="kv"><span>{products?.get(pid)?.name ?? pid}</span><b className={fix ? "qty-fix" : q < 0 ? "qty-minus" : "qty-plus"}>{q < 0 ? "−" : "+"}{Math.abs(q)}</b></div>)}
-          {!fix && !undone && onUndoGroup && <button className={`danger ${armed === id ? "solid" : ""}`} onClick={undo}>{armed === id ? "Tocca di nuovo per annullare" : voice ? "Annulla questo comando" : inn ? "Annulla questa consegna" : "Annulla questo kit"}</button>}
+          {!fix && !undone && onUndoGroup && <button className={`danger ${armed === id ? "solid" : ""}`} onClick={undo}>{armed === id ? "Tocca di nuovo per annullare" : voice ? "Annulla questo comando" : inn ? "Annulla questo carico" : "Annulla questo scarico"}</button>}
         </>}
       </div>
     );

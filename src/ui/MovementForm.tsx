@@ -150,7 +150,7 @@ export function MovementForm({ productId, kind, onDone, prefill }: { productId: 
 
       {(kind === "carico" || kind === "inventario") && <>
         <section className="card"><h2>Quantità</h2><QuantityPicker value={qty} onChange={setQty} options={options} unitLabel={p.unitLabel} loose={loose} />
-        {usual !== null && <button className={`usual ${summary?.total === usual ? "on" : ""}`} onClick={() => setQty({ loose: usual, packs: {} })}><span>Consegna abituale</span><span className="small">{unitCount(usual, p.unitLabel)}</span></button>}</section>
+        {usual !== null && <button className={`usual ${summary?.total === usual ? "on" : ""}`} onClick={() => setQty({ loose: usual, packs: {} })}><span>Quantità abituale</span><span className="small">{unitCount(usual, p.unitLabel)}</span></button>}</section>
         {newLotFields}
       </>}
 

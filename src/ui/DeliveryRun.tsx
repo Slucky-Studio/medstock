@@ -35,7 +35,7 @@ export function DeliveryRun({ id, onManage, onDone }: { id: string; onManage: ()
   useRefresh(load);
 
   if (kit === undefined) return <p className="muted">Caricamento…</p>;
-  if (kit === null) return <section className="card stack"><p style={{ margin: 0 }}>Questa consegna non esiste più.</p><button className="primary big" onClick={onManage}>Vai alle consegne</button></section>;
+  if (kit === null) return <section className="card stack"><p style={{ margin: 0 }}>Questo carico rapido non esiste più.</p><button className="primary big" onClick={onManage}>Vai ai carichi rapidi</button></section>;
   const byId = new Map(products.map((p) => [p.id, p]));
 
   if (done) {
@@ -47,7 +47,7 @@ export function DeliveryRun({ id, onManage, onDone }: { id: string; onManage: ()
     };
     return (
       <div className="stack">
-        <div className={`banner ${done.undone ? "warn" : "ok"}`}><strong>{done.undone ? "Annullato: la consegna è stata tolta dall'inventario." : `Fatto: ${done.label} caricata`}</strong></div>
+        <div className={`banner ${done.undone ? "warn" : "ok"}`}><strong>{done.undone ? "Annullato: il carico è stato tolto dall'inventario." : `Fatto, caricato: ${done.label}`}</strong></div>
         <section className="card"><h2>{done.undone ? "Tolti dall'inventario" : "Aggiunti all'inventario"}</h2>
           {done.lines.map((l) => <div key={l.name} className="kv"><span>{l.name}</span><b>{l.text}</b></div>)}
         </section>
@@ -109,13 +109,13 @@ export function DeliveryRun({ id, onManage, onDone }: { id: string; onManage: ()
           <option value="">+ Aggiungi un materiale</option>
           {free.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
         </select>
-        <p className="muted small" style={{ margin: "10px 0 0" }}>Tocca il nome per aggiungere lotto e scadenza o per toglierlo. Le modifiche valgono solo per questa consegna.</p>
+        <p className="muted small" style={{ margin: "10px 0 0" }}>Tocca il nome per aggiungere lotto e scadenza o per toglierlo. Le modifiche valgono solo per questa volta.</p>
       </section>
 
-      {never > 0 && <div className="banner warn"><strong>{never === 1 ? "1 materiale è ancora da contare." : `${never} materiali sono ancora da contare.`}</strong><span>Se in armadio ne hai già, fai prima l'inventario: altrimenti risulteranno solo quelli di questa consegna.</span></div>}
+      {never > 0 && <div className="banner warn"><strong>{never === 1 ? "1 materiale è ancora da contare." : `${never} materiali sono ancora da contare.`}</strong><span>Se in armadio ne hai già, fai prima l'inventario: altrimenti risulteranno solo quelli di questo carico.</span></div>}
       {err && <div className="banner warn">{err}</div>}
       <button className="confirm-in big" disabled={busy || !used.length} onClick={() => void confirm()}>Carica {used.length === 1 ? "1 materiale" : `${used.length} materiali`}</button>
-      <button className="list-btn" onClick={onManage}><Icon name="gear" size={18} />Modifica la consegna abituale</button>
+      <button className="list-btn" onClick={onManage}><Icon name="gear" size={18} />Modifica il carico rapido</button>
     </div>
   );
 }

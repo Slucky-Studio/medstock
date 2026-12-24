@@ -161,3 +161,15 @@ test("frasi pronte: modifica, ordine e controlli", () => {
   assert.deepEqual(resolvePresets(next, []).map((p) => p.id), ids);
   assert.equal(next.length, list.length, "le frasi nascoste non si perdono");
 });
+
+// Un kit pronto può avere un nome che sembra una consegna.
+const WEEK: VoiceKit[] = [...KITS, { id: "week", name: "Rifornimento settimanale", type: "scarico", items: [{ productId: "garze", qty: 7 }, { productId: "siringhe", qty: 7 }] }];
+const WEEK_CASES: Record<string, string> = {
+  "Togli il rifornimento settimanale": "scarico week", "togli rifornimento settimanale": "scarico week", "ho preso il rifornimento settimanale": "scarico week", "scarica il rifornimento settimanale": "scarico week", "ho fatto il rifornimento settimanale": "scarico week",
+  "ho preparato il rifornimento settimanale": "scarico week", "rifornimento settimanale": "scarico week", "togli due rifornimenti settimanali": "scarico week x2", "togli il rifornimento": "scarico week", "togli il kit rifornimento settimanale": "scarico week", "leva il riforimento settimanale": "scarico week",
+  "togli il rifornimento settimanale tranne le garze": "scarico week tranne garze", "togli il rifornimento settimanale senza siringhe": "scarico week tranne siringhe", "vorrei togliere il rifornimento settimanale di oggi": "scarico week",
+  "Scarica Rifornimento settimanale": "scarico week", "fai lo scarico rapido rifornimento settimanale": "scarico week", "scarico rapido kit mattino": "scarico kp", "carico rapido Medirapid": "carico forn", "fai il carico rapido Medirapid": "carico forn",
+  "togli 3 garze dal rifornimento settimanale": "(movement)", "ho usato un kit mattino": "scarico kp x1", "scarica 3 kit": "scarico kp x3", "togli il kit": "scarico kp",
+  "è arrivata la consegna Medirapid": "carico forn", "mi è arrivata la fornitura": "carico forn", "ho preso la consegna Medirapid": "carico forn", "togli la consegna Medirapid": "(unknown)", "togli due garze": "(movement)",
+};
+for (const [s, want] of Object.entries(WEEK_CASES)) test(`kit con nome da consegna «${s}»`, () => assert.equal(kit(s, WEEK), want));

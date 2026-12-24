@@ -32,14 +32,14 @@ export function KitList({ type, onEdit }: { type: KitType; onEdit: (id: string |
   if (!kits) return <p className="muted">Caricamento…</p>;
   return (
     <div className="stack">
-      <p className="muted" style={{ margin: 0 }}>{type === "carico" ? "Una consegna è l'elenco dei materiali che ti arrivano insieme, con le quantità abituali. La usi da Carica → Consegne." : "Un kit è un elenco di materiali che togli dall'armadio tutti insieme. Lo usi da Scarica → Kit pronti."}</p>
+      <p className="muted" style={{ margin: 0 }}>{type === "carico" ? "Un carico rapido è l'elenco dei materiali che ti arrivano insieme, con le quantità abituali. Lo usi da Carica → Carichi rapidi." : "Uno scarico rapido è un elenco di materiali che togli dall'armadio tutti insieme. Lo usi da Scarica → Scarichi rapidi."}</p>
       {msg && <div className={`banner ${msg.ok ? "ok" : "warn"}`}>{msg.text}</div>}
       {kits.map((k) => (
         <button key={k.id} className="list-row card" onClick={() => onEdit(k.id)}>
           <span style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 2 }}><b style={{ fontWeight: 500 }}>{k.name}</b>
             <span className="muted small">{countLabel(k)}{type === "scarico" ? ` · di solito ${k.defaultCount}` : ""}</span></span><span className="muted">›</span>
         </button>))}
-      <button className="primary big" onClick={() => onEdit(null)}>{type === "carico" ? "Nuova consegna" : "Nuovo kit"}</button>
+      <button className="primary big" onClick={() => onEdit(null)}>{type === "carico" ? "Nuovo carico rapido" : "Nuovo scarico rapido"}</button>
       <label className="button big">Importa da file
         <input type="file" accept="application/json,.json" hidden onChange={(e) => { void onFile(e.target.files?.[0]); e.target.value = ""; }} />
       </label>
@@ -82,9 +82,9 @@ export function KitEdit({ id, type, onDone, onOpenProduct }: { onOpenProduct: (i
   return (
     <div className="stack">
       <section className="card">
-        <h2>{del ? "Nome della consegna" : "Nome del kit"}</h2>
+        <h2>{del ? "Nome del carico rapido" : "Nome dello scarico rapido"}</h2>
         <input className="text" placeholder={del ? "es. Consegna fornitore" : "es. Medicazione"} value={name} onChange={(e) => setName(e.target.value)} />
-        {!del && <><h2 style={{ marginTop: 16 }}>Quanti ne prepari di solito</h2>
+        {!del && <><h2 style={{ marginTop: 16 }}>Quante volte di solito</h2>
         <div className="big-stepper">
           <button aria-label="meno" disabled={count <= 1} onClick={() => setCount(count - 1)}>−</button>
           <div className="val"><b>{count}</b></div>
@@ -92,7 +92,7 @@ export function KitEdit({ id, type, onDone, onOpenProduct }: { onOpenProduct: (i
         </div></>}
       </section>
       <section className="card">
-        <h2>{del ? "Quantità di ogni consegna" : "Materiali in un kit"}</h2>
+        <h2>Materiali e quantità</h2>
         {!items.length && <p className="muted" style={{ margin: 0 }}>Ancora nessun materiale.</p>}
         {items.map((i) => {
           const p = byId.get(i.productId);
@@ -113,8 +113,8 @@ export function KitEdit({ id, type, onDone, onOpenProduct }: { onOpenProduct: (i
         <p className="muted small" style={{ margin: "10px 0 0" }}>Scorri una riga verso sinistra per eliminarla. I materiali a 0 restano nell'elenco ma non vengono contati.</p>
       </section>
       {err && <div className="banner warn">{err}</div>}
-      <button className="primary big" disabled={!name.trim() || !items.length} onClick={() => void save()}>{del ? "Salva consegna" : "Salva kit"}</button>
-      {id && <button className={`danger ${armed ? "solid" : ""}`} onClick={() => void remove()}>{armed ? "Tocca di nuovo per eliminare" : del ? "Elimina consegna" : "Elimina kit"}</button>}
+      <button className="primary big" disabled={!name.trim() || !items.length} onClick={() => void save()}>Salva</button>
+      {id && <button className={`danger ${armed ? "solid" : ""}`} onClick={() => void remove()}>{armed ? "Tocca di nuovo per eliminare" : del ? "Elimina carico rapido" : "Elimina scarico rapido"}</button>}
     </div>
   );
 }

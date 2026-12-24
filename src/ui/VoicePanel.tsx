@@ -20,8 +20,8 @@ const UNKNOWN: Record<Extract<VoiceResult, { kind: "unknown" }>["reason"], strin
   negation: "La frase contiene «non»: per sicurezza non propongo niente. Dilla in un altro modo.",
   ordered: "Ordinare non cambia l'armadio. Quando il materiale arriva, dimmi per esempio «sono arrivate 10 garze».",
   undo: "Per annullare un comando apri lo Storico, tocca il comando e poi «Annulla».",
-  delivery: "Dimmi cosa è arrivato, per esempio «sono arrivate 10 garze». La consegna abituale è in Carica → Consegne.",
-  kit: "I kit si scaricano da Scarica → Kit pronti. Qui puoi dirmi i singoli materiali.",
+  delivery: "Dimmi cosa è arrivato, per esempio «sono arrivate 10 garze». Gli elenchi completi sono in Carica → Carichi rapidi.",
+  kit: "Non ho ancora uno scarico rapido da usare: crealo in Scarica → Scarichi rapidi, oppure dimmi i singoli materiali.",
   nothing: "Non ho capito. Prova con una frase come quelle qui sotto.",
 };
 const msg = (e: unknown) => (e instanceof Error ? e.message : String(e));
@@ -149,15 +149,15 @@ export function VoicePanel({ init, go, onBack, onClose }: {
         {err && <div className="banner err" role="alert">{err}</div>}
         {view.kind === "message" && <div className="banner warn" role="status">{view.text}</div>}
         {(!init || view.kind === "message") && <PresetList onPick={(x) => { if (area.current) area.current.value = x; void run(x); }} />}
-        {data && view.kind === "pickkit" && <section className="card stack"><h2>{view.result.type === "carico" ? "Quale consegna?" : "Quale kit?"}</h2>
-          {!view.result.sure && view.result.spoken && <div className="banner warn">Non ho trovato «{view.result.spoken}» tra {view.result.type === "carico" ? "le tue consegne" : "i tuoi kit"}.</div>}
+        {data && view.kind === "pickkit" && <section className="card stack"><h2>{view.result.type === "carico" ? "Quale carico rapido?" : "Quale scarico rapido?"}</h2>
+          {!view.result.sure && view.result.spoken && <div className="banner warn">Non ho trovato «{view.result.spoken}» tra {view.result.type === "carico" ? "i tuoi carichi rapidi" : "i tuoi scarichi rapidi"}.</div>}
           <div className="voice-choice">{view.result.kitIds.map((id) => <button key={id} onClick={() => openKit(id, view.result, data)}>{data.kits.find((k) => k.id === id)?.name}</button>)}</div></section>}
         {data && view.kind === "answer" && <Answer key={JSON.stringify(view.result)} result={view.result} data={data} today={today} onError={setErr} onFix={(id) => go({ name: "move", id, kind: "rettifica", from: { name: "home" } })} onOpen={(id) => go({ name: "product", id, from: { name: "home" } })} />}
         {view.kind === "answer" && <button className="list-btn" onClick={onBack}>Altra domanda</button>}
         {data && view.kind === "draft" && <Draft key={view.key} lines={view.lines} data={data} today={today} busy={busy} setLines={(lines) => { setErr(null); setView(lines.length ? { ...view, lines } : { kind: "idle" }); }}
           onConfirm={() => void confirm(view.lines, data, data.kits.find((k) => k.id === view.from?.kitId)?.name)}
           title={view.from && (() => { const f = view.from, kit = data.kits.find((k) => k.id === f.kitId); return kit && <div className="voice-kit"><div><h2>{kit.name}</h2><span className="muted small">{view.lines.length === 1 ? "1 riga" : `${view.lines.length} righe`} · tocca una riga per cambiarla</span></div>
-            {kit.type === "scarico" && <div className="voice-times"><button className="kit-b" aria-label="Meno kit" disabled={f.count <= 1} onClick={() => setView(kitView(f.kitId, f.count - 1, f.except, data))}>−</button><b>{f.count} kit</b><button className="kit-b" aria-label="Più kit" onClick={() => setView(kitView(f.kitId, f.count + 1, f.except, data))}>+</button></div>}</div>; })()} onFix={(id) => go({ name: "move", id, kind: "rettifica", from: { name: "home" } })} />}
+            {kit.type === "scarico" && <div className="voice-times"><button className="kit-b" aria-label="Una volta in meno" disabled={f.count <= 1} onClick={() => setView(kitView(f.kitId, f.count - 1, f.except, data))}>−</button><b>{f.count} {f.count === 1 ? "volta" : "volte"}</b><button className="kit-b" aria-label="Una volta in più" onClick={() => setView(kitView(f.kitId, f.count + 1, f.except, data))}>+</button></div>}</div>; })()} onFix={(id) => go({ name: "move", id, kind: "rettifica", from: { name: "home" } })} />}
       </div>
     </div>
   );

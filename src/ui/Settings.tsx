@@ -90,8 +90,8 @@ export function Settings({ go }: { go: (s: Screen) => void }) {
 
       <button className="list-row card" onClick={() => go({ name: "minstock" })}><b style={{ fontWeight: 500 }}>Scorte minime</b><span className="muted small">{mins ? `${mins.set} su ${mins.all} ›` : "›"}</span></button>
 
-      <button className="list-row card" onClick={() => go({ name: "kits", type: "scarico" })}><b style={{ fontWeight: 500 }}>Kit pronti</b><span className="muted small">›</span></button>
-      <button className="list-row card" onClick={() => go({ name: "kits", type: "carico" })}><b style={{ fontWeight: 500 }}>Consegne</b><span className="muted small">›</span></button>
+      <button className="list-row card" onClick={() => go({ name: "kits", type: "scarico" })}><b style={{ fontWeight: 500 }}>Scarichi rapidi</b><span className="muted small">›</span></button>
+      <button className="list-row card" onClick={() => go({ name: "kits", type: "carico" })}><b style={{ fontWeight: 500 }}>Carichi rapidi</b><span className="muted small">›</span></button>
 
       <section className="card">
         <h2>Backup</h2>

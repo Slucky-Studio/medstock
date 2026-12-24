@@ -162,7 +162,7 @@ export function ScanFlow({ mode, onOpenProduct, onContinue, onPickList, onKits }
       {mode !== "cerca"
         ? <button className="list-btn" onClick={() => onPickList(session ? null : unknownGs1.current)}><Icon name="cerca" size={18} />{session ? "Non è questo? Scegli dalla lista" : "Senza codice? Scegli dalla lista"}</button>
         : <button className="list-btn" onClick={() => onPickList(null)}><Icon name="cerca" size={18} />Non lo trova? Cerca per nome</button>}
-      {onKits && <button className="list-btn" onClick={onKits}><Icon name="pacco" size={18} />{mode === "carico" ? "Consegne" : "Kit pronti"}</button>}
+      {onKits && <button className="list-btn" onClick={onKits}><Icon name="pacco" size={18} />{mode === "carico" ? "Carichi rapidi" : "Scarichi rapidi"}</button>}
     </div>
   );
 }

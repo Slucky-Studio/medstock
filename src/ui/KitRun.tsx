@@ -45,7 +45,7 @@ export function KitRun({ id, onManage, onDone, onOpenProduct }: { id: string; on
 
   if (!kits) return <p className="muted">Caricamento…</p>;
 
-  if (!kit) return <section className="card stack"><p style={{ margin: 0 }}>Questo kit non esiste più.</p><button className="primary big" onClick={onManage}>Vai ai kit pronti</button></section>;
+  if (!kit) return <section className="card stack"><p style={{ margin: 0 }}>Questo scarico rapido non esiste più.</p><button className="primary big" onClick={onManage}>Vai agli scarichi rapidi</button></section>;
 
   if (done) {
     const undo = async () => {
@@ -90,14 +90,14 @@ export function KitRun({ id, onManage, onDone, onOpenProduct }: { id: string; on
       <section className="card stack">
         <h2 style={{ margin: 0 }}>{kit.name}</h2>
         <div className="big-stepper">
-          <button aria-label="Un kit in meno" disabled={count <= 1} onClick={() => setCount(count - 1)}>−</button>
-          <div className="val"><b>{count}</b><span className="muted small">kit da preparare</span></div>
-          <button className="plus" aria-label="Un kit in più" onClick={() => setCount(count + 1)}>+</button>
+          <button aria-label="Una volta in meno" disabled={count <= 1} onClick={() => setCount(count - 1)}>−</button>
+          <div className="val"><b>{count}</b><span className="muted small">{count === 1 ? "volta" : "volte"}</span></div>
+          <button className="plus" aria-label="Una volta in più" onClick={() => setCount(count + 1)}>+</button>
         </div>
       </section>
 
       {short && <div className="banner warn"><strong>Manca del materiale: non tolgo niente.</strong>
-        <span>{most ? `Con quello che risulta in armadio puoi preparare al massimo ${most} kit.` : "Per le righe in rosso fai prima un carico o l'inventario, oppure porta la quantità a 0 per saltarle."}</span></div>}
+        <span>{most ? `Con quello che risulta in armadio puoi farlo al massimo ${most} ${most === 1 ? "volta" : "volte"}.` : "Per le righe in rosso fai prima un carico o l'inventario, oppure porta la quantità a 0 per saltarle."}</span></div>}
 
       <section className="card">
         <h2>Verranno tolti</h2>
@@ -120,8 +120,8 @@ export function KitRun({ id, onManage, onDone, onOpenProduct }: { id: string; on
       </section>
 
       {err && <div className="banner warn">{err}</div>}
-      <button className="confirm-out big" disabled={!plan || short || busy || total === 0} onClick={() => void confirm()}>Prepara {count} kit</button>
-      <button className="list-btn" onClick={onManage}><Icon name="gear" size={18} />Modifica il kit</button>
+      <button className="confirm-out big" disabled={!plan || short || busy || total === 0} onClick={() => void confirm()}>{count === 1 ? "Scarica" : `Scarica ${count} volte`}</button>
+      <button className="list-btn" onClick={onManage}><Icon name="gear" size={18} />Modifica lo scarico rapido</button>
     </div>
   );
 }

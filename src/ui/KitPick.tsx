@@ -21,21 +21,21 @@ export function KitPick({ type, onOpen, onManage }: { type: KitType; onOpen: (id
   if (!kits) return <p className="muted">Caricamento…</p>;
   if (!kits.length) return (
     <section className="card stack">
-      <h2>{del ? "Nessuna consegna" : "Nessun kit"}</h2>
-      <p style={{ margin: 0 }}>{del ? "Una consegna è l'elenco dei materiali che ti arrivano insieme." : "Un kit è un elenco di materiali che togli sempre insieme."} Creane {del ? "una" : "uno"}, oppure importa il file.</p>
-      <button className="primary big" onClick={onManage}>{del ? "Vai alle consegne" : "Vai ai kit pronti"}</button>
+      <h2>{del ? "Nessun carico rapido" : "Nessuno scarico rapido"}</h2>
+      <p style={{ margin: 0 }}>{del ? "Un carico rapido è l'elenco dei materiali che ti arrivano insieme." : "Uno scarico rapido è un elenco di materiali che togli sempre insieme."} Creane uno, oppure importa il file.</p>
+      <button className="primary big" onClick={onManage}>{del ? "Vai ai carichi rapidi" : "Vai agli scarichi rapidi"}</button>
     </section>
   );
   return (
     <div className="stack">
-      <p className="muted" style={{ margin: 0 }}>{del ? "Quale consegna è arrivata?" : "Quale kit prepari?"}</p>
+      <p className="muted" style={{ margin: 0 }}>{del ? "Cosa è arrivato?" : "Cosa prendi?"}</p>
       {kits.map((k) => (
         <button key={k.id} className="card kit-card" onClick={() => onOpen(k.id)}>
           <span className={`kit-ic ${del ? "in" : "out"}`}><Icon name={del ? "pacco" : "esci"} size={26} /></span>
           <span className="kit-card-t"><b>{k.name}</b><span className="muted small">{countLabel(k)}</span></span>
           <span className="muted">›</span>
         </button>))}
-      <button className="list-btn" onClick={onManage}><Icon name="gear" size={18} />{del ? "Aggiungi o modifica le consegne" : "Aggiungi o modifica i kit"}</button>
+      <button className="list-btn" onClick={onManage}><Icon name="gear" size={18} />{del ? "Aggiungi o modifica i carichi rapidi" : "Aggiungi o modifica gli scarichi rapidi"}</button>
     </div>
   );
 }

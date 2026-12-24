@@ -65,6 +65,12 @@ const equalPhrase = (a: readonly string[], b: readonly string[], eq: Eq) => cove
 const toMatch = (ps: readonly VoiceProduct[]): ProductMatch | null =>
   ps.length === 0 ? null : ps.length === 1 ? { status: "one", productId: ps[0]!.id } : { status: "many", productIds: ps.map((p) => p.id) };
 
+/** true se nella frase ci sono tutte le parole di un nome ("togli il rifornimento settimanale" ↔ "Rifornimento settimanale"). */
+export function saysName(spoken: string, name: string): boolean {
+  const wanted = nameTokens(name);
+  return wanted.length > 0 && covers(nameTokens(spoken), wanted, similar);
+}
+
 interface Doc { p: VoiceProduct; name: string[]; nicks: string[][]; all: string[] }
 const cache = new WeakMap<readonly VoiceProduct[], Doc[]>();
 function docs(catalog: readonly VoiceProduct[]): Doc[] {

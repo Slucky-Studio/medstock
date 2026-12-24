@@ -34,7 +34,7 @@ export type Screen =
 
 const TITLES: Record<Screen["name"], string> = {
   home: "", medi: "", scan: "Prova scansione", scanflow: "", products: "Prodotti", import: "Importa catalogo", product: "", history: "Storico",
-  move: "", settings: "Impostazioni", minstock: "Scorte minime", kitrun: "Kit pronti", kitpick: "", kits: "", kitedit: "", delivery: "Consegna", pick: "",
+  move: "", settings: "Impostazioni", minstock: "Scorte minime", kitrun: "Scarico rapido", kitpick: "", kits: "", kitedit: "", delivery: "Carico rapido", pick: "",
 };
 
 interface Layer { s: Screen; uid: number }
@@ -97,8 +97,8 @@ export function App() {
     const uiFor = <T,>() => ({ initial: uiAt.current[i] as T | undefined, onUi: (v: T) => { uiAt.current[i] = v; } });
     const title = screen.name === "pick" ? (screen.kind === "carico" ? "Carica" : "Scarica")
       : screen.name === "scanflow" ? (screen.mode === "carico" ? "Carica" : screen.mode === "scarico" ? "Scarica" : "Scansiona")
-      : screen.name === "kits" || screen.name === "kitpick" ? (screen.type === "carico" ? "Consegne" : "Kit pronti")
-      : screen.name === "kitedit" ? (screen.type === "carico" ? "Consegna" : "Kit")
+      : screen.name === "kits" || screen.name === "kitpick" ? (screen.type === "carico" ? "Carichi rapidi" : "Scarichi rapidi")
+      : screen.name === "kitedit" ? (screen.type === "carico" ? "Carico rapido" : "Scarico rapido")
       : TITLES[screen.name];
     return <>
       {screen.name !== "home" && screen.name !== "medi" && (

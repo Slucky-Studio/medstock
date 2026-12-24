@@ -4,7 +4,7 @@
  */
 import { fold } from "../catalog/search.ts";
 import { endOfMonth } from "../ui/units.ts";
-import { matchProduct, usefulTokens } from "./match.ts";
+import { matchProduct, saysName, stem, usefulTokens } from "./match.ts";
 import { GROUPS, parseNumber } from "./numbers.ts";
 import { UNCLEAR_UNIT, type Direction, type ProductMatch, type VoiceKit, type VoiceLine, type VoiceProduct, type VoiceResult } from "./types.ts";
 import { FILLER, IN, NEUTRAL, OUT, STOP } from "./words.ts";
@@ -295,7 +295,28 @@ const EXCEPT = / (?:tranne|eccetto|salvo|escluso|esclusa|esclusi|escluse|a parte
 function kitCommand(t: string, catalog: readonly VoiceProduct[], kits: readonly VoiceKit[]): VoiceResult | null {
   const cut = EXCEPT.exec(t), main = cut ? `${t.slice(0, cut.index)} ` : t, tail = cut ? ` ${t.slice(cut.index + cut[0].length)}` : "";
   const words = main.trim().split(" ").filter((w) => w !== "," && w !== "?");
-  const d = directionOf(main).direction, saysDelivery = words.some((w) => DELIVERY.test(w)), saysKit = words.some((w) => KIT_WORD.test(w));
+  // "consegna" è anche un verbo d'arrivo: "togli la consegna" resta un'uscita.
+  const d = directionOf(words.filter((w) => !/^consegn[ae]$/.test(w)).join(" ")).direction ?? directionOf(main).direction, saysDelivery = words.some((w) => DELIVERY.test(w)), saysKit = words.some((w) => KIT_WORD.test(w));
+  // Il nome dato dall'utente conta più delle parole generiche: un kit può chiamarsi "Rifornimento settimanale".
+  const plain = words.filter((w) => !isVerb(w)).join(" "), full = kits.filter((k) => saysName(plain, k.name));
+  const longest = (ks: readonly VoiceKit[]) => { const n = Math.max(0, ...ks.map((k) => nameWords(fold(k.name)).length)); return ks.filter((k) => nameWords(fold(k.name)).length === n); };
+  let named = longest(d ? full.filter((k) => k.type === d) : full);
+  if (!named.length && d === "scarico" && (saysDelivery || saysKit)) {
+    // "togli il rifornimento": anche solo una parte del nome di un kit.
+    const outs = kits.filter((k) => k.type === "scarico"), said = words.filter((w) => !isVerb(w) && parseNumber(w) === null).join(" ");
+    const m = matchProduct(said, outs.map((k) => ({ id: k.id, name: k.name, aliases: [], nicknames: [], unitLabel: "", packageInfo: null, packs: [] })));
+    if (known(m) && !known(matchProduct(said, catalog))) named = outs.filter((k) => (m.status === "one" ? m.productId === k.id : m.status === "many" && m.productIds.includes(k.id)));
+  }
+  if (named.length) {
+    const own = new Set(named.flatMap((k) => nameWords(fold(k.name)).map(stem)));
+    const other = words.filter((w) => !isVerb(w) && !NEUTRAL.test(w) && !own.has(stem(w)));
+    // "30 garze dal rifornimento settimanale": si parla di un prodotto preciso.
+    if (known(matchProduct(other.filter((w) => parseNumber(w) === null).join(" "), catalog))) return null;
+    const n = other.map(parseNumber).find((x) => x !== null) ?? null;
+    return { kind: "kit", type: named[0]!.type, spoken: "", kitIds: named.map((k) => k.id), sure: true, count: n, except: tail ? askedProducts(tail, catalog) : [] };
+  }
+  // "togli la consegna X": una consegna si può solo caricare; se è stata caricata per sbaglio si annulla dallo Storico.
+  if (d === "scarico" && saysDelivery && !saysKit && !words.some((w) => /^(pres[oaei]|prend.*)$/.test(w))) return { kind: "unknown", reason: "undo" };
   // "Ho preso la consegna" è comunque merce arrivata; "kit" da solo è uno scarico.
   const type: Direction = saysDelivery && !(saysKit && d === "scarico") ? "carico" : saysKit ? (d === "carico" ? "carico" : "scarico") : d ?? "carico";
   // "materiale", "roba"… contano solo con un verbo ("è arrivato il materiale").

@@ -17,8 +17,8 @@ function baseText(id: string, kits: readonly PresetKit[]): string | null {
     return k ? `Mi è arrivata la fornitura ${k.name.replace(/^(?:consegna|fornitura)\s+/i, "")}` : null;
   }
   if (id === "kit") {
-    const k = kits.find((x) => x.type === "scarico");
-    return k ? `Ho preparato ${k.defaultCount} ${/^kit\b/i.test(k.name) ? k.name.toLowerCase() : `kit ${k.name}`}` : null;
+    const outs = kits.filter((x) => x.type === "scarico"), named = outs.find((x) => /^kit\b/i.test(x.name));
+    return named ? `Ho preparato ${named.defaultCount} ${named.name.toLowerCase()}` : outs[0] ? `Scarica ${outs[0].name}` : null;
   }
   return BASE.find(([b]) => b === id)?.[1] ?? null;
 }
