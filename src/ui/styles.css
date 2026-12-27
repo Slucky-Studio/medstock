@@ -484,29 +484,17 @@ label.button.primary, label.button.list-btn { display: flex; align-items: center
 /* Card dei materiali tutte uguali */
 .tiles .tile { height: 168px; justify-content: space-between; gap: 4px; }
 .tile .tile-name, .tile .tile-state { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; line-height: 1.2; }
-/* Home: tutto in una schermata, senza scorrere */
-.content:has(> .stack.home) { padding-bottom: calc(env(safe-area-inset-bottom) + 24px); }
-.stack.home, .stack.home:has(> .medi-home) { gap: 10px; padding-bottom: 0; min-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 52px); }
-.home .status-card { padding: 14px 16px 8px; gap: 10px; }
+/* Home: una sola schermata con le misure di sempre; Carica e Scarica prendono lo spazio che resta */
+.content:has(> .stack.home) { padding-bottom: max(calc(env(safe-area-inset-bottom) - 8px), 12px); }
+.stack.home, .stack.home:has(> .medi-home) { padding-bottom: 0; min-height: calc(100dvh - env(safe-area-inset-top) - max(calc(env(safe-area-inset-bottom) - 8px), 12px) - 28px); }
+.home .status-card { padding: 16px 16px 10px; }
+.home .status-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+.home .status-pills .pill { min-height: 28px; height: 28px; padding: 0 10px; font-size: 12px; gap: 5px; }
+.home .status-pills .pill .sw { width: 7px; height: 10px; }
 .home .in-status { padding-top: 8px; gap: 0; }
 .home .in-status .lasts-row { min-height: 30px; }
-.home .backup-due { padding: 10px 16px; }
-.home .backup-due span { display: none; }
-.home .products-card { padding: 12px 18px; gap: 6px; }
-.home .products-card .pc-arrow { width: 32px; height: 32px; }
-.home .pc-stats b { font-size: 26px; }
-.home-actions { flex: 1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; min-height: 92px; }
-.home .action-sq { aspect-ratio: auto; max-height: 180px; height: 100%; padding: 14px; border-radius: 26px; }
-.home .action-sq .ic { width: 44px; height: 44px; border-radius: 18px; }
-.home .action-sq .sign { top: 12px; right: 12px; width: 34px; height: 34px; font-size: 24px; }
-.home .action-sq .lbl { font-size: 22px; line-height: 1; }
+.home-actions { flex: 1 1 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; min-height: 116px; }
+.home .action-sq { aspect-ratio: auto; min-height: 0; }
 .home-low { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 64px; gap: 10px; }
 .home-low .action-sm { height: 64px; flex-direction: row; justify-content: center; align-items: center; gap: 8px; padding: 0 8px; border-radius: 24px; font-size: 16px; }
-.home .medi-home { right: 18px; }
-/* Home: lo spazio che avanza va alla card Materiali; la fila in fondo scende fino sopra la barra di casa */
-.content:has(> .stack.home) { padding-bottom: max(calc(env(safe-area-inset-bottom) - 8px), 12px); }
-.stack.home, .stack.home:has(> .medi-home) { min-height: calc(100dvh - env(safe-area-inset-top) - max(calc(env(safe-area-inset-bottom) - 8px), 12px) - 28px); }
-.home .medi-home { bottom: max(calc(env(safe-area-inset-bottom) - 8px), 12px); }
-.home .products-card { flex: 1 0 auto; justify-content: space-between; padding: 16px 18px; }
-.home .pc-stats b { font-size: 34px; }
-.home-actions { flex: none; height: 144px; min-height: 0; }
+.home .medi-home { right: 18px; bottom: max(calc(env(safe-area-inset-bottom) - 8px), 12px); }

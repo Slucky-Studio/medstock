@@ -52,19 +52,21 @@ export function Home({ go }: { go: (s: Screen) => void }) {
             </div>
             <span className="status-dot" />
           </div>
+          <div className="status-pills">
+            {c.riordinare > 0 && <button className="pill t-red tap" onClick={() => go({ name: "products", filter: "Da ordinare" })}><i className="sw" />{c.riordinare} da ordinare</button>}
+            {c.calo > 0 && <button className="pill t-yellow tap" onClick={() => go({ name: "products", filter: "In calo" })}><i className="sw" />{c.calo} in calo</button>}
+            {c.scaduti > 0 && <button className="pill t-red tap" onClick={() => go({ name: "products", filter: "Scaduti" })}><i className="sw" />{c.scaduti} {c.scaduti === 1 ? "scaduto" : "scaduti"}</button>}
+            {c.scadenza > 0 && <button className="pill t-yellow tap" onClick={() => go({ name: "products", filter: "In scadenza" })}><i className="sw" />{c.scadenza} in scadenza</button>}
+            {c.daContare > 0 && <button className="pill t-grey tap" onClick={() => go({ name: "products", filter: "Da contare" })}><i className="sw" />{c.daContare} da contare</button>}
+            {/* L'avviso del backup è una pillola, per non far scorrere la Home. */}
+            {due && <button className="pill t-yellow tap" onClick={() => go({ name: "settings" })}><i className="sw" />Fai il backup</button>}
+          </div>
           <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
             {shelves.map((s, i) => <div key={i} className="shelf">{s.map((r) => shelfLevel(r) === "ok" ? <span key={r.p.id} className="lv-ok" />
               : <button key={r.p.id} className="slot" aria-label={r.p.name} onClick={() => go({ name: "product", id: r.p.id, from: { name: "home" } })}><span className={`lv-${shelfLevel(r)}`} /></button>)}</div>)}
           </div>
           <AutonomyHome rows={rows} open={(id) => go({ name: "product", id, from: { name: "home" } })} />
         </section>
-      )}
-
-      {due && rows.length > 0 && (
-        <button className="banner warn backup-due" onClick={() => go({ name: "settings" })}>
-          <strong>{due.last ? "È passato più di un mese dall'ultimo backup" : "Non hai ancora fatto un backup"}</strong>
-          <span>Tocca qui per farlo adesso: ci vogliono pochi secondi.</span>
-        </button>
       )}
 
       {rows.length > 0 && <>
