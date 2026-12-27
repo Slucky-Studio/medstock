@@ -10,6 +10,7 @@ import { lotLabel } from "./MovementForm.tsx";
 import { MovementList } from "./MovementList.tsx";
 import { MinStockSheet } from "./MinStockSheet.tsx";
 import { AssignLotSheet } from "./AssignLotSheet.tsx";
+import { CodesEditor, NeedEditor } from "./MaterialExtras.tsx";
 import { NicknamesCard } from "./NicknamesCard.tsx";
 import { Icon } from "./Icons.tsx";
 import { LEVEL_LABEL } from "./useInventory.ts";
@@ -94,11 +95,10 @@ export function ProductDetail({ id, onMove }: { id: string; onMove: (kind: Movem
           <button className={`danger ${armed ? "solid" : ""}`} style={{ width: "100%", marginTop: 12 }} onClick={onReset}>{armed ? "Tocca di nuovo per azzerare" : "Azzera"}</button></section>
       )}
 
-      {(p.needPerWeek !== null || p.needPerMonth !== null) && (
-        <section className="card"><h2>Fabbisogno indicativo</h2>
-          <p style={{ margin: 0 }}>{p.needPerWeek ?? "–"} a settimana · {p.needPerMonth ?? "–"} al mese</p>
-          <p className="muted small" style={{ marginBottom: 0 }}>Solo informativo: serve a suggerire la scorta minima.</p></section>
-      )}
+      {p.status === "active" && <>
+        <section className="card"><NeedEditor key={p.id} p={p} onSaved={() => void getProduct(id).then(setData)} /></section>
+        <section className="card"><CodesEditor id={p.id} unitLabel={p.unitLabel} /></section>
+      </>}
 
       <NicknamesCard productId={id} productName={p.name} />
 

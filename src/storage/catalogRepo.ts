@@ -1,5 +1,5 @@
 /** Operazioni sul catalogo. Non tocca mai giacenze, lotti, soglie o movimenti. */
-import { db, newId, type CodeRow, type ProductRow } from "./db.ts";
+import { db, isAppCode, newId, type CodeRow, type ProductRow } from "./db.ts";
 import {
   APP_PREFIX, isAppOnly, checkName, diffCatalog, keysForCatalogCode, nextProductId, productFingerprint, normalizeCode,
   type CatalogDiff, type CatalogFile, type CatalogProduct, type ExistingProduct,
@@ -27,13 +27,16 @@ function toRow(id: string, p: CatalogProduct, now: string): ProductRow {
 }
 
 async function replaceCodesAndPackages(productId: string, p: CatalogProduct): Promise<void> {
+  // I codici aggiunti nell'app restano, a meno che il catalogo non porti lo stesso.
+  const mine = (await db.codes.where("productId").equals(productId).toArray()).filter(isAppCode);
   await db.codes.where("productId").equals(productId).delete();
   await db.manualPackages.where("productId").equals(productId).delete();
   const codes: CodeRow[] = p.codes.map((c) => ({
     id: newId(), productId, raw: c.raw, keys: keysForCatalogCode(c.raw), level: c.level,
     unitsPerScan: c.unitsPerScan, origin: c.origin ?? "notion", verify: c.verify ?? "ok", notes: c.notes ?? null,
   }));
-  await db.codes.bulkAdd(codes);
+  const have = new Set(codes.flatMap((c) => c.keys));
+  await db.codes.bulkAdd([...codes, ...mine.filter((c) => !c.keys.some((k) => have.has(k)))]);
   await db.manualPackages.bulkAdd((p.manualPackages ?? []).map((m) => ({ id: newId(), productId, label: m.label, units: m.units })));
 }
 
@@ -50,14 +53,11 @@ export async function applyCatalog(catalog: CatalogFile): Promise<CatalogDiff> {
       await replaceCodesAndPackages(id, p);
     }
     for (const ch of diff.changed) {
-      const old = await db.products.get(ch.id), row = toRow(ch.id, ch.incoming, now);
+      const old = await db.products.get(ch.id), fresh = toRow(ch.id, ch.incoming, now);
+      const row = old?.needByUser ? { ...fresh, needPerWeek: old.needPerWeek, needPerMonth: old.needPerMonth, needByUser: true } : fresh;
       // Il nome scelto dall'utente resta anche dopo una nuova importazione.
       await db.products.put(old?.catalogName && old.name !== row.name ? { ...row, name: old.name, catalogName: row.name } : row);
-      // Unione con un materiale creato nell'app: i codici letti a mano che Notion non ha restano.
-      const mine = old && isAppOnly(old) ? await db.codes.where("productId").equals(ch.id).toArray() : [];
       await replaceCodesAndPackages(ch.id, ch.incoming);
-      const have = new Set((await db.codes.where("productId").equals(ch.id).toArray()).flatMap((c) => c.keys));
-      await db.codes.bulkAdd(mine.filter((c) => !c.keys.some((k) => have.has(k))));
     }
     for (const r of diff.toReactivate) await db.products.update(r.id, { status: "active" });
     for (const a of diff.toArchive) await db.products.update(a.id, { status: "archived" });
@@ -92,7 +92,33 @@ export async function renameProduct(id: string, name: string | null): Promise<vo
   });
 }
 
-export interface NewProduct { name: string; unitLabel: string; icon: string; code: string; unitsPerScan: number }
+export interface NewProduct { name: string; unitLabel: string; icon: string; code: string; unitsPerScan: number; needPerWeek: number | null; needPerMonth: number | null }
+
+async function checkNewCode(raw: string, unitsPerScan: number) {
+  const keys = keysForCatalogCode(raw);
+  const owner = (await lookupCode(raw))[0];
+  if (owner) throw new Error(`Questo codice è già di «${owner.product.name}».`);
+  if (!keys.length) throw new Error("Codice non valido.");
+  if (!Number.isSafeInteger(unitsPerScan) || unitsPerScan < 1) throw new Error("Scrivi quanti pezzi vale il codice.");
+  return keys;
+}
+
+export async function addCode(productId: string, code: string, unitsPerScan: number): Promise<void> {
+  await db.transaction("rw", db.products, db.codes, async () => {
+    const raw = code.trim(), keys = await checkNewCode(raw, unitsPerScan);
+    await db.codes.add({ id: newId(), productId, raw, keys, level: "Aggiunto nell'app", unitsPerScan, origin: "app", verify: "ok", notes: null });
+  });
+}
+
+/** Si tolgono solo i codici aggiunti nell'app: quelli di Notion si cambiano in Notion. */
+export async function removeCode(id: string): Promise<void> {
+  const c = await db.codes.get(id);
+  if (c && isAppCode(c)) await db.codes.delete(id);
+}
+
+export async function setNeed(id: string, needPerWeek: number | null, needPerMonth: number | null): Promise<void> {
+  await db.products.update(id, { needPerWeek, needPerMonth, needByUser: true });
+}
 
 /** Materiale creato nell'app, senza passare da Notion. */
 export async function addProduct(n: NewProduct): Promise<string> {
@@ -100,17 +126,12 @@ export async function addProduct(n: NewProduct): Promise<string> {
     const all = await db.products.toArray();
     const c = checkName(n.name, all.filter((x) => x.status === "active").map((x) => x.name));
     if (!c.ok) throw new Error(c.error);
-    const raw = n.code.trim(), keys = raw ? keysForCatalogCode(raw) : [];
-    if (raw) {
-      const owner = (await lookupCode(raw))[0];
-      if (owner) throw new Error(`Questo codice è già di «${owner.product.name}».`);
-      if (!keys.length) throw new Error("Codice non valido.");
-      if (!Number.isSafeInteger(n.unitsPerScan) || n.unitsPerScan < 1) throw new Error("Scrivi quanti pezzi vale il codice.");
-    }
+    const raw = n.code.trim();
+    const keys = raw ? await checkNewCode(raw, n.unitsPerScan) : [];
     const id = nextProductId(all.map((x) => x.id)), now = new Date().toISOString();
     await db.products.add({ id, notionPageId: APP_PREFIX + newId(), name: c.name, searchAliases: [], manufacturer: null, categories: [], ref: null, supplier: null, notes: null,
-      unitLabel: n.unitLabel, icon: n.icon, needPerWeek: null, needPerMonth: null, packageInfo: null, status: "active", fingerprint: "", catalogUpdatedAt: now });
-    if (raw) await db.codes.add({ id: newId(), productId: id, raw, keys, level: "Aggiunto nell'app", unitsPerScan: n.unitsPerScan, origin: "notion", verify: "ok", notes: null });
+      unitLabel: n.unitLabel, icon: n.icon, needPerWeek: n.needPerWeek, needPerMonth: n.needPerMonth, needByUser: n.needPerWeek !== null || n.needPerMonth !== null, packageInfo: null, status: "active", fingerprint: "", catalogUpdatedAt: now });
+    if (raw) await db.codes.add({ id: newId(), productId: id, raw, keys, level: "Aggiunto nell'app", unitsPerScan: n.unitsPerScan, origin: "app", verify: "ok", notes: null });
     return id;
   });
 }

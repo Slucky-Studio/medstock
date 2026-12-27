@@ -17,6 +17,8 @@ export interface ProductRow {
   unitLabel: string;
   needPerWeek: number | null;
   needPerMonth: number | null;
+  /** Fabbisogno scritto nell'app: l'importazione del catalogo non lo sovrascrive. */
+  needByUser?: boolean;
   packageInfo: number | null;
   /** Icona del tipo di materiale (dal catalogo). */
   icon?: string | null;
@@ -32,10 +34,13 @@ export interface CodeRow {
   keys: CodeKey[];
   level: string;
   unitsPerScan: number;
-  origin: "notion" | "alias-aic-auto";
+  origin: "notion" | "alias-aic-auto" | "app";
   verify: "ok" | "da-riverificare";
   notes: string | null;
 }
+
+/** Codice aggiunto nell'app (la seconda condizione vale per quelli creati con la 0.17). */
+export const isAppCode = (c: CodeRow): boolean => c.origin === "app" || c.level === "Aggiunto nell'app";
 
 export type { Movement as MovementBase } from "../domain/index.ts";
 import type { Movement } from "../domain/index.ts";

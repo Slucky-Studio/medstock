@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { NAME_MAX, normalizeCode, unitCount } from "../domain/index.ts";
 import { allTotals } from "../storage/stockRepo.ts";
+import { CodesEditor, NeedEditor, NeedInputs, parseNeed } from "./MaterialExtras.tsx";
 import { getRules, setRule } from "../storage/photoRepo.ts";
 import type { KitItem } from "../domain/index.ts";
 import { addProduct, deleteProduct, listProducts, renameProduct, restoreProduct } from "../storage/catalogRepo.ts";
@@ -45,7 +46,7 @@ export function NamesList() {
           </div>
         ))}
       </>}
-      {open && <NameSheet p={open} inStock={totals.get(open.id) ?? 0} others={active.filter((x) => x.id !== open.id)} onClose={(changed) => { setOpen(null); if (changed) load(); }} />}
+      {open && <NameSheet p={open} inStock={totals.get(open.id) ?? 0} others={active.filter((x) => x.id !== open.id)} onClose={() => { setOpen(null); load(); }} />}
       {adding && <NewSheet onClose={(changed) => { setAdding(false); if (changed) load(); }} />}
     </div>
   );
@@ -65,6 +66,8 @@ function NameSheet({ p, inStock, others, onClose }: { p: ProductRow; inStock: nu
       {err && <div className="banner warn">{err}</div>}
       <button className="primary big" disabled={!text.trim() || text.trim() === p.name} onClick={() => save(text)}>Salva</button>
       {p.catalogName && <button className="list-btn" onClick={() => save(null)}>Rimetti «{p.catalogName}»</button>}
+      <NeedEditor p={p} />
+      <CodesEditor id={p.id} unitLabel={p.unitLabel} />
       <Together id={p.id} name={p.name} others={others} />
       {!asking
         ? <button className="danger big" onClick={() => setAsking(true)}>Elimina materiale</button>
@@ -112,9 +115,11 @@ function NewSheet({ onClose }: { onClose: (changed: boolean) => void }) {
   const [icon, setIcon] = useState("scatola");
   const [code, setCode] = useState("");
   const [per, setPer] = useState(1);
+  const [week, setWeek] = useState("");
+  const [month, setMonth] = useState("");
   const [scanning, setScanning] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  const save = () => void addProduct({ name, unitLabel, icon, code, unitsPerScan: per }).then(() => onClose(true), (e: unknown) => setErr(errText(e)));
+  const save = () => void addProduct({ name, unitLabel, icon, code, unitsPerScan: per, needPerWeek: parseNeed(week), needPerMonth: parseNeed(month) }).then(() => onClose(true), (e: unknown) => setErr(errText(e)));
   return (
     <Sheet label="Nuovo materiale" onClose={() => onClose(false)}>
       <h1 style={{ fontSize: 24, fontWeight: 700 }}>Nuovo materiale</h1>
@@ -123,6 +128,8 @@ function NewSheet({ onClose }: { onClose: (changed: boolean) => void }) {
       <select id="new-unit" className="text" value={unitLabel} onChange={(e) => setUnit(e.target.value)}>{UNITS.map((u) => <option key={u}>{u}</option>)}</select>
       <span className="muted small">Icona</span>
       <div className="icon-grid">{MATERIAL_ICONS.map((i) => <button key={i} className={i === icon ? "on" : ""} aria-label={i} aria-pressed={i === icon} onClick={() => setIcon(i)}><Icon name={i} /></button>)}</div>
+      <span className="muted small">Fabbisogno indicativo (puoi lasciarlo vuoto)</span>
+      <NeedInputs week={week} month={month} onChange={(w, m) => { setWeek(w); setMonth(m); }} />
       <span className="muted small">Codice (puoi lasciarlo vuoto)</span>
       <input className="text" aria-label="Codice" placeholder="Scrivilo o scansionalo" autoCapitalize="characters" autoCorrect="off" value={code} onChange={(e) => { setCode(e.target.value); setErr(null); }} />
       {scanning

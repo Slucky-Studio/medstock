@@ -462,3 +462,7 @@ label.button.primary, label.button.list-btn { display: flex; align-items: center
 .rule-line { display: grid; grid-template-columns: minmax(0, 1fr) 72px 44px; gap: 8px; align-items: center; }
 .rule-line button { min-height: 44px; border-radius: 14px; padding: 0; background: var(--card-2); }
 .rule-line input.kit-in { width: 100%; }
+.code-line { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; }
+.code-line > span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.code-line code { overflow-wrap: anywhere; }
+.code-line button { min-height: 44px; width: 44px; border-radius: 14px; padding: 0; background: var(--card-2); }
