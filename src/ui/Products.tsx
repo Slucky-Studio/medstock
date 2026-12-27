@@ -76,7 +76,7 @@ export function Products({ onOpen, pickFor, initial, onUi }: {
     ["Categoria", [...new Set((rows ?? []).flatMap((r) => r.p.categories))].sort()],
   ] as const, [rows]);
 
-  const asRow = (r: InvRow) => ({ name: r.p.name, total: r.total, min: r.min, hasCode: codes.has(r.p.id), expiry: r.expiry });
+  const asRow = (r: InvRow) => ({ name: r.p.name, total: r.total, min: r.min, hasCode: codes.has(r.p.id), expiry: r.expiry, level: r.level });
   const filtered = useMemo(() => (rows ?? []).filter((r) => {
     if (pickFor === "scarico" && !(r.total && r.total > 0)) return false;
     const f = filter;
@@ -118,7 +118,7 @@ export function Products({ onOpen, pickFor, initial, onUi }: {
       {advanced && <Sheet label="Filtro avanzato" onClose={() => setAdvanced(false)}>
         <h2>Cosa vuoi vedere?</h2>
         <div className="adv-group"><span className="muted small">Ordina per</span><div className="adv-chips">
-          {([["", "Nome"], ["quantita", "Quantità"], ["scadenza", "Scadenza"]] as const).map(([v, l]) =>
+          {([["", "Nome"], ["urgenza", "Urgenza"], ["scadenza", "Scadenza"]] as const).map(([v, l]) =>
             <button key={l} className={`chip${list.sort === v ? " on" : ""}`} aria-pressed={list.sort === v} onClick={() => setList({ ...list, sort: v })}>{l}</button>)}
         </div></div>
         <div className="adv-group"><span className="muted small">Mostra solo</span><div className="adv-chips">

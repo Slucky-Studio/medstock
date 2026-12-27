@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { addMonths, compareList, NO_FILTER, passesList } from "../src/domain/index.ts";
 
-const row = (name: string, total: number | undefined, expiry: string | null = null) => ({ name, total, min: null, hasCode: true, expiry });
+const row = (name: string, total: number | undefined, expiry: string | null = null, level: "riordinare" | "calo" | "ok" | "senza-soglia" | "da-contare" = total === undefined ? "da-contare" : "senza-soglia") => ({ name, total, min: null, hasCode: true, expiry, level });
 const TODAY = "2031-01-31";
 
 test("scadono entro: compresi gli scaduti, fine mese corretta", () => {
@@ -21,6 +21,10 @@ test("solo finiti: zero, non 'mai contato'; senza codice", () => {
 });
 test("ordinamento: chi non ha il dato va in fondo", () => {
   const rs = [row("c", undefined), row("b", 5, "2032-01-01"), row("a", 9, "2031-06-01")];
-  const names = (s: "" | "quantita" | "scadenza") => [...rs].sort((x, y) => compareList(x, y, s)).map((r) => r.name).join("");
-  assert.equal(names(""), "abc"); assert.equal(names("quantita"), "bac"); assert.equal(names("scadenza"), "abc");
+  const names = (s: "" | "urgenza" | "scadenza") => [...rs].sort((x, y) => compareList(x, y, s)).map((r) => r.name).join("");
+  assert.equal(names(""), "abc"); assert.equal(names("urgenza"), "bac"); assert.equal(names("scadenza"), "abc");
+});
+test("urgenza: da ordinare prima di in calo, anche se ne ha di più", () => {
+  const rs = [row("calo", 4, null, "calo"), row("ordina", 5, null, "riordinare"), row("ok", 1, null, "ok"), row("zero", 0)];
+  assert.deepEqual(rs.sort((a, b) => compareList(a, b, "urgenza")).map((r) => r.name), ["zero", "ordina", "calo", "ok"]);
 });

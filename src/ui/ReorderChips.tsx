@@ -6,7 +6,7 @@ const HOLD_MS = 280, GAP = 8;
 interface Drag { id: string; el: HTMLElement; others: { el: HTMLElement; mid: number }[]; from: number; to: number; step: number; startX: number; startScroll: number; x: number; raf: number }
 
 /**
- * Pillole di filtro: tocco = scegli; tieni premuto e trascina = sposta. "Tutti" resta sempre primo, "+" sempre a destra.
+ * Pillole di filtro: tocco = scegli; tieni premuto e trascina = sposta. "Tutti" resta sempre primo, "+" in fondo alla fila.
  * Durante il trascinamento si muovono solo con `transform`, senza ridisegnare la fila: così segue il dito senza scatti.
  */
 export function ReorderChips({ items, active, onPick, onReorder, onAdd }: {
@@ -92,8 +92,7 @@ export function ReorderChips({ items, active, onPick, onReorder, onAdd }: {
   }
 
   return (
-    <div className="chips-row">
-      <div className={`chips${lifted ? " reordering" : ""}`} ref={box}>
+    <div className={`chips${lifted ? " reordering" : ""}`} ref={box}>
         <button className={`chip ${active === "" ? "on" : ""}`} onClick={() => onPick("")}>Tutti</button>
         {items.map((f) => (
           <button key={f} data-chip={f} className={`chip ${active === f ? "on" : ""}${lifted === f ? " dragging" : ""}`}
@@ -101,8 +100,7 @@ export function ReorderChips({ items, active, onPick, onReorder, onAdd }: {
             onContextMenu={(e) => e.preventDefault()}
             onClick={() => { if (press.current.justDragged) return; onPick(active === f ? "" : f); }}>{f}</button>
         ))}
-      </div>
-      <button className="chip chip-add" aria-label="Aggiungi o togli scorciatoie" onClick={onAdd}>+</button>
+        <button className="chip chip-add" aria-label="Aggiungi o togli scorciatoie" onClick={onAdd}>+</button>
     </div>
   );
 }
