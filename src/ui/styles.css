@@ -503,3 +503,10 @@ label.button.primary, label.button.list-btn { display: flex; align-items: center
 .home-low { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 64px; gap: 10px; }
 .home-low .action-sm { height: 64px; flex-direction: row; justify-content: center; align-items: center; gap: 8px; padding: 0 8px; border-radius: 24px; font-size: 16px; }
 .home .medi-home { right: 18px; }
+/* Home: lo spazio che avanza va alla card Materiali; la fila in fondo scende fino sopra la barra di casa */
+.content:has(> .stack.home) { padding-bottom: max(calc(env(safe-area-inset-bottom) - 8px), 12px); }
+.stack.home, .stack.home:has(> .medi-home) { min-height: calc(100dvh - env(safe-area-inset-top) - max(calc(env(safe-area-inset-bottom) - 8px), 12px) - 28px); }
+.home .medi-home { bottom: max(calc(env(safe-area-inset-bottom) - 8px), 12px); }
+.home .products-card { flex: 1 0 auto; justify-content: space-between; padding: 16px 18px; }
+.home .pc-stats b { font-size: 34px; }
+.home-actions { flex: none; height: 144px; min-height: 0; }
