@@ -34,9 +34,9 @@ export function AutonomyHome({ rows, open }: { rows: InvRow[]; open: (id: string
   const first = rows.flatMap((r) => (r.lasting ? [{ r, a: r.lasting }] : [])).sort((x, y) => x.a.days - y.a.days).slice(0, SHOWN);
   if (!first.length) return null;
   return (
-    <section className="card autonomy">
+    <div className="in-status">
       <h2>Per quanto sei a posto</h2>
       {first.map(({ r, a }) => <button key={r.p.id} className="lasts-row" onClick={() => open(r.p.id)}><span>{r.p.name}</span><b className={autonomyTone(a.days, warn)}>{lasts(a.days)}</b></button>)}
-    </section>
+    </div>
   );
 }

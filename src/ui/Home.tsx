@@ -25,12 +25,14 @@ export function Home({ go }: { go: (s: Screen) => void }) {
   const c = { riordinare: count("riordinare"), calo: count("calo"), daContare: count("da-contare"), ok: count("ok"), senzaSoglia: count("senza-soglia"),
     scadenza: rows.filter((r) => r.expiring > 0).length, scaduti: rows.filter((r) => r.expired > 0).length };
   const st = homeStatus(c);
+  // Nei rettangolini lo scaduto è rosso e la scadenza vicina è gialla, anche se la quantità è a posto.
+  const shelfLevel = (r: (typeof rows)[number]) => (r.expired > 0 || r.level === "riordinare" ? "riordinare" : r.level === "calo" || r.expiring > 0 ? "calo" : r.level);
   const order: Record<string, number> = { riordinare: 0, calo: 1, ok: 2, "senza-soglia": 3, "da-contare": 4 };
-  const shelf = [...rows].sort((a, b) => (order[a.level] ?? 9) - (order[b.level] ?? 9));
+  const shelf = [...rows].sort((a, b) => (order[shelfLevel(a)] ?? 9) - (order[shelfLevel(b)] ?? 9));
   const shelves = [shelf.slice(0, 10), shelf.slice(10, 20), shelf.slice(20, 30)].filter((s) => s.length);
 
   return (
-    <div className="stack">
+    <div className="stack home">
       <div className="home-top">
         <span className="hello">{greeting(new Date().getHours())}{name ? <>,<br />{name}</> : ""}</span>
         <span className="home-btns">
@@ -47,19 +49,14 @@ export function Home({ go }: { go: (s: Screen) => void }) {
             <div>
               <h1 className="status-title">{st.title}</h1>
               <div className="status-sub">{st.subtitle}</div>
-              <div className="chips" style={{ marginTop: 10, flexWrap: "wrap" }}>
-                {c.riordinare > 0 && <button className="pill t-red tap" onClick={() => go({ name: "products", filter: "Da ordinare" })}><i className="sw" />{c.riordinare} da ordinare</button>}
-                {c.calo > 0 && <button className="pill t-yellow tap" onClick={() => go({ name: "products", filter: "In calo" })}><i className="sw" />{c.calo} in calo</button>}
-                {c.scaduti > 0 && <button className="pill t-red tap" onClick={() => go({ name: "products", filter: "Scaduti" })}><i className="sw" />{c.scaduti} {c.scaduti === 1 ? "scaduto" : "scaduti"}</button>}
-                {c.scadenza > 0 && <button className="pill t-yellow tap" onClick={() => go({ name: "products", filter: "In scadenza" })}><i className="sw" />{c.scadenza} in scadenza</button>}
-                {c.daContare > 0 && <button className="pill t-grey tap" onClick={() => go({ name: "products", filter: "Da contare" })}><i className="sw" />{c.daContare} da contare</button>}
-              </div>
             </div>
             <span className="status-dot" />
           </div>
-          <div style={{ display: "flex", flexDirection: "column", gap: 6 }} aria-hidden="true">
-            {shelves.map((s, i) => <div key={i} className="shelf">{s.map((r) => <span key={r.p.id} className={`lv-${r.level}`} />)}</div>)}
+          <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+            {shelves.map((s, i) => <div key={i} className="shelf">{s.map((r) => shelfLevel(r) === "ok" ? <span key={r.p.id} className="lv-ok" />
+              : <button key={r.p.id} className="slot" aria-label={r.p.name} onClick={() => go({ name: "product", id: r.p.id, from: { name: "home" } })}><span className={`lv-${shelfLevel(r)}`} /></button>)}</div>)}
           </div>
+          <AutonomyHome rows={rows} open={(id) => go({ name: "product", id, from: { name: "home" } })} />
         </section>
       )}
 
@@ -71,8 +68,6 @@ export function Home({ go }: { go: (s: Screen) => void }) {
       )}
 
       {rows.length > 0 && <>
-        <AutonomyHome rows={rows} open={(id) => go({ name: "product", id, from: { name: "home" } })} />
-
         <button className="products-card" onClick={() => go({ name: "products" })}>
           <div className="pc-head"><span>Materiali</span><span className="pc-arrow"><Icon name="freccia" size={18} stroke={2} /></span></div>
           <div className="pc-stats">
@@ -83,13 +78,15 @@ export function Home({ go }: { go: (s: Screen) => void }) {
           </div>
         </button>
 
-        <div className="grid2">
+        <div className="home-actions">
           <button className="action-sq in" onClick={() => go({ name: "scanflow", mode: "carico" })}>
             <span className="ic"><Icon name="pacco" size={30} /></span><span className="sign" aria-hidden="true">+</span><span className="lbl">Carica</span>
           </button>
           <button className="action-sq out" onClick={() => go({ name: "scanflow", mode: "scarico" })}>
             <span className="ic"><Icon name="esci" size={30} /></span><span className="sign" aria-hidden="true">−</span><span className="lbl">Scarica</span>
           </button>
+        </div>
+        <div className="home-low">
           <button className="action-sm" onClick={() => go({ name: "scanflow", mode: "cerca" })}><Icon name="scan" /><span>Scansiona</span></button>
           <button className="action-sm" onClick={() => go({ name: "history" })}><Icon name="storico" /><span>Storico</span></button>
         </div>

@@ -116,8 +116,7 @@ export function Products({ onOpen, pickFor, initial, onUi }: {
           <button key={r.p.id} className={`tile lv-${r.level}`} onClick={() => onOpen(r.p.id)}>
             <div className="tile-top"><Icon name={r.p.icon ?? "scatola"} /><Ring value={r.total === undefined ? "—" : String(r.total)} fill={r.fill} /></div>
             <span className="tile-name">{r.p.name}</span>
-            <span className="tile-state">{(list.sort === "scadenza" || list.months > 0) && r.expiry ? `${isExpired(r.expiry, today) ? "scaduto" : "scade"} ${r.expiry.slice(5, 7)}/${r.expiry.slice(0, 4)}` : r.expired > 0 ? "lotto scaduto" : r.expiring > 0 && r.level !== "riordinare" ? "lotto in scadenza" : LEVEL_LABEL[r.level]}</span>
-            {r.lasting && <span className={`tile-lasts ${autonomyTone(r.lasting.days, warnDays)}`}>{r.lasting.days < 1 ? "finisce oggi" : `per ${lasts(r.lasting.days)}`}</span>}
+            <TileState r={r} byExpiry={list.sort === "scadenza" || list.months > 0} today={today} warnDays={warnDays} />
           </button>
         ))}
       </div>
@@ -148,4 +147,15 @@ export function Products({ onOpen, pickFor, initial, onUi }: {
       {filtered.length === 0 && <p className="muted">Nessun materiale trovato.</p>}
     </div>
   );
+}
+
+/** Stato scritto sulla card: «a posto per 2 mesi», oppure l'avviso e sotto quanto dura. */
+function TileState({ r, byExpiry, today, warnDays }: { r: InvRow; byExpiry: boolean; today: string; warnDays: number }) {
+  const state = byExpiry && r.expiry ? `${isExpired(r.expiry, today) ? "scaduto" : "scade"} ${r.expiry.slice(5, 7)}/${r.expiry.slice(0, 4)}`
+    : r.expired > 0 ? "lotto scaduto" : r.expiring > 0 && r.level !== "riordinare" ? "lotto in scadenza" : null;
+  const a = r.lasting;
+  if (!a) return <span className="tile-state">{state ?? LEVEL_LABEL[r.level]}</span>;
+  const tone = autonomyTone(a.days, warnDays);
+  if (!state && (r.level === "ok" || r.level === "senza-soglia")) return <span className="tile-state">{a.days < 1 ? <b className={tone}>finisce oggi</b> : <>a posto <b className={tone}>per {lasts(a.days)}</b></>}</span>;
+  return <span className="tile-state">{state ?? LEVEL_LABEL[r.level]}<br /><b className={tone}>{a.days < 1 ? "finisce oggi" : `per ${lasts(a.days)}`}</b></span>;
 }
