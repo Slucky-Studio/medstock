@@ -16,6 +16,9 @@ const P: Record<string, string> = {
   calendario: "M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM4 10h16M8 3v4M16 3v4",
   etichetta: "M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9-9-9zM7.5 7.5h.01",
   soglia: "M4 19h16M4 15l4-4 4 3 7-7",
+  carrello: "M2 3h3l2.500 12h11l2.500-8H6M9 20h.01M18 20h.01",
+  giu: "M12 4v16M5 13l7 7 7-7",
+  orologio: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3.500 2",
   // tipi di materiale
   sacca: "M8 3h8v3l2 3v10a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V9l2-3zM6 13h12",
   flacone: "M10 2h4v3l3 3v12a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V8l3-3zM7 12h10",

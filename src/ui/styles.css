@@ -500,3 +500,6 @@ label.button.primary, label.button.list-btn { display: flex; align-items: center
 .home-low { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 64px; gap: 10px; }
 .home-low .action-sm { height: 64px; flex-direction: row; justify-content: center; align-items: center; gap: 8px; padding: 0 8px; border-radius: 24px; font-size: 16px; }
 .home .medi-home { right: 18px; bottom: max(calc(env(safe-area-inset-bottom) - 8px), 12px); }
+.shelf .slot > span { display: flex; align-items: center; justify-content: center; }
+.shelf .slot > .lv-riordinare { color: var(--red-ink); }
+.shelf .slot > .lv-calo { color: var(--yellow-ink); }

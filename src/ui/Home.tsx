@@ -25,6 +25,8 @@ export function Home({ go }: { go: (s: Screen) => void }) {
   const c = { riordinare: count("riordinare"), calo: count("calo"), daContare: count("da-contare"), ok: count("ok"), senzaSoglia: count("senza-soglia"),
     scadenza: rows.filter((r) => r.expiring > 0).length, scaduti: rows.filter((r) => r.expired > 0).length };
   const st = homeStatus(c);
+  // L'icona dice perché: scaduto, da ordinare, in calo, in scadenza (stesse icone delle pillole).
+  const mark = (r: (typeof rows)[number]) => (r.expired > 0 ? "calendario" : r.level === "riordinare" ? "carrello" : r.level === "calo" ? "giu" : r.expiring > 0 ? "orologio" : null);
   // Nei rettangolini lo scaduto è rosso e la scadenza vicina è gialla, anche se la quantità è a posto.
   const shelfLevel = (r: (typeof rows)[number]) => (r.expired > 0 || r.level === "riordinare" ? "riordinare" : r.level === "calo" || r.expiring > 0 ? "calo" : r.level);
   const order: Record<string, number> = { riordinare: 0, calo: 1, ok: 2, "senza-soglia": 3, "da-contare": 4 };
@@ -55,15 +57,15 @@ export function Home({ go }: { go: (s: Screen) => void }) {
           <div className="status-pills">
             {/* L'avviso del backup è una pillola, per non far scorrere la Home. */}
             {due && <button className="pill t-yellow tap" onClick={() => go({ name: "settings" })}><i className="sw" />Fai il backup</button>}
-            {c.riordinare > 0 && <button className="pill t-red tap" onClick={() => go({ name: "products", filter: "Da ordinare" })}><i className="sw" />{c.riordinare} da ordinare</button>}
-            {c.calo > 0 && <button className="pill t-yellow tap" onClick={() => go({ name: "products", filter: "In calo" })}><i className="sw" />{c.calo} in calo</button>}
-            {c.scaduti > 0 && <button className="pill t-red tap" onClick={() => go({ name: "products", filter: "Scaduti" })}><i className="sw" />{c.scaduti} {c.scaduti === 1 ? "scaduto" : "scaduti"}</button>}
-            {c.scadenza > 0 && <button className="pill t-yellow tap" onClick={() => go({ name: "products", filter: "In scadenza" })}><i className="sw" />{c.scadenza} in scadenza</button>}
+            {c.riordinare > 0 && <button className="pill t-red tap" onClick={() => go({ name: "products", filter: "Da ordinare" })}><Icon name="carrello" size={13} stroke={2.4} />{c.riordinare} da ordinare</button>}
+            {c.calo > 0 && <button className="pill t-yellow tap" onClick={() => go({ name: "products", filter: "In calo" })}><Icon name="giu" size={13} stroke={2.4} />{c.calo} in calo</button>}
+            {c.scaduti > 0 && <button className="pill t-red tap" onClick={() => go({ name: "products", filter: "Scaduti" })}><Icon name="calendario" size={13} stroke={2.4} />{c.scaduti} {c.scaduti === 1 ? "scaduto" : "scaduti"}</button>}
+            {c.scadenza > 0 && <button className="pill t-yellow tap" onClick={() => go({ name: "products", filter: "In scadenza" })}><Icon name="orologio" size={13} stroke={2.4} />{c.scadenza} in scadenza</button>}
             {c.daContare > 0 && <button className="pill t-grey tap" onClick={() => go({ name: "products", filter: "Da contare" })}><i className="sw" />{c.daContare} da contare</button>}
           </div>
           <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
             {shelves.map((s, i) => <div key={i} className="shelf">{s.map((r) => shelfLevel(r) === "ok" ? <span key={r.p.id} className="lv-ok" />
-              : <button key={r.p.id} className="slot" aria-label={r.p.name} onClick={() => go({ name: "product", id: r.p.id, from: { name: "home" } })}><span className={`lv-${shelfLevel(r)}`} /></button>)}</div>)}
+              : <button key={r.p.id} className="slot" aria-label={r.p.name} onClick={() => go({ name: "product", id: r.p.id, from: { name: "home" } })}><span className={`lv-${shelfLevel(r)}`}>{mark(r) && <Icon name={mark(r)!} size={12} stroke={2.6} />}</span></button>)}</div>)}
           </div>
           <AutonomyHome rows={rows} open={(id) => go({ name: "product", id, from: { name: "home" } })} />
         </section>
