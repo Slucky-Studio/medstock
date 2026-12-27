@@ -473,7 +473,8 @@ label.button.primary, label.button.list-btn { display: flex; align-items: center
 .autonomy .lasts-row { box-shadow: none; border-radius: 0; display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; min-height: 40px; padding: 0; background: transparent !important; border: 0; color: inherit; text-align: left; }
 .lasts-row b { white-space: nowrap; }
 .autonomy .red, .tile.lv-ok .red, .tile.lv-senza-soglia .red, .status-card .lasts-row b.red { color: #e5484d; }
-.autonomy .yellow, .tile.lv-ok .yellow, .tile.lv-senza-soglia .yellow, .status-card .lasts-row b.yellow { color: #d99a00; }
+.autonomy .yellow, .tile.lv-ok .yellow, .tile.lv-senza-soglia .yellow, .status-card .lasts-row b.yellow { color: var(--yellow); }
+:root[data-theme="light"] .autonomy .yellow, :root[data-theme="light"] .tile .yellow, :root[data-theme="light"] .status-card .lasts-row b.yellow { color: var(--yellow-text); }
 
 .shelf .slot { display: flex; flex-direction: column; align-items: stretch; min-height: 0; padding: 4px 0; margin: -4px 0; background: transparent; border: 0; box-shadow: none; border-radius: 0; }
 .in-status { display: flex; flex-direction: column; gap: 2px; border-top: 1px solid var(--card-2); padding-top: 10px; }
