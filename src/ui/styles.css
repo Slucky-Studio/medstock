@@ -468,3 +468,10 @@ label.button.primary, label.button.list-btn { display: flex; align-items: center
 .code-line button { min-height: 44px; width: 44px; border-radius: 14px; padding: 0; background: var(--card-2); }
 .order-row { display: flex; justify-content: space-between; align-items: center; min-height: 54px; padding: 0 18px; border-radius: 18px; background: var(--card-2); touch-action: none; user-select: none; -webkit-user-select: none; }
 .order-row.held { position: relative; z-index: 2; box-shadow: 0 8px 24px rgba(0, 0, 0, .45); }
+.autonomy { display: flex; flex-direction: column; gap: 4px; }
+.big-lasts { font-size: 30px; font-weight: 700; }
+.autonomy .lasts-row { box-shadow: none; border-radius: 0; display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; min-height: 40px; padding: 0; background: none; border: 0; color: inherit; text-align: left; }
+.lasts-row b { white-space: nowrap; }
+.tile-lasts { font-size: 13px; font-weight: 700; }
+.autonomy .red, .tile-lasts.red { color: #e5484d; }
+.autonomy .yellow, .tile-lasts.yellow { color: #d99a00; }

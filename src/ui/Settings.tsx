@@ -1,3 +1,5 @@
+import { QtyInput } from "./QtyInput.tsx";
+import { DEFAULT_WARN_DAYS } from "../domain/index.ts";
 import { useRefresh } from "./useRefresh.ts";
 import { useEffect, useState } from "react";
 import type { Screen } from "./App.tsx";
@@ -95,6 +97,13 @@ export function Settings({ go }: { go: (s: Screen) => void }) {
       <button className="list-row card" onClick={() => go({ name: "kits", type: "scarico" })}><b style={{ fontWeight: 500 }}>Scarichi rapidi</b><span className="muted small">›</span></button>
       <button className="list-row card" onClick={() => go({ name: "kits", type: "carico" })}><b style={{ fontWeight: 500 }}>Carichi rapidi</b><span className="muted small">›</span></button>
 
+      {st && <section className="card">
+        <h2>Avviso di autonomia</h2>
+        <p className="muted small">«Per quanto sei a posto» diventa rosso quando restano meno di questi giorni, giallo fino al doppio.</p>
+        <div className="voice-qty"><button className="kit-b" aria-label="Un giorno in meno" disabled={(st.warnDays ?? DEFAULT_WARN_DAYS) <= 1} onClick={() => void saveSettings({ warnDays: (st.warnDays ?? DEFAULT_WARN_DAYS) - 1 }).then(setSt)}>−</button>
+          <QtyInput label="Giorni di avviso" max={365} value={st.warnDays ?? DEFAULT_WARN_DAYS} onChange={(n) => { if (n > 0) void saveSettings({ warnDays: n }).then(setSt); }} />
+          <button className="kit-b" aria-label="Un giorno in più" onClick={() => void saveSettings({ warnDays: (st.warnDays ?? DEFAULT_WARN_DAYS) + 1 }).then(setSt)}>+</button><span className="muted">giorni</span></div>
+      </section>}
       <section className="card">
         <h2>Backup</h2>
         <p>Ultimo backup: <b>{fmt(last)}</b></p>

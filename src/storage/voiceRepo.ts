@@ -13,6 +13,8 @@ export interface VoiceData {
   kits: Array<VoiceKit & { defaultCount: number }>;
   /** Stato rispetto alla scorta minima. */
   levels: Map<string, ProductLevel>;
+  /** Fabbisogno indicativo, per sapere quanto dura la giacenza. */
+  needs: Map<string, { week: number | null; month: number | null }>;
 }
 
 export async function loadVoiceData(): Promise<VoiceData> {
@@ -35,7 +37,8 @@ export async function loadVoiceData(): Promise<VoiceData> {
     if (!b.hasMovements) neverCounted.add(p.id);
     levels.set(p.id, productLevel(b.hasMovements ? b.total : undefined, minOf.get(p.id) ?? null));
   }
-  return { catalog: active.map(toVoice), lots, neverCounted, levels,
+  return {
+    needs: new Map(products.map((p) => [p.id, { week: p.needPerWeek, month: p.needPerMonth }])), catalog: active.map(toVoice), lots, neverCounted, levels,
     kits: kits.map((k) => ({ id: k.id, name: k.name, type: k.type ?? "scarico", items: k.items.filter((i) => products.find((p) => p.id === i.productId)?.status !== "deleted"), defaultCount: k.defaultCount })) };
 }
 

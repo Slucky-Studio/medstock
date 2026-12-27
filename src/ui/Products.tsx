@@ -1,3 +1,5 @@
+import { useWarnDays } from "./Autonomy.tsx";
+import { autonomyTone, lasts } from "../domain/index.ts";
 import { useEffect, useMemo, useState } from "react";
 import { db } from "../storage/db.ts";
 import { applyOrder, compareList, isExpired, matchesQuery, NO_FILTER, passesList, passesOff, searchText, type ListFilter } from "../domain/index.ts";
@@ -89,6 +91,8 @@ export function Products({ onOpen, pickFor, initial, onUi }: {
   }).sort((a, b) => compareList(asRow(a), asRow(b), list.sort)), [rows, q, filter, off, list, codes, today, hay, pickFor]); // eslint-disable-line react-hooks/exhaustive-deps
   const active = off.length + list.only.length + (list.months ? 1 : 0) + (list.sort ? 1 : 0);
 
+  const warnDays = useWarnDays();
+
   if (rows === null) return <p className="muted">Caricamento…</p>;
   if (!rows.length) return <p>Nessun materiale: importa prima il catalogo.</p>;
 
@@ -113,6 +117,7 @@ export function Products({ onOpen, pickFor, initial, onUi }: {
             <div className="tile-top"><Icon name={r.p.icon ?? "scatola"} /><Ring value={r.total === undefined ? "—" : String(r.total)} fill={r.fill} /></div>
             <span className="tile-name">{r.p.name}</span>
             <span className="tile-state">{(list.sort === "scadenza" || list.months > 0) && r.expiry ? `${isExpired(r.expiry, today) ? "scaduto" : "scade"} ${r.expiry.slice(5, 7)}/${r.expiry.slice(0, 4)}` : r.expired > 0 ? "lotto scaduto" : r.expiring > 0 && r.level !== "riordinare" ? "lotto in scadenza" : LEVEL_LABEL[r.level]}</span>
+            {r.lasting && <span className={`tile-lasts ${autonomyTone(r.lasting.days, warnDays)}`}>{r.lasting.days < 1 ? "finisce oggi" : `per ${lasts(r.lasting.days)}`}</span>}
           </button>
         ))}
       </div>

@@ -2,7 +2,7 @@ import { useRef, useState, type PointerEvent } from "react";
 import { moveItem } from "../domain/index.ts";
 import { Sheet } from "./Sheet.tsx";
 
-export const CARDS: Record<string, string> = { lotti: "Lotti", movimenti: "Ultimi movimenti", fabbisogno: "Fabbisogno indicativo", soprannomi: "Soprannomi", dettagli: "Dettagli", codici: "Codici" };
+export const CARDS: Record<string, string> = { autonomia: "Per quanto sei a posto", lotti: "Lotti", movimenti: "Ultimi movimenti", fabbisogno: "Fabbisogno indicativo", soprannomi: "Soprannomi", dettagli: "Dettagli", codici: "Codici" };
 
 /** L'ordine salvato, senza nomi sconosciuti e con in fondo le card nuove. */
 export function cardOrder(saved: readonly string[] | undefined): string[] {

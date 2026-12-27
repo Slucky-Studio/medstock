@@ -1,3 +1,4 @@
+export * from "./stock/autonomy.ts";
 export * from "./codes/gtin.ts";
 export * from "./codes/aic.ts";
 export * from "./codes/gs1.ts";

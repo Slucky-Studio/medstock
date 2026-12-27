@@ -61,6 +61,8 @@ export type VoiceResult =
   | { kind: "recount"; count: number | null; items: Array<{ spoken: string; match: ProductMatch }> }
   /** "cosa devo ordinare?" */
   | { kind: "reorder" }
+  /** "per quanto ho le garze?": senza nomi vale per tutti i materiali. */
+  | { kind: "autonomy"; items: Array<{ spoken: string; match: ProductMatch }> }
   /** "cosa c'è in armadio?" */
   | { kind: "list" }
   | { kind: "expiry"; from: string | null; to: string | null; label: string; items: Array<{ spoken: string; match: ProductMatch }> };

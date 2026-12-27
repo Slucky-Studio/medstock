@@ -1,3 +1,4 @@
+import { requestRefresh } from "./useRefresh.ts";
 import { useRefresh } from "./useRefresh.ts";
 import { Fragment, useEffect, useState, type ReactNode } from "react";
 import { getProduct } from "../storage/catalogRepo.ts";
@@ -10,6 +11,7 @@ import { lotLabel } from "./MovementForm.tsx";
 import { MovementList } from "./MovementList.tsx";
 import { MinStockSheet } from "./MinStockSheet.tsx";
 import { AssignLotSheet } from "./AssignLotSheet.tsx";
+import { AutonomyCard } from "./Autonomy.tsx";
 import { CardOrderSheet, cardOrder } from "./CardOrderSheet.tsx";
 import { getSettings, saveSettings } from "../storage/settingsRepo.ts";
 import { CodesEditor, DetailsSheet, NeedEditor } from "./MaterialExtras.tsx";
@@ -57,6 +59,7 @@ export function ProductDetail({ id, onMove }: { id: string; onMove: (kind: Movem
   const inPack = packContents({ ...p, name: p.catalogName ?? p.name }, packages.map((m) => m.units), codes.map((c) => c.unitsPerScan));
   /** Le card sotto i tasti: l'ordine lo sceglie l'utente ed è lo stesso per tutti i materiali. */
   const cards: Record<string, ReactNode> = {
+    autonomia: p.status === "active" && <AutonomyCard productId={id} />,
     lotti: activeLots.length > 0 && (
         <section className="card"><h2>Lotti</h2>
           {activeLots.map(({ lot, qty }, i) => {
@@ -75,7 +78,7 @@ export function ProductDetail({ id, onMove }: { id: string; onMove: (kind: Movem
         <section className="card"><h2>Ultimi movimenti ({moves.length})</h2><MovementList rows={moves} lots={lots} pageSize={10} />
           <button className={`danger ${armed ? "solid" : ""}`} style={{ width: "100%", marginTop: 12 }} onClick={onReset}>{armed ? "Tocca di nuovo per azzerare" : "Azzera"}</button></section>
       ),
-    fabbisogno: p.status === "active" && <section className="card"><NeedEditor key={p.id} p={p} onSaved={() => void getProduct(id).then(setData)} /></section>,
+    fabbisogno: p.status === "active" && <section className="card"><NeedEditor key={p.id} p={p} onSaved={() => { void getProduct(id).then(setData); requestRefresh(); }} /></section>,
     soprannomi: <NicknamesCard productId={id} productName={p.name} />,
     dettagli: (
       <section className="card"><h2>Dettagli</h2>

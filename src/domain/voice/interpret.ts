@@ -369,6 +369,13 @@ export function interpret(text: string, catalog: readonly VoiceProduct[], today:
     if (line && known(line.match) && (line.count !== null || / (?:contat|corregg|rettific)/.test(t))) return { kind: "recount", count: line.count, items: [{ spoken: line.spoken, match: line.match }] };
   }
 
+  // Per quanto basta quello che c'è.
+  const HOW_LONG = / (?:per quant[oie](?: tempo| giorni| settimane| mesi)?|quanto (?:tempo )?(?:mi |ci )?(?:dur[a-z]*|bast[a-z]*)|fino a quando|quando (?:mi |ci )?(?:finisc[a-z]*|finir[a-z]*)|autonomia|cosa finisce prima|sono a posto|siamo a posto)(?= )/g;
+  if (!/ scad/.test(t) && new RegExp(HOW_LONG.source).test(t)) {
+    const rest = t.replace(HOW_LONG, " ").replace(/ (?:per|quanto|tempo|giorni|settimane|mesi|sono|siamo|a|posto|bastano|basta|durano|dura|finisco|finisce|finiscono|finiro|prima|materiale|materiali|tutto|tutti|con|mi|ci)(?= )/g, " ");
+    return { kind: "autonomy", items: askedProducts(rest, catalog).filter((x) => rank(x.match) > 0) };
+  }
+
   // Cosa manca, cosa c'è.
   if (/ (?:cosa|che|quali|quale|lista|elenco|cos|qualcosa|cose|prodotti|materiali) (?:.* )?(?:manca|mancano|mancante|mancanti|ordinare|riordinare|comprare|ricomprare|acquistare|finendo|esaurendo|esaurimento|esaurit[oaei]|scarseggia(?:no)?|finit[oaei]|terminat[oaei]|terminando|calo|spesa) /.test(t)) {
     const items = askedProducts(t.replace(/ (?:manca(?:no)?|ordinare|riordinare|comprare|finendo|esaurimento|calo)(?= )/g, " "), catalog);

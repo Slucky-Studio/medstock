@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import {
-  LOOSE, draftProblems, draftQuantity, draftSentence, interpret, kitDraft, looseName, packName, toDraft, unitCount, withProduct,
+  LOOSE, autonomy, lasts, untilText, draftProblems, draftQuantity, draftSentence, interpret, kitDraft, looseName, packName, toDraft, unitCount, withProduct,
   type Direction, type DraftLine, type VoiceLot, type VoiceProduct, type VoiceResult,
 } from "../domain/index.ts";
 import { addNickname, loadVoiceData, movedBetween, saveVoice, type VoiceData } from "../storage/voiceRepo.ts";
@@ -29,7 +29,7 @@ const msg = (e: unknown) => (e instanceof Error ? e.message : String(e));
 type View =
   | { kind: "idle" }
   | { kind: "message"; text: string }
-  | { kind: "answer"; result: Extract<VoiceResult, { kind: "stock" | "expiry" | "usage" | "reorder" | "list" | "recount" }> }
+  | { kind: "answer"; result: Extract<VoiceResult, { kind: "stock" | "expiry" | "usage" | "reorder" | "list" | "recount" | "autonomy" }> }
   | { kind: "draft"; key: number; lines: DraftLine[]; /** Consegna o kit da cui arrivano le righe. */ from?: { kitId: string; count: number; except: string[] } }
   | { kind: "pickkit"; result: Extract<VoiceResult, { kind: "kit" }> };
 
@@ -287,7 +287,7 @@ function Answer({ result, data, today, onOpen, onFix, onError }: { result: Answe
     void Promise.all(movedKey.split(",").map(async (id) => [id, await movedBetween(id, result.direction, result.from, result.to)] as const)).then((x) => setMoved(Object.fromEntries(x)));
   }, [result, movedKey]);
 
-  const which = result.kind === "reorder" || result.kind === "list" || (result.kind === "expiry" && result.to !== null);
+  const which = result.kind === "autonomy" || result.kind === "reorder" || result.kind === "list" || (result.kind === "expiry" && result.to !== null);
   let title = "", rows: AnswerRow[] = [], caption: string | null = null, note: string | null = null;
   if (result.kind === "stock") {
     const counted = found.filter((p) => !never(p.id)), some = counted.filter((p) => total(p.id) > 0), none = counted.filter((p) => total(p.id) === 0), todo = found.filter((p) => never(p.id));
@@ -301,6 +301,20 @@ function Answer({ result, data, today, onOpen, onFix, onError }: { result: Answe
   } else if (result.kind === "recount") {
     title = `${total(found[0]?.id ?? "") === 1 ? "Risulta" : "Risultano"} ${joinIt(found.map((p) => `*${unitCount(total(p.id), p.unitLabel)}*`))}.`;
     rows = found.map((p) => ({ key: p.id, p, sub: result.count === null ? "Correggi la giacenza" : result.count === total(p.id) ? `Hai contato ${result.count}: tutto coincide` : `Hai contato ${result.count}`, value: unitCount(total(p.id), p.unitLabel) }));
+  } else if (result.kind === "autonomy") {
+    const of = (id: string) => { const n = data.needs.get(id); return never(id) ? null : autonomy(lotsOf(id).filter((l) => !l.expiry || l.expiry >= today).reduce((a, l) => a + l.qty, 0), n?.week, n?.month, today); };
+    const pool = result.items.length ? found : data.catalog;
+    const known = pool.flatMap((p) => { const a = of(p.id); return a ? [{ p, a }] : []; }).sort((x, y) => x.a.days - y.a.days);
+    const rest = pool.filter((p) => !of(p.id));
+    const why = (p: VoiceProduct) => (never(p.id) ? "Da contare" : "Manca il fabbisogno");
+    if (result.items.length && found.length === 1) {
+      const one = known[0];
+      title = one ? (one.a.days < 1 ? "Non ti basta nemmeno per *un giorno*." : `Sei a posto per *${lasts(one.a.days)}*, ${untilText(one.a.until, today)}.`)
+        : never(found[0]!.id) ? "Questo materiale è ancora da contare." : "Non so calcolarlo: manca il *fabbisogno indicativo*. Aggiungilo nella scheda.";
+    } else title = !found.length && result.items.length ? "" : known.length ? (result.items.length ? "Ecco per quanto sei a posto." : `Il primo a finire: *${known[0]!.p.name}*, tra ${lasts(known[0]!.a.days)}.`) : "Non so calcolarlo: servono quantità contate e fabbisogno indicativo.";
+    rows = known.map(({ p, a }) => ({ key: p.id, p, sub: `${inStock(p)} · ${untilText(a.until, today)}`, value: lasts(a.days) }));
+    if (result.items.length) rows = [...rows, ...rest.map((p) => ({ key: p.id, p, sub: why(p), value: "–" }))];
+    else if (rest.length) note = rest.length === 1 ? "1 materiale è senza fabbisogno o da contare: non compare." : `${rest.length} materiali sono senza fabbisogno o da contare: non compaiono.`;
   } else if (result.kind === "expiry") {
     const pool = (result.items.length ? found : data.catalog).flatMap((p) => lotsOf(p.id).map((l) => ({ p, l }))).sort((a, b) => (a.l.expiry ?? "9").localeCompare(b.l.expiry ?? "9"));
     const hit = pool.filter(({ l }) => (result.to === null ? true : l.expiry !== null && (result.from === null || l.expiry >= result.from) && l.expiry <= result.to));

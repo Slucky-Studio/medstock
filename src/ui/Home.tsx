@@ -3,6 +3,7 @@ import type { Screen } from "./App.tsx";
 import { flushSync } from "react-dom";
 import { MediIcon } from "./MediIcon.tsx";
 import { Icon } from "./Icons.tsx";
+import { AutonomyHome } from "./Autonomy.tsx";
 import { useInventory } from "./useInventory.ts";
 import { getSettings } from "../storage/settingsRepo.ts";
 import { lastBackupAt, hasAnyData } from "../storage/backupRepo.ts";
@@ -70,6 +71,8 @@ export function Home({ go }: { go: (s: Screen) => void }) {
       )}
 
       {rows.length > 0 && <>
+        <AutonomyHome rows={rows} open={(id) => go({ name: "product", id, from: { name: "home" } })} />
+
         <button className="products-card" onClick={() => go({ name: "products" })}>
           <div className="pc-head"><span>Materiali</span><span className="pc-arrow"><Icon name="freccia" size={18} stroke={2} /></span></div>
           <div className="pc-stats">
