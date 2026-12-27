@@ -1,5 +1,5 @@
 import { useRefresh } from "./useRefresh.ts";
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState, type ReactNode } from "react";
 import { getProduct } from "../storage/catalogRepo.ts";
 import { listMovements, lotsById, productBalances, resetProduct } from "../storage/stockRepo.ts";
 import { getThreshold } from "../storage/settingsRepo.ts";
@@ -10,6 +10,8 @@ import { lotLabel } from "./MovementForm.tsx";
 import { MovementList } from "./MovementList.tsx";
 import { MinStockSheet } from "./MinStockSheet.tsx";
 import { AssignLotSheet } from "./AssignLotSheet.tsx";
+import { CardOrderSheet, cardOrder } from "./CardOrderSheet.tsx";
+import { getSettings, saveSettings } from "../storage/settingsRepo.ts";
 import { CodesEditor, DetailsSheet, NeedEditor } from "./MaterialExtras.tsx";
 import { NicknamesCard } from "./NicknamesCard.tsx";
 import { Icon } from "./Icons.tsx";
@@ -28,6 +30,9 @@ export function ProductDetail({ id, onMove }: { id: string; onMove: (kind: Movem
   const [assign, setAssign] = useState<{ lot: LotRow; qty: number } | null>(null);
   const [armed, setArmed] = useState(false);
   const [details, setDetails] = useState(false);
+  const [moving, setMoving] = useState(false);
+  const [order, setOrder] = useState(() => cardOrder(undefined));
+  useEffect(() => { void getSettings().then((x) => setOrder(cardOrder(x.cardOrder))); }, [id]);
   const reload = () => {
     void productBalances(id).then(setBal);
     void listMovements(id, 1000).then(setMoves);
@@ -50,6 +55,44 @@ export function ProductDetail({ id, onMove }: { id: string; onMove: (kind: Movem
   const activeLots = bal.lots.filter((l) => l.qty > 0);
 
   const inPack = packContents({ ...p, name: p.catalogName ?? p.name }, packages.map((m) => m.units), codes.map((c) => c.unitsPerScan));
+  /** Le card sotto i tasti: l'ordine lo sceglie l'utente ed è lo stesso per tutti i materiali. */
+  const cards: Record<string, ReactNode> = {
+    lotti: activeLots.length > 0 && (
+        <section className="card"><h2>Lotti</h2>
+          {activeLots.map(({ lot, qty }, i) => {
+            const gone = isExpired(lot.expiry, today), soon = !gone && isExpiringSoon(lot.expiry, today);
+            const first = activeLots.findIndex((x) => !isExpired(x.lot.expiry, today));
+            const unspecified = !lot.lotNumber && !lot.expiry;
+            return <div key={lot.id} className="lot-row">
+              <div className="kv"><span>{lotLabel(lot)}</span><span className={`pill ${gone ? "t-red" : soon ? "t-yellow" : "t-azure"}`}>{qty}{i === first && activeLots.length > 1 ? " · prima" : ""}{gone ? " · scaduto" : ""}{soon ? " · in scadenza" : ""}</span></div>
+              {p.status === "active" && <button className={`lot-edit ${unspecified ? "strong" : ""}`} onClick={() => setAssign({ lot, qty })}>
+                <Icon name={unspecified ? "etichetta" : "correggi"} size={16} />{unspecified ? "Aggiungi lotto e scadenza" : "Cambia lotto o scadenza"}</button>}
+            </div>;
+          })}
+        </section>
+      ),
+    movimenti: moves.length > 0 && (
+        <section className="card"><h2>Ultimi movimenti ({moves.length})</h2><MovementList rows={moves} lots={lots} pageSize={10} />
+          <button className={`danger ${armed ? "solid" : ""}`} style={{ width: "100%", marginTop: 12 }} onClick={onReset}>{armed ? "Tocca di nuovo per azzerare" : "Azzera"}</button></section>
+      ),
+    fabbisogno: p.status === "active" && <section className="card"><NeedEditor key={p.id} p={p} onSaved={() => void getProduct(id).then(setData)} /></section>,
+    soprannomi: <NicknamesCard productId={id} productName={p.name} />,
+    dettagli: (
+      <section className="card"><h2>Dettagli</h2>
+        <dl className="facts">
+          {p.manufacturer && <><dt>Produttore</dt><dd>{p.manufacturer}</dd></>}
+          {p.ref && <><dt>REF</dt><dd><code>{p.ref}</code></dd></>}
+          {p.notes && <><dt>Note</dt><dd>{p.notes}</dd></>}
+          <dt>Si conta in</dt><dd>{p.unitLabel}</dd>
+          <dt>In una confezione</dt><dd>{inPack ?? <span className="muted">{p.notionPageId.startsWith("app:") ? "non indicato" : "non indicato in Notion"}</span>}</dd>
+          <dt>ID interno</dt><dd className="muted">{p.id}</dd>
+        </dl>
+        {p.status === "active" && <button className="list-btn" style={{ marginTop: 12 }} onClick={() => setDetails(true)}><Icon name="matita" size={16} /> Compila i dettagli</button>}
+      </section>
+    ),
+    codici: p.status === "active" && <section className="card"><CodesEditor id={p.id} unitLabel={p.unitLabel} /></section>,
+  };
+
   return (
     <div className="stack">
       <section className={`hero h-${level}`}>
@@ -76,45 +119,9 @@ export function ProductDetail({ id, onMove }: { id: string; onMove: (kind: Movem
             <button className="neutral" onClick={() => onMove("rettifica")}><Icon name="correggi" size={26} />Correggi<br />giacenza</button>
           </div>)}
 
-      {activeLots.length > 0 && (
-        <section className="card"><h2>Lotti</h2>
-          {activeLots.map(({ lot, qty }, i) => {
-            const gone = isExpired(lot.expiry, today), soon = !gone && isExpiringSoon(lot.expiry, today);
-            const first = activeLots.findIndex((x) => !isExpired(x.lot.expiry, today));
-            const unspecified = !lot.lotNumber && !lot.expiry;
-            return <div key={lot.id} className="lot-row">
-              <div className="kv"><span>{lotLabel(lot)}</span><span className={`pill ${gone ? "t-red" : soon ? "t-yellow" : "t-azure"}`}>{qty}{i === first && activeLots.length > 1 ? " · prima" : ""}{gone ? " · scaduto" : ""}{soon ? " · in scadenza" : ""}</span></div>
-              {p.status === "active" && <button className={`lot-edit ${unspecified ? "strong" : ""}`} onClick={() => setAssign({ lot, qty })}>
-                <Icon name={unspecified ? "etichetta" : "correggi"} size={16} />{unspecified ? "Aggiungi lotto e scadenza" : "Cambia lotto o scadenza"}</button>}
-            </div>;
-          })}
-        </section>
-      )}
-
-      {moves.length > 0 && (
-        <section className="card"><h2>Ultimi movimenti ({moves.length})</h2><MovementList rows={moves} lots={lots} pageSize={10} />
-          <button className={`danger ${armed ? "solid" : ""}`} style={{ width: "100%", marginTop: 12 }} onClick={onReset}>{armed ? "Tocca di nuovo per azzerare" : "Azzera"}</button></section>
-      )}
-
-      {p.status === "active" && <>
-        <section className="card"><NeedEditor key={p.id} p={p} onSaved={() => void getProduct(id).then(setData)} /></section>
-      </>}
-
-      <NicknamesCard productId={id} productName={p.name} />
-
-      <section className="card"><h2>Dettagli</h2>
-        <dl className="facts">
-          {p.manufacturer && <><dt>Produttore</dt><dd>{p.manufacturer}</dd></>}
-          {p.ref && <><dt>REF</dt><dd><code>{p.ref}</code></dd></>}
-          {p.notes && <><dt>Note</dt><dd>{p.notes}</dd></>}
-          <dt>Si conta in</dt><dd>{p.unitLabel}</dd>
-          <dt>In una confezione</dt><dd>{inPack ?? <span className="muted">{p.notionPageId.startsWith("app:") ? "non indicato" : "non indicato in Notion"}</span>}</dd>
-          <dt>ID interno</dt><dd className="muted">{p.id}</dd>
-        </dl>
-        {p.status === "active" && <button className="list-btn" style={{ marginTop: 12 }} onClick={() => setDetails(true)}><Icon name="matita" size={16} /> Compila i dettagli</button>}
-      </section>
-
-      {p.status === "active" && <section className="card"><CodesEditor id={p.id} unitLabel={p.unitLabel} /></section>}
+      {order.map((c) => <Fragment key={c}>{cards[c]}</Fragment>)}
+      <button className="list-btn" onClick={() => setMoving(true)}>≡ Sposta le card</button>
+      {moving && <CardOrderSheet order={order} onChange={(o) => { setOrder(o); void saveSettings({ cardOrder: o }); }} onClose={() => setMoving(false)} />}
       {details && <DetailsSheet p={p} unitLocked={moves.length > 0} onClose={(ch) => { setDetails(false); if (ch) void getProduct(id).then(setData); }} />}
 
 

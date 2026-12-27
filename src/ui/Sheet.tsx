@@ -20,6 +20,8 @@ export function Sheet({ label, onClose, children }: { label: string; onClose: ()
     };
     const start = (e: TouchEvent) => {
       if (state === "closing") return;
+      // Le zone da trascinare (riordino) non devono chiudere la finestra.
+      if ((e.target as Element).closest("[data-nodrag]")) { state = "idle"; return; }
       const p = e.touches[0]; if (!p || e.touches.length > 1) { if (state === "drag") paint(0, true); state = "idle"; return; }
       x = p.clientX; y = p.clientY; t = Date.now(); dy = 0; speed = 0; lastY = y; lastT = t; state = "wait";
     };
