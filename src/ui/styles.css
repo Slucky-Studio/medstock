@@ -488,7 +488,9 @@ label.button.primary, label.button.list-btn { display: flex; align-items: center
 .content:has(> .stack.home) { padding-bottom: max(calc(env(safe-area-inset-bottom) - 8px), 12px); }
 .stack.home, .stack.home:has(> .medi-home) { padding-bottom: 0; min-height: calc(100dvh - env(safe-area-inset-top) - max(calc(env(safe-area-inset-bottom) - 8px), 12px) - 28px); }
 .home .status-card { padding: 16px 16px 10px; }
-.home .status-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+.home .status-pills { display: flex; flex-wrap: nowrap; gap: 6px; min-width: 0; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
+.home .status-pills::-webkit-scrollbar { display: none; }
+.home .status-pills .pill { flex: none; white-space: nowrap; }
 .home .status-pills .pill { min-height: 28px; height: 28px; padding: 0 10px; font-size: 12px; gap: 5px; }
 .home .status-pills .pill .sw { width: 7px; height: 10px; }
 .home .in-status { padding-top: 8px; gap: 0; }
