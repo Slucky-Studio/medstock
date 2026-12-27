@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { db } from "../storage/db.ts";
-import { applyOrder, compareList, matchesQuery, NO_FILTER, passesList, passesOff, searchText, type ListFilter } from "../domain/index.ts";
+import { applyOrder, compareList, isExpired, matchesQuery, NO_FILTER, passesList, passesOff, searchText, type ListFilter } from "../domain/index.ts";
 import { getSettings, saveSettings } from "../storage/settingsRepo.ts";
 import { ReorderChips } from "./ReorderChips.tsx";
 import { Icon } from "./Icons.tsx";
@@ -55,13 +55,14 @@ export function Products({ onOpen, pickFor, initial, onUi }: {
     const any = (fn: (r: InvRow) => boolean) => (rows ?? []).some(fn);
     // "In calo" e "In scadenza" compaiono solo quando c'è qualcosa (o se sono il filtro attivo).
     const status = ["Da ordinare", ...(any((r) => r.level === "calo") || filter === "In calo" ? ["In calo"] : []),
+      ...(any((r) => r.expired > 0) || filter === "Scaduti" ? ["Scaduti"] : []),
       ...(any((r) => r.expiring > 0) || filter === "In scadenza" ? ["In scadenza"] : []), "Da contare"];
     const shown = [...[...status, ...cats, ...sups].filter((c) => !hidden.includes(c)), ...extra.filter((c) => c in EXTRA)];
     return applyOrder(shown, chipOrder.map((c) => c === "Da riordinare" ? "Da ordinare" : c));
   }, [rows, chipOrder, filter, hidden, extra]);
 
   /** Tutte le scorciatoie possibili, per la finestra del "+". */
-  const choices = useMemo(() => ["Da ordinare", "In calo", "In scadenza", "Da contare",
+  const choices = useMemo(() => ["Da ordinare", "In calo", "Scaduti", "In scadenza", "Da contare",
     ...new Set((rows ?? []).flatMap((r) => r.p.categories)), ...new Set((rows ?? []).map((r) => r.p.supplier).filter((s): s is string => !!s)), ...Object.keys(EXTRA)], [rows]);
   const isOn = (c: string) => c in EXTRA ? extra.includes(c) : !hidden.includes(c);
   const toggleChip = (c: string) => {
@@ -82,7 +83,7 @@ export function Products({ onOpen, pickFor, initial, onUi }: {
     const f = filter;
     const extraF = EXTRA[f];
     const okF = !f || (extraF ? passesList(asRow(r), extraF, today) : f === "Da ordinare" ? r.level === "riordinare" : f === "In calo" ? r.level === "calo"
-      : f === "In scadenza" ? r.expiring > 0 : f === "Da contare" ? r.level === "da-contare"
+      : f === "Scaduti" ? r.expired > 0 : f === "In scadenza" ? r.expiring > 0 : f === "Da contare" ? r.level === "da-contare"
       : r.p.categories.includes(f) || r.p.supplier === f);
     return okF && passesList(asRow(r), list, today) && passesOff(r.p.supplier, r.p.categories, off) && matchesQuery(hay.get(r.p.id) ?? "", q);
   }).sort((a, b) => compareList(asRow(a), asRow(b), list.sort)), [rows, q, filter, off, list, codes, today, hay, pickFor]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -111,7 +112,7 @@ export function Products({ onOpen, pickFor, initial, onUi }: {
           <button key={r.p.id} className={`tile lv-${r.level}`} onClick={() => onOpen(r.p.id)}>
             <div className="tile-top"><Icon name={r.p.icon ?? "scatola"} /><Ring value={r.total === undefined ? "—" : String(r.total)} fill={r.fill} /></div>
             <span className="tile-name">{r.p.name}</span>
-            <span className="tile-state">{(list.sort === "scadenza" || list.months > 0) && r.expiry ? `scade ${r.expiry.slice(5, 7)}/${r.expiry.slice(0, 4)}` : r.expiring > 0 && r.level !== "riordinare" ? "lotto in scadenza" : LEVEL_LABEL[r.level]}</span>
+            <span className="tile-state">{(list.sort === "scadenza" || list.months > 0) && r.expiry ? `${isExpired(r.expiry, today) ? "scaduto" : "scade"} ${r.expiry.slice(5, 7)}/${r.expiry.slice(0, 4)}` : r.expired > 0 ? "lotto scaduto" : r.expiring > 0 && r.level !== "riordinare" ? "lotto in scadenza" : LEVEL_LABEL[r.level]}</span>
           </button>
         ))}
       </div>

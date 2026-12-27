@@ -44,7 +44,7 @@ export function AssignLotSheet({ p, lot, qty, onClose }: { p: ProductRow; lot: L
 
         <p className="muted small" style={{ margin: 0 }}>Il carico già fatto non cambia: nello storico compare una correzione "Lotto assegnato" e la giacenza totale resta uguale.</p>
         {err && <div className="banner warn">{err}</div>}
-        <button className="primary big" disabled={saving || (!lotNumber.trim() && !expiry)} onClick={() => void save()}>Salva</button>
+        <button className="primary big" disabled={saving || (!lotNumber.trim() && !expiry && !lot.lotNumber && !lot.expiry)} onClick={() => void save()}>Salva</button>
     </Sheet>
   );
 }

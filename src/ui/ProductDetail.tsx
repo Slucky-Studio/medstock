@@ -4,7 +4,7 @@ import { getProduct } from "../storage/catalogRepo.ts";
 import { listMovements, lotsById, productBalances, resetProduct } from "../storage/stockRepo.ts";
 import { getThreshold } from "../storage/settingsRepo.ts";
 import type { MovementRow, LotRow } from "../storage/db.ts";
-import { isExpiringSoon, packContents, productLevel, ringFill } from "../domain/index.ts";
+import { isExpired, isExpiringSoon, packContents, productLevel, ringFill } from "../domain/index.ts";
 import type { MovementKind } from "./MovementForm.tsx";
 import { lotLabel } from "./MovementForm.tsx";
 import { MovementList } from "./MovementList.tsx";
@@ -76,10 +76,11 @@ export function ProductDetail({ id, onMove }: { id: string; onMove: (kind: Movem
       {activeLots.length > 0 && (
         <section className="card"><h2>Lotti</h2>
           {activeLots.map(({ lot, qty }, i) => {
-            const soon = isExpiringSoon(lot.expiry, today);
+            const gone = isExpired(lot.expiry, today), soon = !gone && isExpiringSoon(lot.expiry, today);
+            const first = activeLots.findIndex((x) => !isExpired(x.lot.expiry, today));
             const unspecified = !lot.lotNumber && !lot.expiry;
             return <div key={lot.id} className="lot-row">
-              <div className="kv"><span>{lotLabel(lot)}</span><span className={`pill ${soon ? "t-yellow" : "t-azure"}`}>{qty}{i === 0 && activeLots.length > 1 ? " · prima" : ""}{soon ? " · in scadenza" : ""}</span></div>
+              <div className="kv"><span>{lotLabel(lot)}</span><span className={`pill ${gone ? "t-red" : soon ? "t-yellow" : "t-azure"}`}>{qty}{i === first && activeLots.length > 1 ? " · prima" : ""}{gone ? " · scaduto" : ""}{soon ? " · in scadenza" : ""}</span></div>
               {p.status === "active" && <button className={`lot-edit ${unspecified ? "strong" : ""}`} onClick={() => setAssign({ lot, qty })}>
                 <Icon name={unspecified ? "etichetta" : "correggi"} size={16} />{unspecified ? "Aggiungi lotto e scadenza" : "Cambia lotto o scadenza"}</button>}
             </div>;

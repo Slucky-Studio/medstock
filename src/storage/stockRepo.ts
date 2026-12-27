@@ -61,7 +61,6 @@ const fmtLot = (l: { lotNumber: string | null; expiry: string | null }) =>
 export async function assignLot(productId: string, fromLotId: string, qty: number, lotNumber: string | null, expiry: string | null): Promise<LotRow> {
   if (!Number.isSafeInteger(qty) || qty <= 0) throw new StockError("La quantità deve essere un numero intero maggiore di zero.", 0);
   const ln = lotNumber?.trim() || null, ex = expiry || null;
-  if (!ln && !ex) throw new StockError("Scrivi almeno il lotto o la scadenza.", 0);
   return db.transaction("rw", db.movements, db.stock, db.lots, async () => {
     const from = await db.lots.get(fromLotId);
     if (!from || from.productId !== productId) throw new StockError("Lotto di partenza non trovato.", 0);

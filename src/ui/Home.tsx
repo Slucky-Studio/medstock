@@ -22,7 +22,7 @@ export function Home({ go }: { go: (s: Screen) => void }) {
   const openVoice = () => { flushSync(() => go({ name: "medi" })); document.getElementById("voice-text")?.focus(); };
   const count = (lv: string) => rows.filter((r) => r.level === lv).length;
   const c = { riordinare: count("riordinare"), calo: count("calo"), daContare: count("da-contare"), ok: count("ok"), senzaSoglia: count("senza-soglia"),
-    scadenza: rows.filter((r) => r.expiring > 0).length };
+    scadenza: rows.filter((r) => r.expiring > 0).length, scaduti: rows.filter((r) => r.expired > 0).length };
   const st = homeStatus(c);
   const order: Record<string, number> = { riordinare: 0, calo: 1, ok: 2, "senza-soglia": 3, "da-contare": 4 };
   const shelf = [...rows].sort((a, b) => (order[a.level] ?? 9) - (order[b.level] ?? 9));
@@ -49,6 +49,7 @@ export function Home({ go }: { go: (s: Screen) => void }) {
               <div className="chips" style={{ marginTop: 10, flexWrap: "wrap" }}>
                 {c.riordinare > 0 && <button className="pill t-red tap" onClick={() => go({ name: "products", filter: "Da ordinare" })}><i className="sw" />{c.riordinare} da ordinare</button>}
                 {c.calo > 0 && <button className="pill t-yellow tap" onClick={() => go({ name: "products", filter: "In calo" })}><i className="sw" />{c.calo} in calo</button>}
+                {c.scaduti > 0 && <button className="pill t-red tap" onClick={() => go({ name: "products", filter: "Scaduti" })}><i className="sw" />{c.scaduti} {c.scaduti === 1 ? "scaduto" : "scaduti"}</button>}
                 {c.scadenza > 0 && <button className="pill t-yellow tap" onClick={() => go({ name: "products", filter: "In scadenza" })}><i className="sw" />{c.scadenza} in scadenza</button>}
                 {c.daContare > 0 && <button className="pill t-grey tap" onClick={() => go({ name: "products", filter: "Da contare" })}><i className="sw" />{c.daContare} da contare</button>}
               </div>
@@ -75,6 +76,7 @@ export function Home({ go }: { go: (s: Screen) => void }) {
             <div><b>{rows.length}</b><span>in tutto</span></div>
             <div><b>{c.riordinare}</b><span>da ordinare</span></div>
             <div><b>{c.scadenza}</b><span>in scadenza</span></div>
+            {c.scaduti > 0 && <div><b>{c.scaduti}</b><span>{c.scaduti === 1 ? "scaduto" : "scaduti"}</span></div>}
           </div>
         </button>
 

@@ -8,6 +8,7 @@ export function ExpiryInput({ value, onChange }: { value: string; onChange: (iso
       <input className={`text${month ? "" : " empty"}`} type="month" value={month}
         onChange={(e) => onChange(e.target.value ? endOfMonth(e.target.value) : "")} />
       {!month && <span className="date-ph" aria-hidden="true">es. 12/2027</span>}
+      {month && <button type="button" className="date-clear" aria-label="Togli la scadenza" onClick={(e) => { e.preventDefault(); onChange(""); }}>✕</button>}
     </span>
   );
 }

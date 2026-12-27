@@ -4,9 +4,11 @@ import { listProducts } from "../storage/catalogRepo.ts";
 import { allTotals } from "../storage/stockRepo.ts";
 import { getThresholds } from "../storage/settingsRepo.ts";
 import { db, type ProductRow } from "../storage/db.ts";
-import { isExpiringSoon, productLevel, ringFill, type ProductLevel } from "../domain/index.ts";
+import { isExpired, isExpiringSoon, productLevel, ringFill, type ProductLevel } from "../domain/index.ts";
 
 export interface InvRow { p: ProductRow; total: number | undefined; min: number | null; level: ProductLevel; fill: number | null; expiring: number;
+  /** Lotti presenti già scaduti (non contati in `expiring`). */
+  expired: number;
   /** Scadenza più vicina tra i lotti presenti. */
   expiry: string | null }
 
@@ -19,12 +21,14 @@ export async function loadInventory(): Promise<InvRow[]> {
   const today = new Date().toISOString().slice(0, 10);
   const bal = new Map(stock.map((s) => [s.lotId, s.qty]));
   const expiring = new Map<string, number>();
-  for (const l of lots) if ((bal.get(l.id) ?? 0) > 0 && isExpiringSoon(l.expiry, today)) expiring.set(l.productId, (expiring.get(l.productId) ?? 0) + 1);
+  for (const l of lots) if ((bal.get(l.id) ?? 0) > 0 && !isExpired(l.expiry, today) && isExpiringSoon(l.expiry, today)) expiring.set(l.productId, (expiring.get(l.productId) ?? 0) + 1);
+  const expired = new Map<string, number>();
+  for (const l of lots) if ((bal.get(l.id) ?? 0) > 0 && isExpired(l.expiry, today)) expired.set(l.productId, (expired.get(l.productId) ?? 0) + 1);
   const next = new Map<string, string>();
   for (const l of lots) if (l.expiry && (bal.get(l.id) ?? 0) > 0 && l.expiry < (next.get(l.productId) ?? "9999")) next.set(l.productId, l.expiry);
   return products.map((p) => {
     const total = totals.get(p.id), min = mins.get(p.id) ?? null;
-    return { p, total, min, level: productLevel(total, min), fill: ringFill(total, min), expiring: expiring.get(p.id) ?? 0, expiry: next.get(p.id) ?? null };
+    return { p, total, min, level: productLevel(total, min), fill: ringFill(total, min), expiring: expiring.get(p.id) ?? 0, expiry: next.get(p.id) ?? null, expired: expired.get(p.id) ?? 0 };
   });
 }
 

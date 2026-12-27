@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { getProduct } from "../storage/catalogRepo.ts";
 import { findOrCreateLot, productBalances, recordMovement, StockError, type LotBalance } from "../storage/stockRepo.ts";
-import { adjustmentFor, groupScans, isContainerUnit, matchLot, packOptions, singularUnit, summarizeQuantity, unitCount, usualDelivery, type PackOption } from "../domain/index.ts";
+import { adjustmentFor, groupScans, isContainerUnit, matchLot, packOptions, singularUnit, summarizeQuantity, unitCount, usualDelivery, type PackOption, isExpired } from "../domain/index.ts";
 import type { ScanPrefill } from "./ScanFlow.tsx";
 import { listKits } from "../storage/kitRepo.ts";
 import { LotSuggestions } from "./LotSuggestions.tsx";
@@ -21,7 +21,7 @@ const HINT: Record<MovementKind, string> = {
 
 export const lotLabel = (l: { lotNumber: string | null; expiry: string | null }) =>
   !l.lotNumber && !l.expiry ? "Lotto non specificato"
-    : [l.lotNumber && `Lotto ${l.lotNumber}`, l.expiry && `scade ${new Date(`${l.expiry}T00:00:00`).toLocaleDateString("it-IT")}`].filter(Boolean).join(" · ");
+    : [l.lotNumber && `Lotto ${l.lotNumber}`, l.expiry && `${isExpired(l.expiry, new Date().toISOString().slice(0, 10)) ? "scaduto il" : "scade"} ${new Date(`${l.expiry}T00:00:00`).toLocaleDateString("it-IT")}`].filter(Boolean).join(" · ");
 
 type Data = NonNullable<Awaited<ReturnType<typeof getProduct>>>;
 
@@ -52,7 +52,8 @@ export function MovementForm({ productId, kind, onDone, prefill }: { productId: 
     void productBalances(productId).then((b) => {
       const usable = kind === "rettifica" ? b.lots : b.lots.filter((l) => l.qty > 0);
       setLots(usable);
-      if (usable[0]) setLotId(usable[0].lot.id);
+      const best = (kind === "scarico" ? usable.find((l) => !isExpired(l.lot.expiry, new Date().toISOString().slice(0, 10))) : undefined) ?? usable[0];
+      if (best) setLotId(best.lot.id);
       if (prefill && (prefill.lot || prefill.expiry) && (kind === "scarico" || kind === "rettifica")) {
         const m = matchLot(usable.map((l) => ({ ...l.lot })), prefill.lot, prefill.expiry);
         if (m) setLotId(m.id);
@@ -77,6 +78,8 @@ export function MovementForm({ productId, kind, onDone, prefill }: { productId: 
   const parts = toParts(qty, options);
   let summary: ReturnType<typeof summarizeQuantity> | null = null;
   try { if (parts.length) summary = summarizeQuantity(parts, p.unitLabel); } catch { summary = null; }
+  /** Lotto da proporre nello scarico: il primo in scadenza tra quelli non scaduti. */
+  const bestId = (lots.find((l) => !isExpired(l.lot.expiry, new Date().toISOString().slice(0, 10))) ?? lots[0])?.lot.id;
   const selected = lots.find((l) => l.lot.id === lotId);
   // Prodotti contati a scatola (es. "scatole"): la riga dice "Confezione" e, se Notion lo indica, cosa contiene.
   const contents = (p.catalogName ?? p.name).trim().split(/\s+/)[0]?.toLowerCase() ?? "";
@@ -115,17 +118,17 @@ export function MovementForm({ productId, kind, onDone, prefill }: { productId: 
 
   const lotPicker = (
     <section className="card">
-      <h2>Lotto {kind === "scarico" && <span className="muted small">(proposto quello che scade prima)</span>}</h2>
+      <h2>Lotto {kind === "scarico" && <span className="muted small">(proposto il primo in scadenza, non scaduto)</span>}</h2>
       {lots.length === 0 && <p className="muted">Nessun lotto con giacenza.</p>}
       <div className="stack">
         {lots.map(({ lot, qty: q }, i) => (
           <label key={lot.id} className="radio">
             <input type="radio" name="lot" checked={lotId === lot.id} onChange={() => setLotId(lot.id)} />
-            <span>{lotLabel(lot)} <span className="muted small">· {q} {p.unitLabel}{i === 0 && kind === "scarico" ? " · consigliato" : ""}</span></span>
+            <span>{lotLabel(lot)} <span className="muted small">· {q} {p.unitLabel}{lot.id === bestId && kind === "scarico" ? " · consigliato" : ""}</span></span>
           </label>
         ))}
       </div>
-      {kind === "scarico" && lots.length > 1 && lotId !== lots[0]?.lot.id && <p className="nomatch" style={{ marginBottom: 0 }}>Attenzione: c'è un lotto che scade prima.</p>}
+      {kind === "scarico" && lots.length > 1 && lotId !== bestId && <p className="nomatch" style={{ marginBottom: 0 }}>Attenzione: c'è un lotto che scade prima.</p>}
     </section>
   );
 
