@@ -42,7 +42,7 @@ async function resolve(symbols: DecodedSymbol[]): Promise<{ found: Resolved[]; u
 }
 
 export function ScanFlow({ mode, onOpenProduct, onContinue, onPickList, onKits, onPhoto }: {
-  /** Scarico: una sola foto con più materiali. */
+  /** Carico o scarico: una sola foto con più materiali. */
   onPhoto?: () => void;
   /** Consegne nel carico, kit pronti nello scarico. */
   onKits?: () => void;
@@ -128,7 +128,7 @@ export function ScanFlow({ mode, onOpenProduct, onContinue, onPickList, onKits, 
           : "Inquadra un codice per aprire la scheda del prodotto."}
       </p>
 
-      {onPhoto && !session && <button className="list-btn" onClick={onPhoto}><Icon name="foto" size={18} /> Scarica da una foto</button>}
+      {onPhoto && !session && <button className="list-btn" onClick={onPhoto}><Icon name="foto" size={18} /> {mode === "carico" ? "Carica" : "Scarica"} da una foto</button>}
 
       <CameraView onSymbols={(s) => void onSymbols(s)} badge={badge} />
 

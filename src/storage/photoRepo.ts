@@ -9,7 +9,10 @@ export async function readPhoto(texts: readonly string[]): Promise<{ reads: Phot
   const reads: PhotoRead[] = [], unknown: string[] = [];
   for (const text of texts) {
     const m = (await lookupCode(text))[0];
-    if (m) reads.push({ productId: m.product.id, unitsPerScan: m.code.unitsPerScan, text, lot: normalizeCode(text).gs1?.lot ?? null });
+    if (m) {
+      const gs1 = normalizeCode(text).gs1;
+      reads.push({ productId: m.product.id, unitsPerScan: m.code.unitsPerScan, text, lot: gs1?.lot ?? null, expiry: gs1?.expiry?.iso ?? null });
+    }
     else unknown.push(text);
   }
   return { reads, unknown };

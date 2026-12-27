@@ -3,7 +3,7 @@ import { fefoOrder } from "./stock.ts";
 import type { Lot } from "./types.ts";
 import type { KitItem, KitLinePlan } from "./kit.ts";
 
-export interface PhotoRead { productId: string; unitsPerScan: number; text: string; lot: string | null }
+export interface PhotoRead { productId: string; unitsPerScan: number; text: string; lot: string | null; expiry?: string | null }
 export interface PhotoCount { productId: string; units: number; lots: Array<{ lot: string; units: number }> }
 
 /**

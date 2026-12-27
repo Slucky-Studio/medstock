@@ -60,14 +60,14 @@ export async function unloadKit(label: string, lines: readonly KitItem[]): Promi
 export interface DeliveryLine extends KitItem { lotNumber: string | null; expiry: string | null }
 
 /** Carica tutti i materiali di una consegna in un'unica transazione. */
-export async function loadDelivery(label: string, lines: readonly DeliveryLine[]): Promise<string> {
+export async function loadDelivery(label: string, lines: readonly DeliveryLine[], source: "kit" | "scansione" = "kit"): Promise<string> {
   const used = lines.filter((l) => l.qty > 0);
   if (!used.length) throw new StockError("Non c'è niente da caricare.", 0);
   return db.transaction("rw", db.movements, db.stock, db.lots, async () => {
     const groupId = newId();
     for (const l of used) {
       const lot = await findOrCreateLot(l.productId, l.lotNumber, l.expiry);
-      await recordMovement({ productId: l.productId, lotId: lot.id, type: "CARICO", qty: l.qty, source: "kit", groupId, groupLabel: label, detail: [label] });
+      await recordMovement({ productId: l.productId, lotId: lot.id, type: "CARICO", qty: l.qty, source, groupId, groupLabel: label, detail: [label] });
     }
     return groupId;
   });
