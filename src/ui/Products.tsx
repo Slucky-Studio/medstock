@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { db } from "../storage/db.ts";
-import { applyOrder, matchesQuery, passesOff, searchText } from "../domain/index.ts";
+import { applyOrder, compareList, matchesQuery, NO_FILTER, passesList, passesOff, searchText, type ListFilter } from "../domain/index.ts";
 import { getSettings, saveSettings } from "../storage/settingsRepo.ts";
 import { ReorderChips } from "./ReorderChips.tsx";
 import { Icon } from "./Icons.tsx";
@@ -10,7 +10,7 @@ import { LEVEL_LABEL, useInventory, type InvRow } from "./useInventory.ts";
 
 /** Elenco a mattonelle. In modalità "pick" serve a scegliere il prodotto per un carico/scarico. */
 /** `off`: fornitori e categorie spenti nel filtro avanzato. */
-export interface ProductsUi { q: string; filter: string; off?: string[] }
+export interface ProductsUi { q: string; filter: string; off?: string[]; list?: ListFilter }
 
 export function Products({ onOpen, pickFor, initial, onUi }: {
   onOpen: (id: string) => void; pickFor?: "carico" | "scarico";
@@ -22,8 +22,10 @@ export function Products({ onOpen, pickFor, initial, onUi }: {
   const [q, setQ] = useState(initial?.q ?? "");
   const [filter, setFilter] = useState<string>(initial?.filter ?? "");
   const [off, setOff] = useState<string[]>(initial?.off ?? []);
+  const [list, setList] = useState<ListFilter>(initial?.list ?? NO_FILTER);
+  const today = new Date().toISOString().slice(0, 10);
   const [advanced, setAdvanced] = useState(false);
-  useEffect(() => { onUi?.({ q, filter, off }); }, [q, filter, off]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { onUi?.({ q, filter, off, list }); }, [q, filter, off, list]); // eslint-disable-line react-hooks/exhaustive-deps
   const [chipOrder, setChipOrder] = useState<string[]>([]);
   useEffect(() => { void getSettings().then((st) => setChipOrder(st.chipOrder)); }, []);
   useEffect(() => {
@@ -53,14 +55,16 @@ export function Products({ onOpen, pickFor, initial, onUi }: {
     ["Categoria", [...new Set((rows ?? []).flatMap((r) => r.p.categories))].sort()],
   ] as const, [rows]);
 
+  const asRow = (r: InvRow) => ({ name: r.p.name, total: r.total, min: r.min, hasCode: codes.has(r.p.id), expiry: r.expiry });
   const filtered = useMemo(() => (rows ?? []).filter((r) => {
     if (pickFor === "scarico" && !(r.total && r.total > 0)) return false;
     const f = filter;
     const okF = !f || (f === "Da ordinare" ? r.level === "riordinare" : f === "In calo" ? r.level === "calo"
       : f === "In scadenza" ? r.expiring > 0 : f === "Da contare" ? r.level === "da-contare"
       : r.p.categories.includes(f) || r.p.supplier === f);
-    return okF && passesOff(r.p.supplier, r.p.categories, off) && matchesQuery(hay.get(r.p.id) ?? "", q);
-  }), [rows, q, filter, off, hay, pickFor]);
+    return okF && passesList(asRow(r), list, today) && passesOff(r.p.supplier, r.p.categories, off) && matchesQuery(hay.get(r.p.id) ?? "", q);
+  }).sort((a, b) => compareList(asRow(a), asRow(b), list.sort)), [rows, q, filter, off, list, codes, today, hay, pickFor]); // eslint-disable-line react-hooks/exhaustive-deps
+  const active = off.length + list.only.length + (list.months ? 1 : 0) + (list.sort ? 1 : 0);
 
   if (rows === null) return <p className="muted">Caricamento…</p>;
   if (!rows.length) return <p>Nessun materiale: importa prima il catalogo.</p>;
@@ -70,7 +74,7 @@ export function Products({ onOpen, pickFor, initial, onUi }: {
       {pickFor && <p className="muted" style={{ margin: 0 }}>Scegli il materiale da {pickFor === "carico" ? "caricare" : "scaricare"}{pickFor === "scarico" ? " (solo quelli presenti nell'armadio)" : ""}.</p>}
       <label className="searchbox"><Icon name="cerca" size={20} stroke={2} />
         <input type="search" placeholder="Cerca nome, REF…" value={q} onChange={(e) => setQ(e.target.value)} />
-        <button type="button" className={`adv-btn${off.length ? " on" : ""}`} aria-label={off.length ? "Filtro avanzato attivo" : "Filtro avanzato"}
+        <button type="button" className={`adv-btn${active ? " on" : ""}`} aria-label={active ? "Filtro avanzato attivo" : "Filtro avanzato"}
           onClick={(e) => { e.preventDefault(); (document.activeElement as HTMLElement | null)?.blur?.(); setAdvanced(true); }}><Icon name="filtro" size={20} stroke={2} /></button></label>
       <ReorderChips items={filters} active={filter} onPick={setFilter}
         onReorder={(o) => { setChipOrder(o); void saveSettings({ chipOrder: o }); }} />
@@ -79,13 +83,25 @@ export function Products({ onOpen, pickFor, initial, onUi }: {
           <button key={r.p.id} className={`tile lv-${r.level}`} onClick={() => onOpen(r.p.id)}>
             <div className="tile-top"><Icon name={r.p.icon ?? "scatola"} /><Ring value={r.total === undefined ? "—" : String(r.total)} fill={r.fill} /></div>
             <span className="tile-name">{r.p.name}</span>
-            <span className="tile-state">{r.expiring > 0 && r.level !== "riordinare" ? "lotto in scadenza" : LEVEL_LABEL[r.level]}</span>
+            <span className="tile-state">{(list.sort === "scadenza" || list.months > 0) && r.expiry ? `scade ${r.expiry.slice(5, 7)}/${r.expiry.slice(0, 4)}` : r.expiring > 0 && r.level !== "riordinare" ? "lotto in scadenza" : LEVEL_LABEL[r.level]}</span>
           </button>
         ))}
       </div>
       {advanced && <Sheet label="Filtro avanzato" onClose={() => setAdvanced(false)}>
         <h2>Cosa vuoi vedere?</h2>
-        <p className="muted small" style={{ margin: 0 }}>Tocca per togliere quello che non ti serve.</p>
+        <div className="adv-group"><span className="muted small">Ordina per</span><div className="adv-chips">
+          {([["", "Nome"], ["quantita", "Quantità"], ["scadenza", "Scadenza"]] as const).map(([v, l]) =>
+            <button key={l} className={`chip${list.sort === v ? " on" : ""}`} aria-pressed={list.sort === v} onClick={() => setList({ ...list, sort: v })}>{l}</button>)}
+        </div></div>
+        <div className="adv-group"><span className="muted small">Mostra solo</span><div className="adv-chips">
+          {([["finiti", "Finiti"], ["senza-minima", "Senza scorta minima"], ["senza-codice", "Senza codice"]] as const).map(([v, l]) => { const on = list.only.includes(v); return (
+            <button key={v} className={`chip${on ? " on" : ""}`} aria-pressed={on} onClick={() => setList({ ...list, only: on ? list.only.filter((x) => x !== v) : [...list.only, v] })}>{on ? "✓ " : ""}{l}</button>
+          ); })}
+        </div></div>
+        <div className="adv-group"><span className="muted small">Scadono entro</span><div className="adv-chips">
+          {[1, 3, 6].map((m) => <button key={m} className={`chip${list.months === m ? " on" : ""}`} aria-pressed={list.months === m} onClick={() => setList({ ...list, months: list.months === m ? 0 : m })}>{m === 1 ? "1 mese" : `${m} mesi`}</button>)}
+        </div></div>
+        <p className="muted small" style={{ margin: 0 }}>Qui sotto tocca per togliere quello che non ti serve.</p>
         {groups.map(([title, items]) => <div key={title} className="adv-group">
           <span className="muted small">{title}</span>
           <div className="adv-chips">{items.map((it) => { const on = !off.includes(it); return (
@@ -93,7 +109,7 @@ export function Products({ onOpen, pickFor, initial, onUi }: {
           ); })}</div>
         </div>)}
         <button className="primary big" onClick={() => setAdvanced(false)}>Mostra {filtered.length} {filtered.length === 1 ? "materiale" : "materiali"}</button>
-        {off.length > 0 && <button className="link" onClick={() => setOff([])}>Rimetti tutti</button>}
+        {active > 0 && <button className="link" onClick={() => { setOff([]); setList(NO_FILTER); }}>Azzera filtri</button>}
       </Sheet>}
       {filtered.length === 0 && <p className="muted">Nessun materiale trovato.</p>}
     </div>

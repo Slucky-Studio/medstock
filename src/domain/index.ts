@@ -7,6 +7,7 @@ export * from "./stock/stock.ts";
 export * from "./stock/conversion.ts";
 export * from "./catalog/catalog.ts";
 export * from "./catalog/search.ts";
+export * from "./catalog/listFilter.ts";
 export * from "./backup/backup.ts";
 export * from "./stock/status.ts";
 export * from "./ui/order.ts";

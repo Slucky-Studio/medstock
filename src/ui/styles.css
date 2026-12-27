@@ -436,5 +436,7 @@ button.pressed, .button.pressed, select.pressed { scale: .95; filter: brightness
 .sheet .adv-chips .chip:not(.on) { background: var(--card-2); color: var(--muted); }
 
 /* Medi: fisso in basso a destra nella Home */
-.medi-home { position: fixed; right: 22px; bottom: calc(env(safe-area-inset-bottom) + 24px); z-index: 15; width: 64px; height: 64px; min-height: 64px; padding: 0; border: 2px solid var(--azure); border-radius: 32px; background: var(--azure-ink); color: var(--azure); display: inline-flex; align-items: center; justify-content: center; box-shadow: 0 8px 24px rgba(0,0,0,.45); }
+.medi-home { position: fixed; right: 22px; bottom: calc(env(safe-area-inset-bottom) + 24px); z-index: 15; width: 64px; height: 64px; min-height: 64px; padding: 0; border: 0; border-radius: 32px; background: var(--azure-ink); color: var(--azure); display: inline-flex; align-items: center; justify-content: center; box-shadow: 0 8px 24px rgba(0,0,0,.45); }
 .stack:has(> .medi-home) { padding-bottom: 96px; }
+.sheet { max-height: 88dvh; overflow-y: auto; }
+.sheet > * { flex: none; }
