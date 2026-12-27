@@ -63,6 +63,7 @@ export function ProductDetail({ id, onMove }: { id: string; onMove: (kind: Movem
         </div>
         {p.status === "active" && <button className="set-min" onClick={() => setSheet(true)}><Icon name="soglia" size={18} />{min !== null ? "Cambia scorta minima" : "Imposta scorta minima"}</button>}
       </section>
+      {p.status === "deleted" && <p className="banner warn">Materiale eliminato: recuperalo da Impostazioni → Materiali.</p>}
       {p.status === "archived" && <p className="banner warn">Prodotto archiviato: non è più nel catalogo Notion.</p>}
 
       {p.status === "active" && (total === undefined

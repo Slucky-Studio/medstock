@@ -1,13 +1,15 @@
 /** Operazioni sul catalogo. Non tocca mai giacenze, lotti, soglie o movimenti. */
 import { db, newId, type CodeRow, type ProductRow } from "./db.ts";
 import {
-  checkName, diffCatalog, keysForCatalogCode, nextProductId, productFingerprint, normalizeCode,
+  APP_PREFIX, isAppOnly, checkName, diffCatalog, keysForCatalogCode, nextProductId, productFingerprint, normalizeCode,
   type CatalogDiff, type CatalogFile, type CatalogProduct, type ExistingProduct,
 } from "../domain/index.ts";
 
 export async function existingProducts(): Promise<ExistingProduct[]> {
   const rows = await db.products.toArray();
-  return rows.map((r) => ({ id: r.id, notionPageId: r.notionPageId, name: r.name, status: r.status, fingerprint: r.fingerprint }));
+  const codes = await db.codes.toArray();
+  return rows.map((r) => ({ id: r.id, notionPageId: r.notionPageId, name: r.name, status: r.status, fingerprint: r.fingerprint,
+    codeKeys: codes.filter((c) => c.productId === r.id).flatMap((c) => c.keys) }));
 }
 
 export async function previewCatalog(catalog: CatalogFile): Promise<CatalogDiff> {
@@ -51,7 +53,11 @@ export async function applyCatalog(catalog: CatalogFile): Promise<CatalogDiff> {
       const old = await db.products.get(ch.id), row = toRow(ch.id, ch.incoming, now);
       // Il nome scelto dall'utente resta anche dopo una nuova importazione.
       await db.products.put(old?.catalogName && old.name !== row.name ? { ...row, name: old.name, catalogName: row.name } : row);
+      // Unione con un materiale creato nell'app: i codici letti a mano che Notion non ha restano.
+      const mine = old && isAppOnly(old) ? await db.codes.where("productId").equals(ch.id).toArray() : [];
       await replaceCodesAndPackages(ch.id, ch.incoming);
+      const have = new Set((await db.codes.where("productId").equals(ch.id).toArray()).flatMap((c) => c.keys));
+      await db.codes.bulkAdd(mine.filter((c) => !c.keys.some((k) => have.has(k))));
     }
     for (const r of diff.toReactivate) await db.products.update(r.id, { status: "active" });
     for (const a of diff.toArchive) await db.products.update(a.id, { status: "archived" });
@@ -81,7 +87,43 @@ export async function renameProduct(id: string, name: string | null): Promise<vo
     const { catalogName, ...rest } = p, original = catalogName ?? p.name;
     const c = checkName(name ?? original, (await db.products.toArray()).filter((x) => x.id !== id && x.status === "active").map((x) => x.name));
     if (!c.ok) throw new Error(c.error);
+    if (isAppOnly(p)) { await db.products.put({ ...rest, name: c.name }); return; }
     await db.products.put(c.name === original ? { ...rest, name: original } : { ...rest, name: c.name, catalogName: original });
+  });
+}
+
+export interface NewProduct { name: string; unitLabel: string; icon: string; code: string; unitsPerScan: number }
+
+/** Materiale creato nell'app, senza passare da Notion. */
+export async function addProduct(n: NewProduct): Promise<string> {
+  return db.transaction("rw", db.products, db.codes, async () => {
+    const all = await db.products.toArray();
+    const c = checkName(n.name, all.filter((x) => x.status === "active").map((x) => x.name));
+    if (!c.ok) throw new Error(c.error);
+    const raw = n.code.trim(), keys = raw ? keysForCatalogCode(raw) : [];
+    if (raw) {
+      const owner = (await lookupCode(raw))[0];
+      if (owner) throw new Error(`Questo codice è già di «${owner.product.name}».`);
+      if (!keys.length) throw new Error("Codice non valido.");
+      if (!Number.isSafeInteger(n.unitsPerScan) || n.unitsPerScan < 1) throw new Error("Scrivi quanti pezzi vale il codice.");
+    }
+    const id = nextProductId(all.map((x) => x.id)), now = new Date().toISOString();
+    await db.products.add({ id, notionPageId: APP_PREFIX + newId(), name: c.name, searchAliases: [], manufacturer: null, categories: [], ref: null, supplier: null, notes: null,
+      unitLabel: n.unitLabel, icon: n.icon, needPerWeek: null, needPerMonth: null, packageInfo: null, status: "active", fingerprint: "", catalogUpdatedAt: now });
+    if (raw) await db.codes.add({ id: newId(), productId: id, raw, keys, level: "Aggiunto nell'app", unitsPerScan: n.unitsPerScan, origin: "notion", verify: "ok", notes: null });
+    return id;
+  });
+}
+
+/** Toglie il materiale dall'app. Movimenti, lotti e codici restano: si può recuperare. */
+export async function deleteProduct(id: string): Promise<void> { await db.products.update(id, { status: "deleted" }); }
+
+export async function restoreProduct(id: string): Promise<void> {
+  await db.transaction("rw", db.products, async () => {
+    const all = await db.products.toArray(), p = all.find((x) => x.id === id);
+    if (!p) throw new Error("Materiale non trovato.");
+    if (all.some((x) => x.id !== id && x.status === "active" && x.name.toLowerCase() === p.name.toLowerCase())) throw new Error(`C'è già un materiale che si chiama «${p.name}».`);
+    await db.products.update(id, { status: "active" });
   });
 }
 

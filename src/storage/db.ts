@@ -20,7 +20,7 @@ export interface ProductRow {
   packageInfo: number | null;
   /** Icona del tipo di materiale (dal catalogo). */
   icon?: string | null;
-  status: "active" | "archived";
+  status: "active" | "archived" | "deleted";
   fingerprint: string;
   catalogUpdatedAt: string;
 }

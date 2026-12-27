@@ -35,7 +35,7 @@ export type Screen =
 
 const TITLES: Record<Screen["name"], string> = {
   home: "", medi: "", scan: "Prova scansione", scanflow: "", products: "Materiali", import: "Importa catalogo", product: "", history: "Storico",
-  move: "", settings: "Impostazioni", minstock: "Scorte minime", names: "Nomi dei materiali", kitrun: "Scarico rapido", kitpick: "", kits: "", kitedit: "", delivery: "Carico rapido", pick: "",
+  move: "", settings: "Impostazioni", minstock: "Scorte minime", names: "Materiali", kitrun: "Scarico rapido", kitpick: "", kits: "", kitedit: "", delivery: "Carico rapido", pick: "",
 };
 
 interface Layer { s: Screen; uid: number }

@@ -35,6 +35,8 @@ const P: Record<string, string> = {
   scatola: "M3 7h18v13H3zM3 7l3-4h12l3 4M10 11h4",
 };
 
+export const MATERIAL_ICONS = ["sacca", "flacone", "fiala", "ago", "siringa", "garza", "cerotto", "rotolo", "guanti", "tappo", "deflussore", "rubinetto", "spray", "salvietta", "stomia", "scatola"];
+
 export function Icon({ name, size = 24, stroke = 1.8 }: { name: string; size?: number; stroke?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={stroke}

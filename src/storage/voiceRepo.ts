@@ -36,7 +36,7 @@ export async function loadVoiceData(): Promise<VoiceData> {
     levels.set(p.id, productLevel(b.hasMovements ? b.total : undefined, minOf.get(p.id) ?? null));
   }
   return { catalog: active.map(toVoice), lots, neverCounted, levels,
-    kits: kits.map((k) => ({ id: k.id, name: k.name, type: k.type ?? "scarico", items: k.items, defaultCount: k.defaultCount })) };
+    kits: kits.map((k) => ({ id: k.id, name: k.name, type: k.type ?? "scarico", items: k.items.filter((i) => products.find((p) => p.id === i.productId)?.status !== "deleted"), defaultCount: k.defaultCount })) };
 }
 
 /** Quanto è uscito o entrato in un periodo (date locali comprese). I movimenti annullati non contano. */
@@ -58,6 +58,7 @@ export async function addNickname(productId: string, name: string): Promise<void
   await db.transaction("rw", db.nicknames, db.products, async () => {
     for (const r of await db.nicknames.toArray()) if (r.names.some((n) => nickKey(n) === key)) {
       if (r.productId === productId) return;
+      if ((await db.products.get(r.productId))?.status === "deleted") continue;
       throw new StockError(`«${clean}» è già il soprannome di ${(await db.products.get(r.productId))?.name ?? "un altro prodotto"}.`, 0);
     }
     await db.nicknames.put({ productId, names: [...(await getNicknames(productId)), clean], updatedAt: new Date().toISOString() });

@@ -100,13 +100,20 @@ export function validateCatalog(input: unknown): Validation {
   return errors.length ? { ok: false, errors } : { ok: true, catalog: c as CatalogFile, warnings };
 }
 
+/** Materiali creati nell'app (non ancora su Notion): si riconoscono dal prefisso dell'identificativo. */
+export const APP_PREFIX = "app:";
+export const isAppOnly = (p: { notionPageId: string }): boolean => p.notionPageId.startsWith(APP_PREFIX);
+
 /** Stato attuale di un prodotto nell'app, per il confronto. */
 export interface ExistingProduct {
   id: string;
   notionPageId: string;
   name: string;
-  status: "active" | "archived";
+  /** "deleted": eliminato dall'utente, l'importazione non lo fa ricomparire. */
+  status: "active" | "archived" | "deleted";
   fingerprint: string;
+  /** Chiavi dei codici: servono a unire un materiale creato nell'app con la sua riga Notion. */
+  codeKeys?: string[];
 }
 
 export interface CatalogDiff {
@@ -137,18 +144,28 @@ function changedFields(prev: string, next: CatalogProduct): string[] {
   return names.filter((_, i) => JSON.stringify(a[i]) !== JSON.stringify(b[i]));
 }
 
+const sameName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+
 export function diffCatalog(existing: readonly ExistingProduct[], incoming: CatalogFile): CatalogDiff {
   const byNotion = new Map(existing.map((e) => [e.notionPageId, e]));
   const inFile = new Set(incoming.products.map((p) => p.notionPageId));
   const diff: CatalogDiff = { added: [], changed: [], unchanged: 0, toArchive: [], toReactivate: [] };
   for (const p of incoming.products) {
     const e = byNotion.get(p.notionPageId);
-    if (!e) { diff.added.push(p); continue; }
+    if (e?.status === "deleted") continue;
+    if (!e) {
+      const keys = new Set<string>(p.codes.flatMap((c) => keysForCatalogCode(c.raw)));
+      const free = existing.filter((x) => isAppOnly(x) && x.status === "active" && !diff.changed.some((c) => c.id === x.id));
+      const mine = free.find((x) => x.codeKeys?.some((k) => keys.has(k))) ?? free.find((x) => sameName(x.name, p.name));
+      if (mine) diff.changed.push({ id: mine.id, incoming: p, fields: ["unito al materiale aggiunto nell'app"] });
+      else diff.added.push(p);
+      continue;
+    }
     if (e.status === "archived") diff.toReactivate.push(e);
     if (e.fingerprint === productFingerprint(p)) diff.unchanged++;
     else diff.changed.push({ id: e.id, incoming: p, fields: changedFields(e.fingerprint, p) });
   }
-  for (const e of existing) if (e.status === "active" && !inFile.has(e.notionPageId)) diff.toArchive.push(e);
+  for (const e of existing) if (e.status === "active" && !isAppOnly(e) && !inFile.has(e.notionPageId)) diff.toArchive.push(e);
   return diff;
 }
 

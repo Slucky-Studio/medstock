@@ -6,7 +6,8 @@ import { planKitLine, type KitFileKit, type KitItem, type KitLinePlan, type KitT
 export const localToday = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
 
 export async function listKits(type?: KitType): Promise<KitRow[]> {
-  return (await db.kits.toArray()).filter((k) => !type || (k.type ?? "scarico") === type).sort((a, b) => a.name.localeCompare(b.name, "it"));
+  const gone = new Set((await db.products.toArray()).filter((p) => p.status === "deleted").map((p) => p.id));
+  return (await db.kits.toArray()).map((k) => ({ ...k, items: k.items.filter((i) => !gone.has(i.productId)) })).filter((k) => !type || (k.type ?? "scarico") === type).sort((a, b) => a.name.localeCompare(b.name, "it"));
 }
 
 export async function saveKit(k: { id?: string; type: KitType; name: string; defaultCount: number; items: KitItem[] }): Promise<KitRow> {
