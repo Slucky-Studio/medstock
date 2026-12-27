@@ -29,7 +29,7 @@ self.onmessage = async (ev: MessageEvent<DecodeRequest>) => {
       tryRotate: thorough,
       tryInvert: thorough,
       tryDownscale: true,
-      maxNumberOfSymbols: thorough ? 8 : 4,
+      maxNumberOfSymbols: thorough ? 30 : 4,
     });
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const symbols: DecodedSymbol[] = (results as any[])
