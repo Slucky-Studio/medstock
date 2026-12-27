@@ -140,10 +140,10 @@ input.text, select.text { width: 100%; min-height: 52px; border: 0; border-radiu
 
 /* Mattonelle prodotti */
 .tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-.tile { border-radius: 24px; padding: 14px; display: flex; flex-direction: column; align-items: stretch; gap: 8px; text-align: left; background: var(--card); color: var(--text); min-height: 0; font-weight: 400; }
+.tile { border-radius: 22px; padding: 10px 12px; display: flex; flex-direction: column; align-items: stretch; gap: 3px; text-align: left; background: var(--card); color: var(--text); min-height: 0; font-weight: 400; }
 .tile .tile-top { display: flex; justify-content: space-between; align-items: flex-start; }
 .tile .tile-name { font-size: 15px; font-weight: 500; line-height: 1.2; }
-.tile .tile-state { font-size: 12px; opacity: .85; }
+.tile .tile-state { font-size: 12px; line-height: 1.2; opacity: .85; }
 .tile.lv-riordinare { background: var(--red); color: var(--red-ink); }
 .tile.lv-calo { background: var(--yellow); color: var(--yellow-ink); }
 .tile.lv-da-contare, .tile.lv-senza-soglia, .tile.lv-ok { background: var(--card); opacity: 1; }
@@ -472,6 +472,7 @@ label.button.primary, label.button.list-btn { display: flex; align-items: center
 .big-lasts { font-size: 30px; font-weight: 700; }
 .autonomy .lasts-row { box-shadow: none; border-radius: 0; display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; min-height: 40px; padding: 0; background: transparent !important; border: 0; color: inherit; text-align: left; }
 .lasts-row b { white-space: nowrap; }
-.tile-lasts { font-size: 13px; font-weight: 700; }
+.tile-lasts { font-size: 12px; line-height: 1.2; font-weight: 700; }
 .autonomy .red, .tile-lasts.red { color: #e5484d; }
 .autonomy .yellow, .tile-lasts.yellow { color: #d99a00; }
+.tile .ring .num { font-size: 16px; }
