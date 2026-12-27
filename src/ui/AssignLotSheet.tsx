@@ -6,6 +6,7 @@ import { Icon } from "./Icons.tsx";
 import { ExpiryInput } from "./ExpiryInput.tsx";
 import { LotSuggestions } from "./LotSuggestions.tsx";
 import { Sheet } from "./Sheet.tsx";
+import { QtyInput } from "./QtyInput.tsx";
 
 /** Pannello dal basso: assegna (o cambia) lotto e scadenza a una parte dei pezzi di un lotto. */
 export function AssignLotSheet({ p, lot, qty, onClose }: { p: ProductRow; lot: LotRow; qty: number; onClose: (changed: boolean) => void }) {
@@ -37,14 +38,14 @@ export function AssignLotSheet({ p, lot, qty, onClose }: { p: ProductRow; lot: L
         <div><span className="small">Quanti pezzi riguarda (su {qty})</span>
           <div className="big-stepper">
             <button aria-label="meno" onClick={() => setN(Math.max(1, n - 1))}>−</button>
-            <div className="val"><b>{n}</b><span className="muted small">{p.unitLabel}</span></div>
+            <div className="val"><QtyInput value={n} max={qty} onChange={setN} label="Quanti pezzi" /><span className="muted small">{p.unitLabel}</span></div>
             <button className="plus" aria-label="più" onClick={() => setN(Math.min(qty, n + 1))}>+</button>
           </div>
         </div>
 
         <p className="muted small" style={{ margin: 0 }}>Il carico già fatto non cambia: nello storico compare una correzione "Lotto assegnato" e la giacenza totale resta uguale.</p>
         {err && <div className="banner warn">{err}</div>}
-        <button className="primary big" disabled={saving || (!lotNumber.trim() && !expiry && !lot.lotNumber && !lot.expiry)} onClick={() => void save()}>Salva</button>
+        <button className="primary big" disabled={saving || n < 1 || (!lotNumber.trim() && !expiry && !lot.lotNumber && !lot.expiry)} onClick={() => void save()}>Salva</button>
     </Sheet>
   );
 }
