@@ -111,7 +111,7 @@ export function ProductDetail({ id, onMove }: { id: string; onMove: (kind: Movem
           <dt>In una confezione</dt><dd>{inPack ?? <span className="muted">{p.notionPageId.startsWith("app:") ? "non indicato" : "non indicato in Notion"}</span>}</dd>
           <dt>ID interno</dt><dd className="muted">{p.id}</dd>
         </dl>
-        {p.status === "active" && p.notionPageId.startsWith("app:") && <button className="list-btn" style={{ marginTop: 12 }} onClick={() => setDetails(true)}><Icon name="matita" size={16} /> Compila i dettagli</button>}
+        {p.status === "active" && <button className="list-btn" style={{ marginTop: 12 }} onClick={() => setDetails(true)}><Icon name="matita" size={16} /> Compila i dettagli</button>}
       </section>
 
       {p.status === "active" && <section className="card"><CodesEditor id={p.id} unitLabel={p.unitLabel} /></section>}

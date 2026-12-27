@@ -77,7 +77,7 @@ export function CodesEditor({ id, unitLabel }: { id: string; unitLabel: string }
   );
 }
 
-/** Dettagli dei materiali creati nell'app (quelli di Notion si cambiano in Notion). */
+/** Dettagli di un materiale, scritti nell'app. */
 export function DetailsSheet({ p, unitLocked, onClose }: { p: ProductRow; unitLocked: boolean; onClose: (changed: boolean) => void }) {
   const [supplier, setSupplier] = useState(p.supplier ?? "");
   const [manufacturer, setManufacturer] = useState(p.manufacturer ?? "");

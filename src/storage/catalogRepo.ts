@@ -1,5 +1,5 @@
 /** Operazioni sul catalogo. Non tocca mai giacenze, lotti, soglie o movimenti. */
-import { db, isAppCode, newId, type CodeRow, type ProductRow } from "./db.ts";
+import { db, isAppCode, newId, type CodeRow, type Details, type ProductRow } from "./db.ts";
 import {
   APP_PREFIX, isAppOnly, checkName, diffCatalog, keysForCatalogCode, nextProductId, productFingerprint, normalizeCode,
   type CatalogDiff, type CatalogFile, type CatalogProduct, type ExistingProduct,
@@ -54,7 +54,8 @@ export async function applyCatalog(catalog: CatalogFile): Promise<CatalogDiff> {
     }
     for (const ch of diff.changed) {
       const old = await db.products.get(ch.id), fresh = toRow(ch.id, ch.incoming, now);
-      const row = old?.needByUser ? { ...fresh, needPerWeek: old.needPerWeek, needPerMonth: old.needPerMonth, needByUser: true } : fresh;
+      const kept = old?.needByUser ? { ...fresh, needPerWeek: old.needPerWeek, needPerMonth: old.needPerMonth, needByUser: true } : fresh;
+      const row = old?.myDetails ? { ...kept, ...old.myDetails, myDetails: old.myDetails } : kept;
       // Il nome scelto dall'utente resta anche dopo una nuova importazione.
       await db.products.put(old?.catalogName && old.name !== row.name ? { ...row, name: old.name, catalogName: row.name } : row);
       await replaceCodesAndPackages(ch.id, ch.incoming);
@@ -116,16 +117,17 @@ export async function removeCode(id: string): Promise<void> {
   if (c && isAppCode(c)) await db.codes.delete(id);
 }
 
-export interface Details { supplier: string; manufacturer: string; ref: string; notes: string; unitLabel: string; packageInfo: number | null }
-
+/** Si ricordano solo i campi cambiati: gli altri continuano ad aggiornarsi dal catalogo. */
 export async function setDetails(id: string, d: Details): Promise<void> {
   await db.transaction("rw", db.products, db.movements, async () => {
     const p = await db.products.get(id);
-    if (!p || !isAppOnly(p)) throw new Error("Questo materiale viene da Notion: i dettagli si cambiano lì.");
-    const clean = (v: string) => v.trim() || null;
+    if (!p) throw new Error("Materiale non trovato.");
+    const clean = (v: string | null) => v?.trim() || null;
     const moved = (await db.movements.where("productId").equals(id).count()) > 0;
-    await db.products.update(id, { supplier: clean(d.supplier), manufacturer: clean(d.manufacturer), ref: clean(d.ref), notes: clean(d.notes),
-      unitLabel: moved ? p.unitLabel : d.unitLabel, packageInfo: d.packageInfo });
+    const next: Details = { supplier: clean(d.supplier), manufacturer: clean(d.manufacturer), ref: clean(d.ref), notes: clean(d.notes),
+      unitLabel: moved ? p.unitLabel : d.unitLabel, packageInfo: d.packageInfo };
+    const changed = Object.fromEntries(Object.entries(next).filter(([k, v]) => p[k as keyof Details] !== v)) as Partial<Details>;
+    await db.products.update(id, { ...changed, myDetails: { ...p.myDetails, ...changed } });
   });
 }
 

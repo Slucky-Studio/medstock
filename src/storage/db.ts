@@ -2,6 +2,8 @@
 import Dexie, { type Table } from "dexie";
 import type { CodeKey, KitItem, KitType } from "../domain/index.ts";
 
+export interface Details { supplier: string | null; manufacturer: string | null; ref: string | null; notes: string | null; unitLabel: string; packageInfo: number | null }
+
 export interface ProductRow {
   id: string;
   notionPageId: string;
@@ -19,6 +21,8 @@ export interface ProductRow {
   needPerMonth: number | null;
   /** Fabbisogno scritto nell'app: l'importazione del catalogo non lo sovrascrive. */
   needByUser?: boolean;
+  /** Dettagli scritti nell'app: valgono al posto di quelli del catalogo, anche dopo una nuova importazione. */
+  myDetails?: Partial<Details>;
   packageInfo: number | null;
   /** Icona del tipo di materiale (dal catalogo). */
   icon?: string | null;
