@@ -148,6 +148,7 @@ export function VoicePanel({ init, go, onBack, onClose }: {
             onInput={(e) => { grow(e.currentTarget); const data = (e.nativeEvent as InputEvent).data; if (data === null || data === undefined || data.length > 1) dictatedAt.current = Date.now(); if (view.kind !== "idle") setView({ kind: "idle" }); }}
             onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void run(); } }} />
           <button className="primary big" disabled={busy || !data} onClick={() => void run()}>Chiedi a Medi</button>
+        {view.kind === "idle" && <button className="list-btn" onClick={() => go({ name: "photo" })}><Icon name="foto" size={18} /> Scarica da una foto</button>}
         {err && <div className="banner err" role="alert">{err}</div>}
         {view.kind === "message" && <div className="banner warn" role="status">{view.text}</div>}
         {(!init || view.kind === "message") && <PresetList onPick={(x) => { if (area.current) area.current.value = x; void run(x); }} />}

@@ -16,3 +16,4 @@ export * from "./ui/units.ts";
 export * from "./stock/kit.ts";
 export * from "./voice/index.ts";
 export * from "./catalog/rename.ts";
+export * from "./stock/photo.ts";

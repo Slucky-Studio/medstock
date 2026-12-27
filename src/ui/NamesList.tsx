@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { NAME_MAX, normalizeCode, unitCount } from "../domain/index.ts";
 import { allTotals } from "../storage/stockRepo.ts";
+import { getRules, setRule } from "../storage/photoRepo.ts";
+import type { KitItem } from "../domain/index.ts";
 import { addProduct, deleteProduct, listProducts, renameProduct, restoreProduct } from "../storage/catalogRepo.ts";
 import type { ProductRow } from "../storage/db.ts";
 import { Icon, MATERIAL_ICONS } from "./Icons.tsx";
@@ -43,13 +45,13 @@ export function NamesList() {
           </div>
         ))}
       </>}
-      {open && <NameSheet p={open} inStock={totals.get(open.id) ?? 0} onClose={(changed) => { setOpen(null); if (changed) load(); }} />}
+      {open && <NameSheet p={open} inStock={totals.get(open.id) ?? 0} others={active.filter((x) => x.id !== open.id)} onClose={(changed) => { setOpen(null); if (changed) load(); }} />}
       {adding && <NewSheet onClose={(changed) => { setAdding(false); if (changed) load(); }} />}
     </div>
   );
 }
 
-function NameSheet({ p, inStock, onClose }: { p: ProductRow; inStock: number; onClose: (changed: boolean) => void }) {
+function NameSheet({ p, inStock, others, onClose }: { p: ProductRow; inStock: number; others: ProductRow[]; onClose: (changed: boolean) => void }) {
   const [text, setText] = useState(p.name);
   const [err, setErr] = useState<string | null>(null);
   const [asking, setAsking] = useState(false);
@@ -63,6 +65,7 @@ function NameSheet({ p, inStock, onClose }: { p: ProductRow; inStock: number; on
       {err && <div className="banner warn">{err}</div>}
       <button className="primary big" disabled={!text.trim() || text.trim() === p.name} onClick={() => save(text)}>Salva</button>
       {p.catalogName && <button className="list-btn" onClick={() => save(null)}>Rimetti «{p.catalogName}»</button>}
+      <Together id={p.id} name={p.name} others={others} />
       {!asking
         ? <button className="danger big" onClick={() => setAsking(true)}>Elimina materiale</button>
         : <>
@@ -71,6 +74,35 @@ function NameSheet({ p, inStock, onClose }: { p: ProductRow; inStock: number; on
           <button className="list-btn" onClick={() => setAsking(false)}>Annulla</button>
         </>}
     </Sheet>
+  );
+}
+
+/** "Va insieme a…": materiali che lo scarico da foto aggiunge da solo. Si salva subito. */
+function Together({ id, name, others }: { id: string; name: string; others: ProductRow[] }) {
+  const [items, setItems] = useState<KitItem[] | null>(null);
+  useEffect(() => { void getRules().then((r) => setItems(r.get(id) ?? [])); }, [id]);
+  if (!items) return null;
+  const save = (next: KitItem[]) => { setItems(next); void setRule(id, next); };
+  const free = others.filter((o) => !items.some((i) => i.productId === o.id));
+  return (
+    <div className="stack" style={{ gap: 8 }}>
+      <b style={{ fontWeight: 500 }}>Va insieme a…</b>
+      <span className="muted small">Quando scarichi «{name}» da foto, aggiungo anche:</span>
+      {items.map((i) => {
+        const other = others.find((o) => o.id === i.productId);
+        return (
+          <div key={i.productId} className="rule-line">
+            <span>{other?.name}</span>
+            <QtyInput value={i.qty} label={`Quantità di ${other?.name ?? ""}`} onChange={(n) => save(items.map((x) => (x.productId === i.productId ? { ...x, qty: n } : x)))} />
+            <button aria-label={`Togli ${other?.name ?? ""}`} onClick={() => save(items.filter((x) => x.productId !== i.productId))}>✕</button>
+          </div>
+        );
+      })}
+      <select className="text" aria-label="Aggiungi un materiale che va insieme" value="" onChange={(e) => { if (e.target.value) save([...items, { productId: e.target.value, qty: 1 }]); }}>
+        <option value="">Scegli cosa aggiungere…</option>
+        {free.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
+      </select>
+    </div>
   );
 }
 
