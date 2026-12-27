@@ -151,9 +151,13 @@ export function Settings({ go }: { go: (s: Screen) => void }) {
         <p className="muted small">Pagina tecnica: mostra cosa legge la fotocamera (testo, lotto, scadenza) senza registrare niente. Utile se un codice nuovo non viene riconosciuto.</p>
         <button onClick={() => go({ name: "scan" })}>Apri prova scansione</button>
       </section>
+
+      <p className="muted small" style={{ textAlign: "center" }}>MEDSTOCK {typeof __APP_VERSION__ === "string" ? __APP_VERSION__ : ""}</p>
     </div>
   );
 }
+
+declare const __APP_VERSION__: string;
 
 /** Anteprima dello sfondo nella miniatura. */
 function PreviewBg({ bg }: { bg: Background }) {
