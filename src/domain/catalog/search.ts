@@ -27,3 +27,12 @@ export function matchesQuery(haystack: string, query: string): boolean {
     haystack.includes(w) ||
     (w.length >= 5 && tokens.some((t) => withinOneEdit(w, t) || (t.length > w.length && withinOneEdit(w, t.slice(0, w.length))))));
 }
+
+/**
+ * Filtro avanzato: il materiale resta se il suo fornitore è acceso e almeno una delle sue categorie è accesa.
+ * Chi non ha fornitore o categorie non viene nascosto.
+ */
+export function passesOff(supplier: string | null | undefined, categories: readonly string[], off: readonly string[]): boolean {
+  if (supplier && off.includes(supplier)) return false;
+  return !categories.length || categories.some((c) => !off.includes(c));
+}

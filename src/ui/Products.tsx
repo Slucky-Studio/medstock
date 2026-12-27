@@ -1,14 +1,16 @@
 import { useEffect, useMemo, useState } from "react";
 import { db } from "../storage/db.ts";
-import { applyOrder, matchesQuery, searchText } from "../domain/index.ts";
+import { applyOrder, matchesQuery, passesOff, searchText } from "../domain/index.ts";
 import { getSettings, saveSettings } from "../storage/settingsRepo.ts";
 import { ReorderChips } from "./ReorderChips.tsx";
 import { Icon } from "./Icons.tsx";
 import { Ring } from "./Ring.tsx";
+import { Sheet } from "./Sheet.tsx";
 import { LEVEL_LABEL, useInventory, type InvRow } from "./useInventory.ts";
 
 /** Elenco a mattonelle. In modalità "pick" serve a scegliere il prodotto per un carico/scarico. */
-export interface ProductsUi { q: string; filter: string }
+/** `off`: fornitori e categorie spenti nel filtro avanzato. */
+export interface ProductsUi { q: string; filter: string; off?: string[] }
 
 export function Products({ onOpen, pickFor, initial, onUi }: {
   onOpen: (id: string) => void; pickFor?: "carico" | "scarico";
@@ -19,7 +21,9 @@ export function Products({ onOpen, pickFor, initial, onUi }: {
   const [codes, setCodes] = useState<Map<string, string[]>>(new Map());
   const [q, setQ] = useState(initial?.q ?? "");
   const [filter, setFilter] = useState<string>(initial?.filter ?? "");
-  useEffect(() => { onUi?.({ q, filter }); }, [q, filter]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [off, setOff] = useState<string[]>(initial?.off ?? []);
+  const [advanced, setAdvanced] = useState(false);
+  useEffect(() => { onUi?.({ q, filter, off }); }, [q, filter, off]); // eslint-disable-line react-hooks/exhaustive-deps
   const [chipOrder, setChipOrder] = useState<string[]>([]);
   useEffect(() => { void getSettings().then((st) => setChipOrder(st.chipOrder)); }, []);
   useEffect(() => {
@@ -44,23 +48,30 @@ export function Products({ onOpen, pickFor, initial, onUi }: {
     return applyOrder([...status, ...cats, ...sups], chipOrder.map((c) => c === "Da riordinare" ? "Da ordinare" : c));
   }, [rows, chipOrder, filter]);
 
+  const groups = useMemo(() => [
+    ["Fornitore", [...new Set((rows ?? []).map((r) => r.p.supplier).filter((s): s is string => !!s))].sort()],
+    ["Categoria", [...new Set((rows ?? []).flatMap((r) => r.p.categories))].sort()],
+  ] as const, [rows]);
+
   const filtered = useMemo(() => (rows ?? []).filter((r) => {
     if (pickFor === "scarico" && !(r.total && r.total > 0)) return false;
     const f = filter;
     const okF = !f || (f === "Da ordinare" ? r.level === "riordinare" : f === "In calo" ? r.level === "calo"
       : f === "In scadenza" ? r.expiring > 0 : f === "Da contare" ? r.level === "da-contare"
       : r.p.categories.includes(f) || r.p.supplier === f);
-    return okF && matchesQuery(hay.get(r.p.id) ?? "", q);
-  }), [rows, q, filter, hay, pickFor]);
+    return okF && passesOff(r.p.supplier, r.p.categories, off) && matchesQuery(hay.get(r.p.id) ?? "", q);
+  }), [rows, q, filter, off, hay, pickFor]);
 
   if (rows === null) return <p className="muted">Caricamento…</p>;
-  if (!rows.length) return <p>Nessun prodotto: importa prima il catalogo.</p>;
+  if (!rows.length) return <p>Nessun materiale: importa prima il catalogo.</p>;
 
   return (
     <div className="stack">
       {pickFor && <p className="muted" style={{ margin: 0 }}>Scegli il materiale da {pickFor === "carico" ? "caricare" : "scaricare"}{pickFor === "scarico" ? " (solo quelli presenti nell'armadio)" : ""}.</p>}
       <label className="searchbox"><Icon name="cerca" size={20} stroke={2} />
-        <input type="search" placeholder="Cerca nome, fornitore, REF…" value={q} onChange={(e) => setQ(e.target.value)} /></label>
+        <input type="search" placeholder="Cerca nome, REF…" value={q} onChange={(e) => setQ(e.target.value)} />
+        <button type="button" className={`adv-btn${off.length ? " on" : ""}`} aria-label={off.length ? "Filtro avanzato attivo" : "Filtro avanzato"}
+          onClick={(e) => { e.preventDefault(); (document.activeElement as HTMLElement | null)?.blur?.(); setAdvanced(true); }}><Icon name="filtro" size={20} stroke={2} /></button></label>
       <ReorderChips items={filters} active={filter} onPick={setFilter}
         onReorder={(o) => { setChipOrder(o); void saveSettings({ chipOrder: o }); }} />
       <div className="tiles">
@@ -72,6 +83,18 @@ export function Products({ onOpen, pickFor, initial, onUi }: {
           </button>
         ))}
       </div>
+      {advanced && <Sheet label="Filtro avanzato" onClose={() => setAdvanced(false)}>
+        <h2>Cosa vuoi vedere?</h2>
+        <p className="muted small" style={{ margin: 0 }}>Tocca per togliere quello che non ti serve.</p>
+        {groups.map(([title, items]) => <div key={title} className="adv-group">
+          <span className="muted small">{title}</span>
+          <div className="adv-chips">{items.map((it) => { const on = !off.includes(it); return (
+            <button key={it} className={`chip${on ? " on" : ""}`} aria-pressed={on} onClick={() => setOff(on ? [...off, it] : off.filter((x) => x !== it))}>{on ? "✓ " : ""}{it}</button>
+          ); })}</div>
+        </div>)}
+        <button className="primary big" onClick={() => setAdvanced(false)}>Mostra {filtered.length} {filtered.length === 1 ? "materiale" : "materiali"}</button>
+        {off.length > 0 && <button className="link" onClick={() => setOff([])}>Rimetti tutti</button>}
+      </Sheet>}
       {filtered.length === 0 && <p className="muted">Nessun materiale trovato.</p>}
     </div>
   );

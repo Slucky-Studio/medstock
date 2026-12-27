@@ -34,7 +34,7 @@ export type Screen =
   | { name: "move"; id: string; kind: MovementKind; from: Screen; prefill?: ScanPrefill };
 
 const TITLES: Record<Screen["name"], string> = {
-  home: "", medi: "", scan: "Prova scansione", scanflow: "", products: "Prodotti", import: "Importa catalogo", product: "", history: "Storico",
+  home: "", medi: "", scan: "Prova scansione", scanflow: "", products: "Materiali", import: "Importa catalogo", product: "", history: "Storico",
   move: "", settings: "Impostazioni", minstock: "Scorte minime", names: "Nomi dei materiali", kitrun: "Scarico rapido", kitpick: "", kits: "", kitedit: "", delivery: "Carico rapido", pick: "",
 };
 

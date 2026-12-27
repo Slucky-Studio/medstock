@@ -426,3 +426,15 @@ button.pressed, .button.pressed, select.pressed { scale: .95; filter: brightness
 /* Avviso dopo la conferma */
 .toast { position: fixed; z-index: 30; left: 18px; right: 18px; top: calc(env(safe-area-inset-top) + 14px); display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 52px; padding: 10px 18px; border-radius: 26px; background: var(--green); color: var(--green-ink); font-weight: 700; box-shadow: var(--shadow); pointer-events: none; animation: toast .25s ease-out; }
 @keyframes toast { from { transform: translateY(-30px); opacity: 0; } }
+
+/* Filtro avanzato nel campo di ricerca */
+.searchbox:has(.adv-btn) { padding-right: 6px; }
+.adv-btn { width: 40px; height: 40px; min-height: 40px; flex: none; padding: 0; border: 0; border-radius: 20px; background: var(--card-2); color: var(--muted); display: inline-flex; align-items: center; justify-content: center; }
+.adv-btn.on { background: var(--azure); color: var(--azure-ink); }
+.adv-group { display: flex; flex-direction: column; gap: 8px; }
+.adv-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.sheet .adv-chips .chip:not(.on) { background: var(--card-2); color: var(--muted); }
+
+/* Medi: fisso in basso a destra nella Home */
+.medi-home { position: fixed; right: 22px; bottom: calc(env(safe-area-inset-bottom) + 24px); z-index: 15; width: 64px; height: 64px; min-height: 64px; padding: 0; border: 2px solid var(--azure); border-radius: 32px; background: var(--azure-ink); color: var(--azure); display: inline-flex; align-items: center; justify-content: center; box-shadow: 0 8px 24px rgba(0,0,0,.45); }
+.stack:has(> .medi-home) { padding-bottom: 96px; }

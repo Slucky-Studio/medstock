@@ -33,7 +33,6 @@ export function Home({ go }: { go: (s: Screen) => void }) {
       <div className="home-top">
         <span className="hello">{greeting(new Date().getHours())}{name ? <>,<br />{name}</> : ""}</span>
         <span className="home-btns">
-        {rows.length > 0 && <button className="round-btn ai" aria-label="Medi" onClick={openVoice} style={{ width: 52, height: 52, borderRadius: 26 }}><MediIcon size={29} /></button>}
         <button className="round-btn" aria-label="Impostazioni" onClick={() => go({ name: "settings" })} style={{ width: 44, height: 44, minHeight: 44, padding: 0, borderRadius: 22 }}><Icon name="gear" size={19} /></button>
         </span>
       </div>
@@ -71,9 +70,9 @@ export function Home({ go }: { go: (s: Screen) => void }) {
 
       {rows.length > 0 && <>
         <button className="products-card" onClick={() => go({ name: "products" })}>
-          <div className="pc-head"><span>Prodotti</span><span className="pc-arrow"><Icon name="freccia" size={18} stroke={2} /></span></div>
+          <div className="pc-head"><span>Materiali</span><span className="pc-arrow"><Icon name="freccia" size={18} stroke={2} /></span></div>
           <div className="pc-stats">
-            <div><b>{rows.length}</b><span>materiali</span></div>
+            <div><b>{rows.length}</b><span>in tutto</span></div>
             <div><b>{c.riordinare}</b><span>da ordinare</span></div>
             <div><b>{c.scadenza}</b><span>in scadenza</span></div>
           </div>
@@ -89,6 +88,7 @@ export function Home({ go }: { go: (s: Screen) => void }) {
           <button className="action-sm" onClick={() => go({ name: "scanflow", mode: "cerca" })}><Icon name="scan" /><span>Scansiona</span></button>
           <button className="action-sm" onClick={() => go({ name: "history" })}><Icon name="storico" /><span>Storico</span></button>
         </div>
+        <button className="medi-home" aria-label="Medi" onClick={openVoice}><MediIcon size={32} /></button>
       </>}
     </div>
   );
