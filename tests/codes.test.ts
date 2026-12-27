@@ -64,7 +64,7 @@ test("GS1: lotto in mezzo con separatore GS e prefisso ]d2", () => {
 
 test("GS1: quantità AI 37 e struttura non valida", () => {
   assert.equal(parseGs1(`01${EAN13_AS_GTIN14}3712`)?.quantity, 12);
-  assert.equal(parseGs1(`01${EAN13_AS_GTIN14}99XYZ`), null, "AI sconosciuto");
+  assert.equal(parseGs1(`01${EAN13_AS_GTIN14}55XYZ`), null, "AI sconosciuto");
   assert.equal(parseGs1(`01123`), null, "GTIN troncato");
 });
 

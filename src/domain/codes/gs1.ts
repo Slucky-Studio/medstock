@@ -12,7 +12,9 @@ const FIXED: Record<string, number> = {
   "00": 18, "01": 14, "02": 14, "11": 6, "12": 6, "13": 6, "15": 6, "16": 6, "17": 6, "20": 2,
 };
 /** AI a lunghezza variabile riconosciuti, con lunghezza massima dei dati. */
-const VARIABLE: Record<string, number> = { "10": 20, "21": 20, "22": 20, "30": 8, "37": 8, "240": 30, "241": 30 };
+const VARIABLE: Record<string, number> = { "10": 20, "21": 20, "22": 20, "30": 8, "37": 8, "240": 30, "241": 30,
+  // Dati interni del produttore: non servono, ma non devono impedire di leggere il resto.
+  "90": 30, "91": 90, "92": 90, "93": 90, "94": 90, "95": 90, "96": 90, "97": 90, "98": 90, "99": 90 };
 
 export interface Gs1Date {
   /** ISO AAAA-MM-GG; con giorno "00" è l'ultimo giorno del mese. */
@@ -74,12 +76,21 @@ export function looksLikeGs1(input: string): boolean {
 }
 
 /** Analizza un messaggio GS1. Restituisce null se la struttura non è valida. */
-export function parseGs1(input: string): Gs1Data | null {
+export function parseGs1(input: string): Gs1Data | null { return parse(input, false); }
+
+/**
+ * Come parseGs1, ma se una parte non si capisce si ferma lì e tiene quello già letto (GTIN, scadenza…).
+ * Serve per i codici con campi sconosciuti o senza separatori.
+ */
+export function parseGs1Partial(input: string): Gs1Data | null { return parse(input, true); }
+
+function parse(input: string, partial: boolean): Gs1Data | null {
   let { body } = stripGs1Prefix(input);
   if (body.startsWith("(")) { const raw = hriToRaw(body); if (raw === null) return null; body = raw; }
   if (body.startsWith(GS)) body = body.slice(1);
   const out: Gs1Data = { elements: [] };
   let i = 0;
+  const stop = () => (partial && out.gtin ? out : null);
   while (i < body.length) {
     if (body[i] === GS) { i++; continue; }
     let ai: string | undefined;
@@ -87,19 +98,19 @@ export function parseGs1(input: string): Gs1Data | null {
       const cand = body.slice(i, i + len);
       if (cand in FIXED || cand in VARIABLE) { ai = cand; break; }
     }
-    if (!ai) return null;
+    if (!ai) return stop();
     i += ai.length;
     let value: string;
     const fixedLen = FIXED[ai];
     if (fixedLen !== undefined) {
       value = body.slice(i, i + fixedLen);
-      if (value.length !== fixedLen) return null;
+      if (value.length !== fixedLen) return stop();
       i += fixedLen;
     } else {
       const maxLen = VARIABLE[ai] ?? 0;
       const end = body.indexOf(GS, i);
       value = end === -1 ? body.slice(i) : body.slice(i, end);
-      if (value.length === 0 || value.length > maxLen) return null;
+      if (value.length === 0 || value.length > maxLen) return stop();
       i = end === -1 ? body.length : end + 1;
     }
     out.elements.push({ ai, value });
@@ -107,9 +118,9 @@ export function parseGs1(input: string): Gs1Data | null {
       case "01": out.gtin = value; break;
       case "10": out.lot = value; break;
       case "21": out.serial = value; break;
-      case "11": { const d = parseGs1Date(value); if (!d) return null; out.production = d; break; }
-      case "17": { const d = parseGs1Date(value); if (!d) return null; out.expiry = d; break; }
-      case "37": if (!/^\d+$/.test(value)) return null; out.quantity = Number(value); break;
+      case "11": { const d = parseGs1Date(value); if (!d) return stop(); out.production = d; break; }
+      case "17": { const d = parseGs1Date(value); if (!d) return stop(); out.expiry = d; break; }
+      case "37": if (!/^\d+$/.test(value)) return stop(); out.quantity = Number(value); break;
     }
   }
   return out.elements.length ? out : null;

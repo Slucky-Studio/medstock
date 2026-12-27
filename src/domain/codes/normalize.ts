@@ -6,7 +6,7 @@
  */
 import { toGtin14 } from "./gtin.ts";
 import { aicFromItalian16, parseAic } from "./aic.ts";
-import { GS, hriToRaw, looksLikeGs1, parseGs1, stripGs1Prefix, type Gs1Data } from "./gs1.ts";
+import { GS, hriToRaw, looksLikeGs1, parseGs1, parseGs1Partial, stripGs1Prefix, type Gs1Data } from "./gs1.ts";
 
 export type CodeKey = `GTIN:${string}` | `AIC:${string}` | `PZN:${string}` | `RAW:${string}`;
 
@@ -46,7 +46,7 @@ export function normalizeCode(raw: string): NormalizedCode {
 
   // 1. Messaggio GS1: la chiave è solo il GTIN dell'AI 01.
   if (looksLikeGs1(cleaned)) {
-    const gs1 = parseGs1(cleaned);
+    const gs1 = parseGs1(cleaned) ?? parseGs1Partial(cleaned);
     const gtin = gs1?.gtin ? toGtin14(gs1.gtin) : null;
     if (gs1 && gtin) {
       result.gs1 = gs1;
