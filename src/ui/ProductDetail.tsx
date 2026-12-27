@@ -10,7 +10,7 @@ import { lotLabel } from "./MovementForm.tsx";
 import { MovementList } from "./MovementList.tsx";
 import { MinStockSheet } from "./MinStockSheet.tsx";
 import { AssignLotSheet } from "./AssignLotSheet.tsx";
-import { CodesEditor, NeedEditor } from "./MaterialExtras.tsx";
+import { CodesEditor, DetailsSheet, NeedEditor } from "./MaterialExtras.tsx";
 import { NicknamesCard } from "./NicknamesCard.tsx";
 import { Icon } from "./Icons.tsx";
 import { LEVEL_LABEL } from "./useInventory.ts";
@@ -27,6 +27,7 @@ export function ProductDetail({ id, onMove }: { id: string; onMove: (kind: Movem
   const [sheet, setSheet] = useState(false);
   const [assign, setAssign] = useState<{ lot: LotRow; qty: number } | null>(null);
   const [armed, setArmed] = useState(false);
+  const [details, setDetails] = useState(false);
   const reload = () => {
     void productBalances(id).then(setBal);
     void listMovements(id, 1000).then(setMoves);
@@ -97,7 +98,6 @@ export function ProductDetail({ id, onMove }: { id: string; onMove: (kind: Movem
 
       {p.status === "active" && <>
         <section className="card"><NeedEditor key={p.id} p={p} onSaved={() => void getProduct(id).then(setData)} /></section>
-        <section className="card"><CodesEditor id={p.id} unitLabel={p.unitLabel} /></section>
       </>}
 
       <NicknamesCard productId={id} productName={p.name} />
@@ -108,10 +108,14 @@ export function ProductDetail({ id, onMove }: { id: string; onMove: (kind: Movem
           {p.ref && <><dt>REF</dt><dd><code>{p.ref}</code></dd></>}
           {p.notes && <><dt>Note</dt><dd>{p.notes}</dd></>}
           <dt>Si conta in</dt><dd>{p.unitLabel}</dd>
-          <dt>In una confezione</dt><dd>{inPack ?? <span className="muted">non indicato in Notion</span>}</dd>
+          <dt>In una confezione</dt><dd>{inPack ?? <span className="muted">{p.notionPageId.startsWith("app:") ? "non indicato" : "non indicato in Notion"}</span>}</dd>
           <dt>ID interno</dt><dd className="muted">{p.id}</dd>
         </dl>
+        {p.status === "active" && p.notionPageId.startsWith("app:") && <button className="list-btn" style={{ marginTop: 12 }} onClick={() => setDetails(true)}><Icon name="matita" size={16} /> Compila i dettagli</button>}
       </section>
+
+      {p.status === "active" && <section className="card"><CodesEditor id={p.id} unitLabel={p.unitLabel} /></section>}
+      {details && <DetailsSheet p={p} unitLocked={moves.length > 0} onClose={(ch) => { setDetails(false); if (ch) void getProduct(id).then(setData); }} />}
 
 
       {assign && <AssignLotSheet p={p} lot={assign.lot} qty={assign.qty} onClose={(ch) => { setAssign(null); if (ch) reload(); }} />}

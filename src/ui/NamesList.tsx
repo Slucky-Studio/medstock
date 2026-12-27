@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { NAME_MAX, normalizeCode, unitCount } from "../domain/index.ts";
 import { allTotals } from "../storage/stockRepo.ts";
-import { CodesEditor, NeedEditor, NeedInputs, parseNeed } from "./MaterialExtras.tsx";
+import { CodesEditor, NeedEditor, NeedInputs, parseNeed, UNITS } from "./MaterialExtras.tsx";
 import { getRules, setRule } from "../storage/photoRepo.ts";
 import type { KitItem } from "../domain/index.ts";
 import { addProduct, deleteProduct, listProducts, renameProduct, restoreProduct } from "../storage/catalogRepo.ts";
@@ -11,7 +11,6 @@ import { CameraView } from "./CameraView.tsx";
 import { QtyInput } from "./QtyInput.tsx";
 import { Sheet } from "./Sheet.tsx";
 
-const UNITS = ["pezzi", "confezioni", "scatole", "sacche", "flaconi", "fiale", "aghi", "siringhe", "rotoli", "garze", "cerotti", "tappi", "deflussori", "rubinetti", "salviette", "spray"];
 const errText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 /** Impostazioni → Materiali: aggiungi, rinomina, elimina e recupera. */

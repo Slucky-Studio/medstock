@@ -1,9 +1,12 @@
 import { useEffect, useState } from "react";
 import { normalizeCode, unitCount } from "../domain/index.ts";
-import { addCode, getProduct, removeCode, setNeed } from "../storage/catalogRepo.ts";
+import { addCode, getProduct, removeCode, setDetails, setNeed } from "../storage/catalogRepo.ts";
 import { isAppCode, type CodeRow, type ProductRow } from "../storage/db.ts";
 import { CameraView } from "./CameraView.tsx";
 import { QtyInput } from "./QtyInput.tsx";
+import { Sheet } from "./Sheet.tsx";
+
+export const UNITS = ["pezzi", "confezioni", "scatole", "sacche", "flaconi", "fiale", "aghi", "siringhe", "rotoli", "garze", "cerotti", "tappi", "deflussori", "rubinetti", "salviette", "spray"];
 
 const errText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 const show = (n: number | null) => (n === null ? "" : String(n).replace(".", ","));
@@ -71,5 +74,40 @@ export function CodesEditor({ id, unitLabel }: { id: string; unitLabel: string }
         <button className="list-btn" onClick={close}>Annulla</button>
       </>}
     </div>
+  );
+}
+
+/** Dettagli dei materiali creati nell'app (quelli di Notion si cambiano in Notion). */
+export function DetailsSheet({ p, unitLocked, onClose }: { p: ProductRow; unitLocked: boolean; onClose: (changed: boolean) => void }) {
+  const [supplier, setSupplier] = useState(p.supplier ?? "");
+  const [manufacturer, setManufacturer] = useState(p.manufacturer ?? "");
+  const [ref, setRef] = useState(p.ref ?? "");
+  const [notes, setNotes] = useState(p.notes ?? "");
+  const [unitLabel, setUnit] = useState(p.unitLabel);
+  const [pack, setPack] = useState(p.packageInfo ?? 0);
+  const [err, setErr] = useState<string | null>(null);
+  const field = (label: string, value: string, set: (v: string) => void, placeholder = "") => (
+    <label className="field"><span className="lab">{label}</span><input className="text" placeholder={placeholder} value={value} onChange={(e) => set(e.target.value)} /></label>
+  );
+  const save = () => void setDetails(p.id, { supplier, manufacturer, ref, notes, unitLabel, packageInfo: pack > 1 ? pack : null }).then(() => onClose(true), (e: unknown) => setErr(errText(e)));
+  return (
+    <Sheet label="Dettagli" onClose={() => onClose(false)}>
+      <h1 style={{ fontSize: 24, fontWeight: 700 }}>Dettagli</h1>
+      {field("Fornitore", supplier, setSupplier, "es. Afir")}
+      {field("Produttore", manufacturer, setManufacturer)}
+      {field("REF", ref, setRef)}
+      {field("Note", notes, setNotes)}
+      <label className="field"><span className="lab">Si conta in</span>
+        <select className="text" disabled={unitLocked} value={unitLabel} onChange={(e) => setUnit(e.target.value)}>{UNITS.map((u) => <option key={u}>{u}</option>)}</select></label>
+      {unitLocked && <span className="muted small">L'unità non si cambia più: ci sono già movimenti.</span>}
+      <span className="muted small">In una confezione (0 = non indicato)</span>
+      <div className="big-stepper">
+        <button onClick={() => setPack(Math.max(0, pack - 1))} aria-label="Meno">−</button>
+        <div className="val"><QtyInput value={pack} onChange={setPack} label="In una confezione" /></div>
+        <button className="plus" onClick={() => setPack(pack + 1)} aria-label="Più">+</button>
+      </div>
+      {err && <div className="banner warn">{err}</div>}
+      <button className="primary big" onClick={save}>Salva</button>
+    </Sheet>
   );
 }

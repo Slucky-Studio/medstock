@@ -116,6 +116,19 @@ export async function removeCode(id: string): Promise<void> {
   if (c && isAppCode(c)) await db.codes.delete(id);
 }
 
+export interface Details { supplier: string; manufacturer: string; ref: string; notes: string; unitLabel: string; packageInfo: number | null }
+
+export async function setDetails(id: string, d: Details): Promise<void> {
+  await db.transaction("rw", db.products, db.movements, async () => {
+    const p = await db.products.get(id);
+    if (!p || !isAppOnly(p)) throw new Error("Questo materiale viene da Notion: i dettagli si cambiano lì.");
+    const clean = (v: string) => v.trim() || null;
+    const moved = (await db.movements.where("productId").equals(id).count()) > 0;
+    await db.products.update(id, { supplier: clean(d.supplier), manufacturer: clean(d.manufacturer), ref: clean(d.ref), notes: clean(d.notes),
+      unitLabel: moved ? p.unitLabel : d.unitLabel, packageInfo: d.packageInfo });
+  });
+}
+
 export async function setNeed(id: string, needPerWeek: number | null, needPerMonth: number | null): Promise<void> {
   await db.products.update(id, { needPerWeek, needPerMonth, needByUser: true });
 }
