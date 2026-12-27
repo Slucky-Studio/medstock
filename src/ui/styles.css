@@ -86,9 +86,10 @@ input.text, select.text { width: 100%; min-height: 52px; border: 0; border-radiu
 .chips::-webkit-scrollbar { display: none; }
 .chip { min-height: 38px; padding: 0 16px; border-radius: 999px; background: var(--card); font-size: 14px; font-weight: 400; white-space: nowrap; flex: none; }
 .chip.on { background: var(--azure); color: var(--azure-ink); font-weight: 500; }
-.chip { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; transition: transform .12s, box-shadow .12s, opacity .12s; }
+.chip { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; transition: opacity .15s; }
+.chips.reordering .chip:not(.dragging) { transition: transform .18s ease-out, opacity .15s; }
 .chips.reordering .chip:not(.dragging) { opacity: .7; }
-.chip.dragging { transform: scale(1.1); box-shadow: 0 0 0 2px var(--azure), 0 6px 16px rgba(0,0,0,.35); opacity: 1; position: relative; z-index: 2; }
+.chip.dragging { will-change: transform; box-shadow: 0 0 0 2px var(--azure), 0 6px 16px rgba(0,0,0,.35); opacity: 1; position: relative; z-index: 2; }
 .pill { display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; padding: 5px 12px; font-size: 13px; }
 .pill .sw { width: 9px; height: 13px; border-radius: 3px; }
 .t-red { background: var(--red-soft); color: var(--red-text); } .t-red .sw { background: var(--red); }
@@ -440,3 +441,8 @@ button.pressed, .button.pressed, select.pressed { scale: .95; filter: brightness
 .stack:has(> .medi-home) { padding-bottom: 96px; }
 .sheet { max-height: 88dvh; overflow-y: auto; }
 .sheet > * { flex: none; }
+
+/* Fila scorciatoie con il "+" sempre visibile a destra */
+.chips-row { display: flex; align-items: center; gap: 12px; }
+.chips-row > .chips { flex: 1; min-width: 0; position: relative; }
+.chips-row > .chip-add { width: 38px; min-width: 38px; padding: 0; font-size: 22px; line-height: 1; justify-content: center; }

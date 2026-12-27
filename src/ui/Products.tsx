@@ -10,6 +10,12 @@ import { LEVEL_LABEL, useInventory, type InvRow } from "./useInventory.ts";
 
 /** Elenco a mattonelle. In modalità "pick" serve a scegliere il prodotto per un carico/scarico. */
 /** `off`: fornitori e categorie spenti nel filtro avanzato. */
+/** Scorciatoie che si possono aggiungere con "+". */
+const EXTRA: Record<string, ListFilter> = {
+  "Finiti": { ...NO_FILTER, only: ["finiti"] }, "Senza scorta minima": { ...NO_FILTER, only: ["senza-minima"] }, "Senza codice": { ...NO_FILTER, only: ["senza-codice"] },
+  "Scadono in 1 mese": { ...NO_FILTER, months: 1 }, "Scadono in 3 mesi": { ...NO_FILTER, months: 3 }, "Scadono in 6 mesi": { ...NO_FILTER, months: 6 },
+};
+
 export interface ProductsUi { q: string; filter: string; off?: string[]; list?: ListFilter }
 
 export function Products({ onOpen, pickFor, initial, onUi }: {
@@ -27,7 +33,10 @@ export function Products({ onOpen, pickFor, initial, onUi }: {
   const [advanced, setAdvanced] = useState(false);
   useEffect(() => { onUi?.({ q, filter, off, list }); }, [q, filter, off, list]); // eslint-disable-line react-hooks/exhaustive-deps
   const [chipOrder, setChipOrder] = useState<string[]>([]);
-  useEffect(() => { void getSettings().then((st) => setChipOrder(st.chipOrder)); }, []);
+  const [hidden, setHidden] = useState<string[]>([]);
+  const [extra, setExtra] = useState<string[]>([]);
+  const [editChips, setEditChips] = useState(false);
+  useEffect(() => { void getSettings().then((st) => { setChipOrder(st.chipOrder); setHidden(st.chipHidden ?? []); setExtra(st.chipExtra ?? []); }); }, []);
   useEffect(() => {
     void db.codes.toArray().then((cs) => {
       const m = new Map<string, string[]>();
@@ -47,8 +56,20 @@ export function Products({ onOpen, pickFor, initial, onUi }: {
     // "In calo" e "In scadenza" compaiono solo quando c'è qualcosa (o se sono il filtro attivo).
     const status = ["Da ordinare", ...(any((r) => r.level === "calo") || filter === "In calo" ? ["In calo"] : []),
       ...(any((r) => r.expiring > 0) || filter === "In scadenza" ? ["In scadenza"] : []), "Da contare"];
-    return applyOrder([...status, ...cats, ...sups], chipOrder.map((c) => c === "Da riordinare" ? "Da ordinare" : c));
-  }, [rows, chipOrder, filter]);
+    const shown = [...[...status, ...cats, ...sups].filter((c) => !hidden.includes(c)), ...extra.filter((c) => c in EXTRA)];
+    return applyOrder(shown, chipOrder.map((c) => c === "Da riordinare" ? "Da ordinare" : c));
+  }, [rows, chipOrder, filter, hidden, extra]);
+
+  /** Tutte le scorciatoie possibili, per la finestra del "+". */
+  const choices = useMemo(() => ["Da ordinare", "In calo", "In scadenza", "Da contare",
+    ...new Set((rows ?? []).flatMap((r) => r.p.categories)), ...new Set((rows ?? []).map((r) => r.p.supplier).filter((s): s is string => !!s)), ...Object.keys(EXTRA)], [rows]);
+  const isOn = (c: string) => c in EXTRA ? extra.includes(c) : !hidden.includes(c);
+  const toggleChip = (c: string) => {
+    if (isOn(c) && filter === c) setFilter("");
+    const flip = (l: string[]) => l.includes(c) ? l.filter((x) => x !== c) : [...l, c];
+    if (c in EXTRA) { const next = flip(extra); setExtra(next); void saveSettings({ chipExtra: next }); }
+    else { const next = flip(hidden); setHidden(next); void saveSettings({ chipHidden: next }); }
+  };
 
   const groups = useMemo(() => [
     ["Fornitore", [...new Set((rows ?? []).map((r) => r.p.supplier).filter((s): s is string => !!s))].sort()],
@@ -59,7 +80,8 @@ export function Products({ onOpen, pickFor, initial, onUi }: {
   const filtered = useMemo(() => (rows ?? []).filter((r) => {
     if (pickFor === "scarico" && !(r.total && r.total > 0)) return false;
     const f = filter;
-    const okF = !f || (f === "Da ordinare" ? r.level === "riordinare" : f === "In calo" ? r.level === "calo"
+    const extraF = EXTRA[f];
+    const okF = !f || (extraF ? passesList(asRow(r), extraF, today) : f === "Da ordinare" ? r.level === "riordinare" : f === "In calo" ? r.level === "calo"
       : f === "In scadenza" ? r.expiring > 0 : f === "Da contare" ? r.level === "da-contare"
       : r.p.categories.includes(f) || r.p.supplier === f);
     return okF && passesList(asRow(r), list, today) && passesOff(r.p.supplier, r.p.categories, off) && matchesQuery(hay.get(r.p.id) ?? "", q);
@@ -77,7 +99,13 @@ export function Products({ onOpen, pickFor, initial, onUi }: {
         <button type="button" className={`adv-btn${active ? " on" : ""}`} aria-label={active ? "Filtro avanzato attivo" : "Filtro avanzato"}
           onClick={(e) => { e.preventDefault(); (document.activeElement as HTMLElement | null)?.blur?.(); setAdvanced(true); }}><Icon name="filtro" size={20} stroke={2} /></button></label>
       <ReorderChips items={filters} active={filter} onPick={setFilter}
-        onReorder={(o) => { setChipOrder(o); void saveSettings({ chipOrder: o }); }} />
+        onReorder={(o) => { setChipOrder(o); void saveSettings({ chipOrder: o }); }} onAdd={() => setEditChips(true)} />
+      {editChips && <Sheet label="Scorciatoie" onClose={() => setEditChips(false)}>
+        <h2>Scorciatoie</h2>
+        <p className="muted small" style={{ margin: 0 }}>Tocca per aggiungerle o toglierle dalla fila.</p>
+        <div className="adv-chips">{choices.map((c) => <button key={c} className={`chip${isOn(c) ? " on" : ""}`} aria-pressed={isOn(c)} onClick={() => toggleChip(c)}>{isOn(c) ? "✓ " : "+ "}{c}</button>)}</div>
+        <button className="primary big" onClick={() => setEditChips(false)}>Fatto</button>
+      </Sheet>}
       <div className="tiles">
         {filtered.map((r) => (
           <button key={r.p.id} className={`tile lv-${r.level}`} onClick={() => onOpen(r.p.id)}>

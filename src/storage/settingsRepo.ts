@@ -3,7 +3,7 @@ import { db, type ThresholdRow } from "./db.ts";
 
 export type Theme = "dark" | "light" | "auto";
 export type Background = "nero" | "scaffali" | "puntini" | "quadretti" | "onde" | "pillole";
-export interface AppSettings { theme: Theme; background: Background; name: string; /** ordine dei filtri in Prodotti */ chipOrder: string[] }
+export interface AppSettings { theme: Theme; background: Background; name: string; /** ordine dei filtri in Prodotti */ chipOrder: string[]; /** scorciatoie tolte */ chipHidden?: string[]; /** scorciatoie aggiunte */ chipExtra?: string[] }
 
 export const DEFAULT_SETTINGS: AppSettings = { theme: "dark", background: "scaffali", name: "", chipOrder: [] };
 
