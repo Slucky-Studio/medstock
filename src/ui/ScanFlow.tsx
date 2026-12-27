@@ -128,9 +128,11 @@ export function ScanFlow({ mode, onOpenProduct, onContinue, onPickList, onKits, 
           : "Inquadra un codice per aprire la scheda del prodotto."}
       </p>
 
-      {onPhoto && !session && <button className="list-btn" onClick={onPhoto}><Icon name="foto" size={18} /> {mode === "carico" ? "Carica" : "Scarica"} da una foto</button>}
+      {onKits && !session && <button className="list-btn" onClick={onKits}><Icon name="pacco" size={18} />{mode === "carico" ? "Carichi rapidi" : "Scarichi rapidi"}</button>}
 
       <CameraView onSymbols={(s) => void onSymbols(s)} badge={badge} />
+
+      {onPhoto && !session && <button className="list-btn" onClick={onPhoto}><Icon name="foto" size={18} /> {mode === "carico" ? "Carica" : "Scarica"} da una foto</button>}
 
       {choices && (
         <section className="card">
@@ -166,7 +168,6 @@ export function ScanFlow({ mode, onOpenProduct, onContinue, onPickList, onKits, 
       {mode !== "cerca"
         ? <button className="list-btn" onClick={() => onPickList(session ? null : unknownGs1.current)}><Icon name="cerca" size={18} />{session ? "Non è questo? Scegli dalla lista" : "Senza codice? Scegli dalla lista"}</button>
         : <button className="list-btn" onClick={() => onPickList(null)}><Icon name="cerca" size={18} />Non lo trova? Cerca per nome</button>}
-      {onKits && <button className="list-btn" onClick={onKits}><Icon name="pacco" size={18} />{mode === "carico" ? "Carichi rapidi" : "Scarichi rapidi"}</button>}
     </div>
   );
 }
