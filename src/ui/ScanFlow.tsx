@@ -6,6 +6,7 @@ import { lookupCode, type CodeMatch } from "../storage/catalogRepo.ts";
 import { productBalances } from "../storage/stockRepo.ts";
 import type { ProductRow } from "../storage/db.ts";
 import { Icon } from "./Icons.tsx";
+import { UnknownCodes } from "./UnknownCodes.tsx";
 
 export type ScanMode = "carico" | "scarico" | "cerca";
 
@@ -41,9 +42,11 @@ async function resolve(symbols: DecodedSymbol[]): Promise<{ found: Resolved[]; u
   return { found: [...byProduct.values()], unknown };
 }
 
-export function ScanFlow({ mode, onOpenProduct, onContinue, onPickList, onKits, onPhoto }: {
+export function ScanFlow({ mode, onPhotoFile, onOpenProduct, onContinue, onPickList, onKits, onPhoto }: {
   /** Carico o scarico: una sola foto con più materiali. */
   onPhoto?: () => void;
+  /** Solo "Scansiona": foto da leggere senza muovere nulla. */
+  onPhotoFile?: (file: File) => void;
   /** Consegne nel carico, kit pronti nello scarico. */
   onKits?: () => void;
   mode: ScanMode;
@@ -56,6 +59,8 @@ export function ScanFlow({ mode, onOpenProduct, onContinue, onPickList, onKits, 
   const [current, setCurrent] = useState<{ product: ProductRow; level: string; inStock: number } | null>(null);
   const [msg, setMsg] = useState<{ tone: "warn" | "err"; text: string } | null>(null);
   const [choices, setChoices] = useState<Resolved[] | null>(null);
+  const [unknownCodes, setUnknownCodes] = useState<string[]>([]);
+  const [adding, setAdding] = useState(false);
   const [badge, setBadge] = useState<string | null>(null);
   const unknownGs1 = useRef<{ lot: string | null; expiry: string | null } | null>(null);
   const sessionRef = useRef<ScanSession | null>(null);
@@ -72,6 +77,7 @@ export function ScanFlow({ mode, onOpenProduct, onContinue, onPickList, onKits, 
       const { found, unknown } = await resolve(symbols);
 
       if (mode === "cerca") {
+        setUnknownCodes(found.length ? [] : unknown.map((u) => u.text));
         if (found.length === 1) { onOpenProduct(found[0]!.product.id); return; }
         if (found.length > 1) { setChoices(found); setMsg(null); return; }
         setMsg({ tone: "warn", text: "Questo codice non è nel catalogo. Prova un altro codice della scatola, oppure cerca per nome." });
@@ -130,9 +136,16 @@ export function ScanFlow({ mode, onOpenProduct, onContinue, onPickList, onKits, 
 
       {onKits && !session && <button className="list-btn" onClick={onKits}><Icon name="pacco" size={18} />{mode === "carico" ? "Carichi rapidi" : "Scarichi rapidi"}</button>}
 
-      <CameraView onSymbols={(s) => void onSymbols(s)} badge={badge} />
+      <CameraView onSymbols={(s) => void onSymbols(s)} badge={badge} paused={adding} />
+
+      <UnknownCodes texts={unknownCodes} onOpenChange={setAdding} onAdded={(_t, id) => onOpenProduct(id)} />
 
       {onPhoto && !session && <button className="list-btn" onClick={onPhoto}><Icon name="foto" size={18} /> {mode === "carico" ? "Carica" : "Scarica"} da una foto</button>}
+
+      {onPhotoFile && <label className="button list-btn">
+        <Icon name="galleria" size={18} />Scatta o Scegli foto
+        <input type="file" accept="image/*" hidden onChange={(e) => { const file = e.target.files?.[0]; e.target.value = ""; if (file) onPhotoFile(file); }} />
+      </label>}
 
       {choices && (
         <section className="card">

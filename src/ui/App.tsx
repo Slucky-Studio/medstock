@@ -20,6 +20,7 @@ import { Settings } from "./Settings.tsx";
 import { NamesList } from "./NamesList.tsx";
 import { PhotoUnload } from "./PhotoUnload.tsx";
 import { PhotoLoad } from "./PhotoLoad.tsx";
+import { PhotoLook } from "./PhotoLook.tsx";
 import { MinStockList } from "./MinStockList.tsx";
 import { VoicePanel, type MediAnswer } from "./VoicePanel.tsx";
 import { Background } from "./Background.tsx";
@@ -28,7 +29,7 @@ import { Icon } from "./Icons.tsx";
 /** Navigazione a stato interno: l'URL non cambia mai (evita i problemi della fotocamera nelle PWA iOS). */
 export type Screen =
   | { name: "home" } | { name: "scan" } | { name: "products"; filter?: string } | { name: "import" }
-  | { name: "medi"; init?: MediAnswer } | { name: "history" } | { name: "settings" } | { name: "minstock" } | { name: "names" } | { name: "photo" } | { name: "photoin" }
+  | { name: "medi"; init?: MediAnswer } | { name: "history" } | { name: "settings" } | { name: "minstock" } | { name: "names" } | { name: "photo" } | { name: "photoin" } | { name: "photolook"; file: File }
   | { name: "kitpick"; type: KitType } | { name: "kitrun"; id: string } | { name: "delivery"; id: string } | { name: "kits"; type: KitType } | { name: "kitedit"; type: KitType; id: string | null }
   | { name: "scanflow"; mode: ScanMode }
   | { name: "pick"; kind: "carico" | "scarico"; gs1?: { lot: string | null; expiry: string | null } | null }
@@ -37,7 +38,7 @@ export type Screen =
 
 const TITLES: Record<Screen["name"], string> = {
   home: "", medi: "", scan: "Prova scansione", scanflow: "", products: "Materiali", import: "Importa catalogo", product: "", history: "Storico",
-  move: "", settings: "Impostazioni", minstock: "Scorte minime", names: "Materiali", photo: "Scarica da foto", photoin: "Carica da foto", kitrun: "Scarico rapido", kitpick: "", kits: "", kitedit: "", delivery: "Carico rapido", pick: "",
+  move: "", settings: "Impostazioni", minstock: "Scorte minime", names: "Materiali", photo: "Scarica da foto", photoin: "Carica da foto", photolook: "Da foto", kitrun: "Scarico rapido", kitpick: "", kits: "", kitedit: "", delivery: "Carico rapido", pick: "",
 };
 
 interface Layer { s: Screen; uid: number }
@@ -121,7 +122,7 @@ export function App() {
         {screen.name === "medi" && <VoicePanel init={screen.init} go={go} onBack={back} onClose={() => go({ name: "home" })} />}
         {screen.name === "scan" && <ScanTest onOpenProduct={(id) => go({ name: "product", id, from: screen })} />}
         {screen.name === "products" && <Products {...uiFor<ProductsUi>()} initial={(uiAt.current[i] as ProductsUi | undefined) ?? (screen.filter ? { q: "", filter: screen.filter } : undefined)} onOpen={(id) => go({ name: "product", id, from: screen })} />}
-        {screen.name === "scanflow" && <ScanFlow key={screen.mode} mode={screen.mode} onPhoto={screen.mode === "cerca" ? undefined : () => replace({ name: screen.mode === "scarico" ? "photo" : "photoin" })} onKits={screen.mode === "cerca" ? undefined : () => replace({ name: "kitpick", type: screen.mode === "carico" ? "carico" : "scarico" })}
+        {screen.name === "scanflow" && <ScanFlow key={screen.mode} mode={screen.mode} onPhotoFile={screen.mode === "cerca" ? (file) => replace({ name: "photolook", file }) : undefined} onPhoto={screen.mode === "cerca" ? undefined : () => replace({ name: screen.mode === "scarico" ? "photo" : "photoin" })} onKits={screen.mode === "cerca" ? undefined : () => replace({ name: "kitpick", type: screen.mode === "carico" ? "carico" : "scarico" })}
           onOpenProduct={(id) => replace({ name: "product", id, from: { name: "home" } })}
           onContinue={(id, prefill) => replace({ name: "move", id, kind: screen.mode === "scarico" ? "scarico" : "carico", from: { name: "home" }, prefill })}
           onPickList={(gs1) => screen.mode === "cerca" ? replace({ name: "products" }) : replace({ name: "pick", kind: screen.mode, gs1 })} />}
@@ -140,6 +141,8 @@ export function App() {
         {screen.name === "names" && <NamesList />}
         {screen.name === "photoin" && <PhotoLoad onDone={() => go({ name: "home" })} />}
         {screen.name === "photo" && <PhotoUnload onDone={() => go({ name: "home" })} />}
+        {screen.name === "photolook" && <PhotoLook file={screen.file} onFile={(file) => replace({ name: "photolook", file })}
+          onOpen={(id) => go({ name: "product", id, from: screen })} onOne={(id) => replace({ name: "product", id, from: { name: "home" } })} />}
         {screen.name === "import" && <ImportCatalog onDone={() => replace({ name: "products" })} />}
       </main>
     </>;

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { countPhotos, singularUnit, unitCount, type PhotoRead } from "../domain/index.ts";
 import { imageFileToImageData } from "../scanner/camera.ts";
 import { decode, warmUpDecoder } from "../scanner/decoder.ts";
@@ -11,6 +11,7 @@ import { ExpiryInput } from "./ExpiryInput.tsx";
 import { Icon } from "./Icons.tsx";
 import { LotSuggestions } from "./LotSuggestions.tsx";
 import { QtyInput } from "./QtyInput.tsx";
+import { UnknownCodes } from "./UnknownCodes.tsx";
 
 interface Line extends DeliveryLine { key: string; manual: boolean }
 
@@ -25,7 +26,8 @@ export function PhotoLoad({ onDone }: { onDone: () => void }) {
   const [lines, setLines] = useState<Line[]>([]);
   const [open, setOpen] = useState<string | null>(null);
   const [shots, setShots] = useState(0);
-  const [unknown, setUnknown] = useState(0);
+  const [unknown, setUnknown] = useState<string[]>([]);
+  const last = useRef<{ texts: string[]; reads: PhotoRead[] }>({ texts: [], reads: [] });
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [done, setDone] = useState<{ groupId: string; undone: boolean; lines: { key: string; name: string; text: string }[] } | null>(null);
@@ -47,18 +49,40 @@ export function PhotoLoad({ onDone }: { onDone: () => void }) {
     try {
       const res = await decode(await imageFileToImageData(file), true);
       if (!res.ok) throw new Error(`Errore di lettura: ${res.error}`);
-      const r = await readPhoto(res.symbols.map((s) => s.text));
-      setShots((n) => n + 1); setUnknown(r.unknown.length);
+      const texts = res.symbols.map((s) => s.text), r = await readPhoto(texts);
+      last.current = { texts, reads: r.reads };
+      setShots((n) => n + 1); setUnknown(r.unknown);
       if (!r.reads.length) setErr("Nessun materiale riconosciuto nella foto. Riprova più vicino e con più luce, oppure aggiungi a mano.");
       setLines((prev) => addShot(prev, r.reads));
     } catch (e) { setErr(errText(e)); }
     finally { setBusy(false); }
   };
 
+  /** Dopo aver collegato un codice si rilegge l'ultima foto e si aggiunge solo la differenza. */
+  const onAdded = async () => {
+    const before = last.current.reads, r = await readPhoto(last.current.texts);
+    last.current = { ...last.current, reads: r.reads };
+    setUnknown(r.unknown); setErr(null);
+    const was = new Map(addShot([], before).map((l) => [l.key, l.qty]));
+    setLines((ls) => {
+      const out = ls.map((l) => ({ ...l }));
+      for (const n of addShot([], r.reads)) {
+        const diff = n.qty - (was.get(n.key) ?? 0);
+        if (diff <= 0) continue;
+        const same = out.find((l) => l.key === n.key);
+        if (same) same.qty += diff; else out.push({ ...n, qty: diff });
+      }
+      return out;
+    });
+    const [p, codes, t] = await Promise.all([listProducts(), db.codes.toArray(), allTotals()]);
+    const coded = new Set(codes.map((c) => c.productId));
+    setProducts(p); setNoCode(p.filter((x) => !coded.has(x.id))); setCounted(new Set(t.keys()));
+  };
+
   const photoButton = (text: string, cls: string) => (
     <label className={`button ${cls} ${busy ? "disabled" : ""}`}>
       <Icon name="foto" size={20} />{busy ? "Leggo la foto…" : text}
-      <input type="file" accept="image/*" capture="environment" hidden disabled={busy} onChange={(e) => { void onPhoto(e.target.files?.[0]); e.target.value = ""; }} />
+      <input type="file" accept="image/*" hidden disabled={busy} onChange={(e) => { void onPhoto(e.target.files?.[0]); e.target.value = ""; }} />
     </label>
   );
 
@@ -91,9 +115,9 @@ export function PhotoLoad({ onDone }: { onDone: () => void }) {
 
   return (
     <div className="stack k-carico">
-      {!lines.length && <p className="muted" style={{ margin: 0 }}>Appoggia il materiale arrivato con le etichette in vista e scatta una foto. Poi controlli la lista.</p>}
-      {shots === 0 && photoButton("Scatta foto", "primary big")}
-      {unknown > 0 && <div className="banner warn">{unknown === 1 ? "1 codice non riconosciuto" : `${unknown} codici non riconosciuti`} nell'ultima foto.</div>}
+      {!lines.length && <p className="muted" style={{ margin: 0 }}>Appoggia il materiale arrivato con le etichette in vista e scatta una foto, o scegline una dalla libreria. Poi controlli la lista.</p>}
+      {shots === 0 && photoButton("Scatta o Scegli foto", "primary big")}
+      <UnknownCodes texts={unknown} onAdded={() => void onAdded()} />
       {lines.length > 0 && <section className="card">
         <h2>Verranno aggiunti</h2>
         {lines.map((l) => {

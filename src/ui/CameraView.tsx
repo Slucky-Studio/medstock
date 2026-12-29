@@ -128,9 +128,9 @@ export function CameraView({ onSymbols, paused = false, badge }: {
           {running && torch !== null
             ? <button className={`cam-btn ${torch ? "on" : ""}`} onClick={toggleTorch} aria-label={torch ? "Spegni torcia" : "Accendi torcia"} aria-pressed={torch}><Icon name="torcia" size={26} /></button>
             : <span />}
-          <label className={`cam-btn ${busyPhoto ? "busy" : ""}`} aria-label="Scatta foto">
+          <label className={`cam-btn ${busyPhoto ? "busy" : ""}`} aria-label="Scatta o Scegli foto">
             <Icon name="foto" size={24} />
-            <input type="file" accept="image/*" capture="environment" hidden onChange={(e) => { void onPhoto(e.target.files?.[0]); e.target.value = ""; }} />
+            <input type="file" accept="image/*" hidden onChange={(e) => { void onPhoto(e.target.files?.[0]); e.target.value = ""; }} />
           </label>
         </div>
       </div>

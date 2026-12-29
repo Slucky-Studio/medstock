@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { companionsFor, countPhotos, unitCount, type KitItem, type KitLinePlan, type PhotoRead } from "../domain/index.ts";
 import { imageFileToImageData } from "../scanner/camera.ts";
 import { decode, warmUpDecoder } from "../scanner/decoder.ts";
@@ -9,6 +9,7 @@ import { db, type ProductRow } from "../storage/db.ts";
 import { StockError } from "../storage/stockRepo.ts";
 import { Icon } from "./Icons.tsx";
 import { QtyInput } from "./QtyInput.tsx";
+import { UnknownCodes } from "./UnknownCodes.tsx";
 
 const errText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
@@ -22,7 +23,8 @@ export function PhotoUnload({ onDone }: { onDone: () => void }) {
   const [fixed, setFixed] = useState<Record<string, number>>({});
   const [plan, setPlan] = useState<KitLinePlan[]>([]);
   const [shots, setShots] = useState(0);
-  const [unknown, setUnknown] = useState(0);
+  const [unknown, setUnknown] = useState<string[]>([]);
+  const lastTexts = useRef<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [done, setDone] = useState<{ groupId: string; undone: boolean; lines: { name: string; text: string }[] } | null>(null);
@@ -53,9 +55,10 @@ export function PhotoUnload({ onDone }: { onDone: () => void }) {
     try {
       const res = await decode(await imageFileToImageData(file), true);
       if (!res.ok) throw new Error(`Errore di lettura: ${res.error}`);
-      const r = await readPhoto(res.symbols.map((s) => s.text));
+      const texts = res.symbols.map((s) => s.text), r = await readPhoto(texts);
+      lastTexts.current = texts;
       setReads((prev) => [...prev, r.reads]);
-      setShots((n) => n + 1); setUnknown(r.unknown.length);
+      setShots((n) => n + 1); setUnknown(r.unknown);
       // Si ricontano solo i materiali presenti in questa foto: le altre correzioni restano.
       setFixed((f) => Object.fromEntries(Object.entries(f).filter(([id]) => !r.reads.some((x) => x.productId === id))));
       if (!r.reads.length) setErr("Nessun materiale riconosciuto nella foto. Riprova più vicino e con più luce, oppure aggiungi a mano.");
@@ -63,10 +66,21 @@ export function PhotoUnload({ onDone }: { onDone: () => void }) {
     finally { setBusy(false); }
   };
 
+  /** Dopo aver collegato un codice si rilegge l'ultima foto: la confezione entra subito nella lista. */
+  const onAdded = async (_text: string, productId: string) => {
+    const r = await readPhoto(lastTexts.current);
+    setReads((prev) => [...prev.slice(0, -1), r.reads]);
+    setUnknown(r.unknown); setErr(null);
+    setFixed((f) => Object.fromEntries(Object.entries(f).filter(([id]) => id !== productId)));
+    const [p, codes] = await Promise.all([listProducts(), db.codes.toArray()]);
+    const coded = new Set(codes.map((c) => c.productId));
+    setProducts(p); setNoCode(p.filter((x) => !coded.has(x.id)));
+  };
+
   const photoButton = (text: string, cls: string) => (
     <label className={`button ${cls} ${busy ? "disabled" : ""}`}>
       <Icon name="foto" size={20} />{busy ? "Leggo la foto…" : text}
-      <input type="file" accept="image/*" capture="environment" hidden disabled={busy} onChange={(e) => { void onPhoto(e.target.files?.[0]); e.target.value = ""; }} />
+      <input type="file" accept="image/*" hidden disabled={busy} onChange={(e) => { void onPhoto(e.target.files?.[0]); e.target.value = ""; }} />
     </label>
   );
 
@@ -100,8 +114,8 @@ export function PhotoUnload({ onDone }: { onDone: () => void }) {
   return (
     <div className="stack k-scarico">
       {!lines.length && <p className="muted" style={{ margin: 0 }}>Appoggia i materiali con le etichette in vista e scatta una foto. Poi controlli la lista.</p>}
-      {shots === 0 && photoButton("Scatta foto", "primary big")}
-      {unknown > 0 && <div className="banner warn">{unknown === 1 ? "1 codice non riconosciuto" : `${unknown} codici non riconosciuti`} nell'ultima foto.</div>}
+      {shots === 0 && photoButton("Scatta o Scegli foto", "primary big")}
+      <UnknownCodes texts={unknown} onAdded={(t, id) => void onAdded(t, id)} />
       {short && <div className="banner warn"><strong>Manca del materiale: non tolgo niente.</strong><span>Correggi le righe in rosso, oppure porta la quantità a 0 per saltarle.</span></div>}
       {lines.length > 0 && <section className="card">
         <h2>Verranno tolti</h2>

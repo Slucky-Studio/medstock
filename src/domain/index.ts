@@ -18,3 +18,4 @@ export * from "./stock/kit.ts";
 export * from "./voice/index.ts";
 export * from "./catalog/rename.ts";
 export * from "./stock/photo.ts";
+export * from "./codes/suggest.ts";
