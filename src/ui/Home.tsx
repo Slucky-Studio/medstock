@@ -93,12 +93,12 @@ export function Home({ go }: { go: (s: Screen) => void }) {
         </button>
 
         <div className="home-actions">
-          <button className="set-sq green" onClick={() => go({ name: "scanflow", mode: "carico" })}>
-            <span className="ic"><Icon name="piu" size={26} stroke={2.2} /></span><span className="lbl">Carica</span>
-          </button>
-          <button className="set-sq red" onClick={() => go({ name: "scanflow", mode: "scarico" })}>
-            <span className="ic"><Icon name="meno" size={26} stroke={2.2} /></span><span className="lbl">Scarica</span>
-          </button>
+          {([["carico", "in", "Carica", "pila", "piu"], ["scarico", "out", "Scarica", "pilavia", "meno"]] as const).map(([mode, dir, label, icon, sign]) => (
+            <button key={mode} className={`home-mv ${dir}`} onClick={() => go({ name: "scanflow", mode })}>
+              <span className="sign"><Icon name={sign} size={20} stroke={2.4} /></span>
+              <Icon name={icon} size={38} stroke={1.9} /><span className="lbl">{label}</span>
+            </button>
+          ))}
         </div>
         <div className="home-low">
           <button className="action-sm" onClick={() => go({ name: "scanflow", mode: "cerca" })}><Icon name="scan" /><span>Scansiona</span></button>

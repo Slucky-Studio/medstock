@@ -42,6 +42,8 @@ const P: Record<string, string> = {
   salvietta: "M4 7l8-4 8 4v10l-8 4-8-4zM8 10l8 0M8 14l6 0",
   stomia: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z",
   scatola: "M3 7h18v13H3zM3 7l3-4h12l3 4M10 11h4",
+  pila: "M3 13h8v7H3zM13 13h8v7h-8zM8 4h8v7H8z",
+  pilavia: "M3 13h8v7H3zM13 13h8v7h-8zM8 6V4h2M14 4h2v2M16 9v2h-2M10 11H8V9",
 };
 
 export const MATERIAL_ICONS = ["sacca", "flacone", "fiala", "ago", "siringa", "garza", "cerotto", "rotolo", "guanti", "tappo", "deflussore", "rubinetto", "spray", "salvietta", "stomia", "scatola"];

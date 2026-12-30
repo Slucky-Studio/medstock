@@ -263,7 +263,7 @@ input.text, select.text { width: 100%; min-height: 52px; border: 0; border-radiu
 .list-btn { width: 100%; min-height: 52px; border-radius: 26px; background: var(--card); color: var(--text); font-size: 15px; font-weight: 400; }
 
 /* Ombra leggera sulle card */
-.card, .tile, .products-card, .status-card, .action-sm, .hero, .scan-card, .set-sq, .set-btn, .sq-actions button,
+.card, .tile, .products-card, .status-card, .action-sm, .hero, .scan-card, .home-mv, .set-btn, .sq-actions button,
 .mv, .summary, .list-btn, .banner.backup-due, .searchbox, .viewer { box-shadow: var(--shadow); }
 .card .mv, .card .card { box-shadow: none; }
 
@@ -498,15 +498,12 @@ label.button.primary, label.button.list-btn { display: flex; align-items: center
 .shelf .slot > .lv-riordinare { color: var(--red-ink); }
 .shelf .slot > .lv-calo { color: var(--yellow-ink); }
 
-/* Carica e Scarica in Home: riquadro colorato con il segno nel cerchio scuro. */
 .set-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-button.set-sq { min-height: 132px; border-radius: 28px; padding: 18px; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; gap: 14px; text-align: left; font-size: 18px; font-weight: 700; }
-.set-sq .ic { flex: none; width: 50px; height: 50px; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
-button.set-sq.green { background: var(--green); color: var(--green-ink); } .set-sq.green .ic { background: var(--green-ink); color: var(--green); }
-button.set-sq.red { background: var(--red); color: var(--red-ink); } .set-sq.red .ic { background: var(--red-ink); color: var(--red); }
-.home-actions button.set-sq { min-height: 0; padding: 12px; gap: 6px; justify-content: center; align-items: center; text-align: center; }
-.home-actions .set-sq .ic { width: 46px; height: 46px; }
-.home-actions .lbl { font-size: 24px; }
+.home-actions button.home-mv { position: relative; min-height: 0; padding: 12px; border-radius: 28px; flex-direction: column; justify-content: center; gap: 8px; }
+.home-actions .lbl { font-size: 22px; font-weight: 700; }
+.home-mv .sign { position: absolute; top: 10px; right: 10px; width: 36px; height: 36px; border-radius: 18px; display: flex; align-items: center; justify-content: center; }
+.home-mv.in > svg { color: var(--green-text); } .home-mv.in .sign { background: var(--green-ink); color: var(--green); }
+.home-mv.out > svg { color: var(--red-text); } .home-mv.out .sign { background: var(--red-ink); color: var(--red); }
 
 /* Stile "Trasparente" (Impostazioni → Aspetto): vale per tutta l'app.
    Niente backdrop-filter: con tante card rallenterebbe l'iPhone. Il velo del colore di fondo lascia appena intravedere i disegni.
@@ -521,15 +518,15 @@ button.set-sq.red { background: var(--red); color: var(--red-ink); } .set-sq.red
 :root[data-theme="light"][data-cards="trasparente"] {
   --card: rgba(255, 255, 255, .7); --card-flat: color-mix(in srgb, #FFFFFF 70%, var(--bg)); --card-2: rgba(17, 19, 23, .06);
 }
-[data-cards="trasparente"] :is(.card, .tile, .status-card, .action-sm, .searchbox, .list-btn, .round-btn, .mv, .set-btn, .sq-actions .neutral, .chip) { border: 1px solid var(--edge); }
+[data-cards="trasparente"] :is(.card, .tile, .status-card, .action-sm, .searchbox, .list-btn, .round-btn, .mv, .set-btn, .home-mv, .sq-actions .neutral, .chip) { border: 1px solid var(--edge); }
 [data-cards="trasparente"] :is(.sheet, .swipe-body, .date-clear) { background: var(--card-flat) !important; }
 [data-cards="trasparente"] :is(.order-row.held, .preset.dragging, .preset.dragging .swipe-body, .chip.dragging:not(.on)) { background: color-mix(in srgb, var(--text) 16%, var(--bg)) !important; }
 [data-cards="trasparente"] .preset.dragging { box-shadow: 0 12px 26px rgba(0, 0, 0, .55); }
 [data-cards="trasparente"] :is(.products-card, .hero, .scan-card, .primary, .chip.on, .seg button.on, .adv-btn.on, .icon-grid button.on, .round-btn.ai, .big-stepper .plus, .lot-edit.strong, .voice-choice button.on, .banner.update, .tag, .medi-ic, .medi-home) { --tint: var(--azure); --ink: var(--azure-text); }
-[data-cards="trasparente"] :is(button.go, .set-sq.green, .confirm-in, .stepper .plus, .resume, .toast) { --tint: var(--green); --ink: var(--green-text); }
-[data-cards="trasparente"] :is(button.stop, .set-sq.red, .confirm-out, .k-scarico .stepper .plus, .k-scarico .card .big-stepper .plus, .tile.lv-riordinare, .hero.h-riordinare, .danger.solid, .swipe-del) { --tint: var(--red); --ink: var(--red-text); }
+[data-cards="trasparente"] :is(button.go, .confirm-in, .stepper .plus, .resume, .toast) { --tint: var(--green); --ink: var(--green-text); }
+[data-cards="trasparente"] :is(button.stop, .confirm-out, .k-scarico .stepper .plus, .k-scarico .card .big-stepper .plus, .tile.lv-riordinare, .hero.h-riordinare, .danger.solid, .swipe-del) { --tint: var(--red); --ink: var(--red-text); }
 [data-cards="trasparente"] :is(.confirm-fix, .tile.lv-calo, .hero.h-calo, .voice-warn button) { --tint: var(--yellow); --ink: var(--yellow-text); }
-[data-cards="trasparente"] :is(.products-card, .hero, .scan-card, .primary, .chip.on, .set-sq, .seg button.on, .adv-btn.on, .icon-grid button.on, .round-btn.ai, .big-stepper .plus, .lot-edit.strong, .voice-choice button.on, .banner.update, .tag, .medi-ic, button.go, button.stop, .confirm-in, .confirm-out, .confirm-fix, .stepper .plus, .tile.lv-riordinare, .tile.lv-calo, .danger.solid, .voice-warn button) {
+[data-cards="trasparente"] :is(.products-card, .hero, .scan-card, .primary, .chip.on, .seg button.on, .adv-btn.on, .icon-grid button.on, .round-btn.ai, .big-stepper .plus, .lot-edit.strong, .voice-choice button.on, .banner.update, .tag, .medi-ic, button.go, button.stop, .confirm-in, .confirm-out, .confirm-fix, .stepper .plus, .tile.lv-riordinare, .tile.lv-calo, .danger.solid, .voice-warn button) {
   background: color-mix(in srgb, color-mix(in srgb, var(--tint) 26%, var(--bg)) 77%, transparent) !important;
   color: var(--ink) !important; border: 1px solid color-mix(in srgb, var(--tint) 38%, transparent) !important;
 }
