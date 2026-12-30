@@ -98,9 +98,9 @@ export function Settings({ go }: { go: (s: Screen) => void }) {
 
       <div className="set-grid">
         {([["azure", "scatola", "Materiali", { name: "names" }], ["yellow", "soglia", "Scorte minime", { name: "minstock" }],
-          ["green", "piu", "Carichi", { name: "movehub", type: "carico" }], ["red", "meno", "Scarichi", { name: "movehub", type: "scarico" }]] as const).map(([color, icon, label, to]) => (
+          ["green", "pila", "Carichi", { name: "movehub", type: "carico" }], ["red", "pilavia", "Scarichi", { name: "movehub", type: "scarico" }]] as const).map(([color, icon, label, to]) => (
           <button key={label} className={`set-btn ${color}`} onClick={() => go(to)}>
-            <Icon name={icon} size={28} stroke={icon === "piu" || icon === "meno" ? 2.2 : 1.8} />
+            <Icon name={icon} size={28} stroke={1.8} />
             <span className="lbl">{label}{label === "Scorte minime" && mins && <small>{mins.set} su {mins.all}</small>}</span>
           </button>
         ))}

@@ -126,8 +126,8 @@ export function ProductDetail({ id, onMove, onAutos }: { id: string; onMove: (ki
       {p.status === "active" && (total === undefined
         ? <button className="go big" onClick={() => onMove("inventario")}><Icon name="pacco" />Inventario iniziale</button>
         : <div className="sq-actions">
-            <button className="go" onClick={() => onMove("carico")}><span className="ic"><Icon name="piu" size={22} stroke={2.6} /></span>Carica</button>
-            <button className="stop" onClick={() => onMove("scarico")} disabled={total === 0}><span className="ic"><Icon name="meno" size={22} stroke={2.6} /></span>Scarica</button>
+            <button className="go" onClick={() => onMove("carico")}><Icon name="pila" size={34} stroke={2} />Carica</button>
+            <button className="stop" onClick={() => onMove("scarico")} disabled={total === 0}><Icon name="pilavia" size={34} stroke={2} />Scarica</button>
             <button className="neutral" onClick={() => onMove("rettifica")}><span className="ic"><Icon name="correggi" size={28} /></span>Correggi<br />giacenza</button>
           </div>)}
 
