@@ -157,5 +157,5 @@ function TileState({ r, byExpiry, today, warnDays }: { r: InvRow; byExpiry: bool
   if (!a) return <span className="tile-state">{state ?? LEVEL_LABEL[r.level]}</span>;
   const tone = autonomyTone(a.days, warnDays);
   if (!state && (r.level === "ok" || r.level === "senza-soglia")) return <span className="tile-state">{a.days < 1 ? <b className={tone}>finisce oggi</b> : <>a posto <b className={tone}>per {lasts(a.days)}</b></>}</span>;
-  return <span className="tile-state">{state ?? LEVEL_LABEL[r.level]}<br /><b className={tone}>{a.days < 1 ? "finisce oggi" : `per ${lasts(a.days)}`}</b></span>;
+  return <span className="tile-state">{state ?? LEVEL_LABEL[r.level]}<br />{a.days < 1 ? <b className={tone}>finisce oggi</b> : <>a posto <b className={tone}>per {lasts(a.days)}</b></>}</span>;
 }

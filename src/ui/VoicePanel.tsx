@@ -149,8 +149,8 @@ export function VoicePanel({ init, go, onBack, onClose }: {
             onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void run(); } }} />
           <button className="primary big" disabled={busy || !data} onClick={() => void run()}>Chiedi a Medi</button>
         {view.kind === "idle" && <div className="duo">
-          <button className="list-btn" onClick={() => go({ name: "photoin" })}><Icon name="foto" size={18} /> Carica da foto</button>
-          <button className="list-btn" onClick={() => go({ name: "photo" })}><Icon name="foto" size={18} /> Scarica da foto</button>
+          <button className="list-btn ph-in" onClick={() => go({ name: "photoin" })}><Icon name="foto" size={18} /> Carica da foto</button>
+          <button className="list-btn ph-out" onClick={() => go({ name: "photo" })}><Icon name="foto" size={18} /> Scarica da foto</button>
         </div>}
         {err && <div className="banner err" role="alert">{err}</div>}
         {view.kind === "message" && <div className="banner warn" role="status">{view.text}</div>}

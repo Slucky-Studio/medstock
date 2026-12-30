@@ -30,7 +30,7 @@ import { Icon } from "./Icons.tsx";
 /** Navigazione a stato interno: l'URL non cambia mai (evita i problemi della fotocamera nelle PWA iOS). */
 export type Screen =
   | { name: "home" } | { name: "scan" } | { name: "products"; filter?: string } | { name: "import" }
-  | { name: "medi"; init?: MediAnswer } | { name: "history" } | { name: "settings" } | { name: "minstock" } | { name: "names" } | { name: "photo" } | { name: "photoin" } | { name: "autos"; type?: "carico" | "scarico"; productId?: string }
+  | { name: "medi"; init?: MediAnswer } | { name: "history" } | { name: "settings" } | { name: "minstock" } | { name: "names" } | { name: "photo" } | { name: "photoin" } | { name: "movehub"; type: KitType } | { name: "autos"; type?: "carico" | "scarico"; productId?: string }
   | { name: "kitpick"; type: KitType } | { name: "kitrun"; id: string } | { name: "delivery"; id: string } | { name: "kits"; type: KitType } | { name: "kitedit"; type: KitType; id: string | null }
   | { name: "scanflow"; mode: ScanMode }
   | { name: "pick"; kind: "carico" | "scarico"; gs1?: { lot: string | null; expiry: string | null } | null }
@@ -39,7 +39,7 @@ export type Screen =
 
 const TITLES: Record<Screen["name"], string> = {
   home: "", medi: "", scan: "Prova scansione", scanflow: "", products: "Materiali", import: "Importa catalogo", product: "", history: "Storico",
-  move: "", settings: "Impostazioni", minstock: "Scorte minime", names: "Materiali", photo: "Scarica da foto", photoin: "Carica da foto", autos: "Automatismi", kitrun: "Scarico rapido", kitpick: "", kits: "", kitedit: "", delivery: "Carico rapido", pick: "",
+  move: "", settings: "Impostazioni", minstock: "Scorte minime", names: "Materiali", photo: "Scarica da foto", photoin: "Carica da foto", autos: "Automatismi", movehub: "", kitrun: "Scarico rapido", kitpick: "", kits: "", kitedit: "", delivery: "Carico rapido", pick: "",
 };
 
 interface Layer { s: Screen; uid: number }
@@ -112,6 +112,7 @@ export function App() {
       : screen.name === "scanflow" ? (screen.mode === "carico" ? "Carica" : screen.mode === "scarico" ? "Scarica" : "Scansiona")
       : screen.name === "kits" || screen.name === "kitpick" ? (screen.type === "carico" ? "Carichi rapidi" : "Scarichi rapidi")
       : screen.name === "kitedit" ? (screen.type === "carico" ? "Carico rapido" : "Scarico rapido")
+      : screen.name === "movehub" ? (screen.type === "carico" ? "Carichi" : "Scarichi")
       : screen.name === "autos" && screen.type ? (screen.type === "carico" ? "Carichi automatici" : "Scarichi automatici")
       : TITLES[screen.name];
     return <>
@@ -151,6 +152,14 @@ export function App() {
         {screen.name === "names" && <NamesList />}
         {screen.name === "photoin" && <PhotoLoad onDone={() => go({ name: "home" })} />}
         {screen.name === "photo" && <PhotoUnload onDone={() => go({ name: "home" })} />}
+        {screen.name === "movehub" && <div className="stack">
+          {([["kits", "rapidi"], ["autos", "automatici"]] as const).map(([name, kind]) => (
+            <button key={name} className="card kit-card" onClick={() => go({ name, type: screen.type })}>
+              <span className={`kit-ic ${screen.type === "carico" ? "in" : "out"}`}><Icon name={name === "kits" ? "rapido" : "automatico"} size={28} /></span>
+              <span className="kit-card-t"><b>{screen.type === "carico" ? "Carichi" : "Scarichi"} {kind}</b></span><span className="muted">›</span>
+            </button>
+          ))}
+        </div>}
         {screen.name === "autos" && <Autos type={screen.type} productId={screen.productId} />}
         {screen.name === "import" && <ImportCatalog onDone={() => replace({ name: "products" })} />}
       </main>

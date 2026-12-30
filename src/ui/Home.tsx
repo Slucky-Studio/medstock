@@ -83,7 +83,7 @@ export function Home({ go }: { go: (s: Screen) => void }) {
 
       {rows.length > 0 && <>
         <button className="products-card" onClick={() => go({ name: "products" })}>
-          <div className="pc-head"><span>Materiali</span><span className="pc-arrow"><Icon name="freccia" size={18} stroke={2} /></span></div>
+          <div className="pc-head"><span>Materiali</span><span className="pc-arrow"><Icon name="scatola" size={22} /></span></div>
           <div className="pc-stats">
             <div><b>{rows.length}</b><span>in tutto</span></div>
             <div><b>{c.riordinare}</b><span>da ordinare</span></div>
@@ -93,11 +93,11 @@ export function Home({ go }: { go: (s: Screen) => void }) {
         </button>
 
         <div className="home-actions">
-          <button className="action-sq in" onClick={() => go({ name: "scanflow", mode: "carico" })}>
-            <span className="ic"><Icon name="pacco" size={30} /></span><span className="sign" aria-hidden="true">+</span><span className="lbl">Carica</span>
+          <button className="set-sq green" onClick={() => go({ name: "scanflow", mode: "carico" })}>
+            <span className="ic"><Icon name="piu" size={26} stroke={2.2} /></span><span className="lbl">Carica</span>
           </button>
-          <button className="action-sq out" onClick={() => go({ name: "scanflow", mode: "scarico" })}>
-            <span className="ic"><Icon name="esci" size={30} /></span><span className="sign" aria-hidden="true">−</span><span className="lbl">Scarica</span>
+          <button className="set-sq red" onClick={() => go({ name: "scanflow", mode: "scarico" })}>
+            <span className="ic"><Icon name="meno" size={26} stroke={2.2} /></span><span className="lbl">Scarica</span>
           </button>
         </div>
         <div className="home-low">

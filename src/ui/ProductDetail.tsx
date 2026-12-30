@@ -8,6 +8,7 @@ import type { MovementRow, LotRow } from "../storage/db.ts";
 import { isExpired, isExpiringSoon, packContents, productLevel, ringFill } from "../domain/index.ts";
 import type { MovementKind } from "./MovementForm.tsx";
 import { lotLabel } from "./MovementForm.tsx";
+import { Sheet } from "./Sheet.tsx";
 import { MovementList } from "./MovementList.tsx";
 import { MinStockSheet } from "./MinStockSheet.tsx";
 import { AssignLotSheet } from "./AssignLotSheet.tsx";
@@ -34,6 +35,7 @@ export function ProductDetail({ id, onMove, onAutos }: { id: string; onMove: (ki
   const [assign, setAssign] = useState<{ lot: LotRow; qty: number } | null>(null);
   const [armed, setArmed] = useState(false);
   const [details, setDetails] = useState(false);
+  const [allMoves, setAllMoves] = useState(false);
   const [moving, setMoving] = useState(false);
   const [order, setOrder] = useState(() => cardOrder(undefined));
   const [autos, setAutos] = useState<Auto[]>([]);
@@ -81,7 +83,8 @@ export function ProductDetail({ id, onMove, onAutos }: { id: string; onMove: (ki
         </section>
       ),
     movimenti: moves.length > 0 && (
-        <section className="card"><h2>Ultimi movimenti ({moves.length})</h2><MovementList rows={moves} lots={lots} pageSize={10} />
+        <section className="card"><h2>Ultimi movimenti ({moves.length})</h2><MovementList rows={moves.slice(0, 3)} lots={lots} pageSize={3} />
+          {moves.length > 3 && <button style={{ width: "100%", marginTop: 12 }} onClick={() => setAllMoves(true)}>Vedi tutti</button>}
           <button className={`danger ${armed ? "solid" : ""}`} style={{ width: "100%", marginTop: 12 }} onClick={onReset}>{armed ? "Tocca di nuovo per azzerare" : "Azzera"}</button></section>
       ),
     fabbisogno: p.status === "active" && <section className="card"><NeedEditor key={p.id} p={p} onSaved={() => { void getProduct(id).then(setData); requestRefresh(); }} /></section>,
@@ -123,9 +126,9 @@ export function ProductDetail({ id, onMove, onAutos }: { id: string; onMove: (ki
       {p.status === "active" && (total === undefined
         ? <button className="go big" onClick={() => onMove("inventario")}><Icon name="pacco" />Inventario iniziale</button>
         : <div className="sq-actions">
-            <button className="go" onClick={() => onMove("carico")}><Icon name="pacco" size={26} />Carica</button>
-            <button className="stop" onClick={() => onMove("scarico")} disabled={total === 0}><Icon name="esci" size={26} />Scarica</button>
-            <button className="neutral" onClick={() => onMove("rettifica")}><Icon name="correggi" size={26} />Correggi<br />giacenza</button>
+            <button className="go" onClick={() => onMove("carico")}><span className="ic"><Icon name="piu" size={22} stroke={2.6} /></span>Carica</button>
+            <button className="stop" onClick={() => onMove("scarico")} disabled={total === 0}><span className="ic"><Icon name="meno" size={22} stroke={2.6} /></span>Scarica</button>
+            <button className="neutral" onClick={() => onMove("rettifica")}><span className="ic"><Icon name="correggi" size={28} /></span>Correggi<br />giacenza</button>
           </div>)}
 
       {autos.map((a) => <button key={a.id} className="list-btn" onClick={onAutos}><Icon name="storico" size={16} /> {a.type === "scarico" ? "Scarico" : "Carico"} automatico: {a.type === "scarico" ? "−" : "+"}{a.items.find((i) => i.productId === id)?.qty} {everyText(a.everyWeeks)} · {a.paused ? "in pausa" : dayText(a.nextDate)}</button>)}
@@ -133,6 +136,10 @@ export function ProductDetail({ id, onMove, onAutos }: { id: string; onMove: (ki
       {order.map((c) => <Fragment key={c}>{cards[c]}</Fragment>)}
       <button className="list-btn" onClick={() => setMoving(true)}>≡ Sposta le card</button>
       {moving && <CardOrderSheet order={order} onChange={(o) => { setOrder(o); void saveSettings({ cardOrder: o }); }} onClose={() => setMoving(false)} />}
+      {allMoves && <Sheet label="Ultimi movimenti" onClose={() => setAllMoves(false)}>
+        <h1 style={{ fontSize: 24, fontWeight: 700, margin: 0 }}>Movimenti</h1>
+        <MovementList rows={moves} lots={lots} pageSize={30} />
+      </Sheet>}
       {details && <DetailsSheet p={p} unitLocked={moves.length > 0} onClose={(ch) => { setDetails(false); if (ch) void getProduct(id).then(setData); }} />}
 
 

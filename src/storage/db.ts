@@ -26,6 +26,8 @@ export interface ProductRow {
   packageInfo: number | null;
   /** Icona del tipo di materiale (dal catalogo). */
   icon?: string | null;
+  /** Presente solo se l'utente ha scelto un'altra icona: è quella del catalogo, e le reimportazioni aggiornano questa. */
+  catalogIcon?: string | null;
   status: "active" | "archived" | "deleted";
   fingerprint: string;
   catalogUpdatedAt: string;

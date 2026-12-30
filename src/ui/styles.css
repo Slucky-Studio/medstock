@@ -129,12 +129,6 @@ input.text, select.text { width: 100%; min-height: 52px; border: 0; border-radiu
 .products-card .pc-arrow { width: 40px; height: 40px; border-radius: 20px; background: var(--azure-ink); color: var(--azure); display: flex; align-items: center; justify-content: center; }
 .pc-stats { display: flex; gap: 20px; }
 .pc-stats div { display: flex; flex-direction: column; } .pc-stats b { font-size: 34px; line-height: 1; } .pc-stats span { font-size: 13px; }
-.action-sq { aspect-ratio: 1 / 1; border-radius: 28px; padding: 20px; flex-direction: column; justify-content: space-between; align-items: flex-start; position: relative; font-weight: 700; }
-.action-sq .ic { width: 66px; height: 66px; border-radius: 28px; display: flex; align-items: center; justify-content: center; }
-.action-sq .sign { position: absolute; top: 16px; right: 16px; width: 40px; height: 40px; border-radius: 20px; display: flex; align-items: center; justify-content: center; font-size: 28px; font-weight: 500; line-height: 1; }
-.action-sq .lbl { font-size: 24px; }
-.action-sq.in { background: var(--green); color: var(--green-ink); } .action-sq.in .ic { background: rgba(6, 42, 22, .12); } .action-sq.in .sign { background: var(--green-ink); color: var(--green); }
-.action-sq.out { background: var(--red); color: var(--red-ink); } .action-sq.out .ic { background: rgba(59, 7, 9, .12); } .action-sq.out .sign { background: var(--red-ink); color: var(--red); }
 .action-sm { height: 108px; border-radius: 28px; padding: 18px; flex-direction: column; justify-content: space-between; align-items: flex-start; background: var(--card); color: var(--text); font-size: 17px; }
 .action-sm svg { color: var(--azure-text); }
 
@@ -269,7 +263,7 @@ input.text, select.text { width: 100%; min-height: 52px; border: 0; border-radiu
 .list-btn { width: 100%; min-height: 52px; border-radius: 26px; background: var(--card); color: var(--text); font-size: 15px; font-weight: 400; }
 
 /* Ombra leggera sulle card */
-.card, .tile, .products-card, .status-card, .action-sq, .action-sm, .hero, .scan-card, .sq-actions button,
+.card, .tile, .products-card, .status-card, .action-sm, .hero, .scan-card, .set-sq, .set-btn, .sq-actions button,
 .mv, .summary, .list-btn, .banner.backup-due, .searchbox, .viewer { box-shadow: var(--shadow); }
 .card .mv, .card .card { box-shadow: none; }
 
@@ -345,8 +339,8 @@ button.kit-name { background: none !important; padding: 0; min-height: 44px; jus
 
 /* Scelta della consegna o del kit */
 button.kit-card { display: grid; grid-template-columns: 54px minmax(0, 1fr) auto; gap: 14px; align-items: center; text-align: left; min-height: 86px; width: 100%; color: var(--text); background: var(--card); font-weight: 400; }
-.kit-ic { width: 54px; height: 54px; border-radius: 18px; display: flex; align-items: center; justify-content: center; }
-.kit-ic.in { background: var(--green); color: var(--green-ink); } .kit-ic.out { background: var(--red); color: var(--red-ink); }
+.kit-ic { width: 54px; height: 54px; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+.kit-ic.in { color: var(--green-text); } .kit-ic.out { color: var(--red-text); }
 .kit-card-t { display: flex; flex-direction: column; gap: 2px; } .kit-card-t b { font-size: 19px; }
 
 /* Riga che scorre a sinistra per mostrare Elimina */
@@ -497,10 +491,66 @@ label.button.primary, label.button.list-btn { display: flex; align-items: center
 .home .in-status { padding-top: 8px; gap: 0; }
 .home .in-status .lasts-row { min-height: 30px; }
 .home-actions { flex: 1 1 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; min-height: 116px; }
-.home .action-sq { aspect-ratio: auto; min-height: 0; }
-.home-low { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 64px; gap: 10px; }
+.home .home-low { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 64px; gap: 10px; }
 .home-low .action-sm { height: 64px; flex-direction: row; justify-content: center; align-items: center; gap: 8px; padding: 0 8px; border-radius: 24px; font-size: 16px; }
 .home .medi-home { right: 18px; bottom: max(calc(env(safe-area-inset-bottom) - 8px), 12px); }
 .shelf .slot > span { display: flex; align-items: center; justify-content: center; }
 .shelf .slot > .lv-riordinare { color: var(--red-ink); }
 .shelf .slot > .lv-calo { color: var(--yellow-ink); }
+
+/* Carica e Scarica in Home: riquadro colorato con il segno nel cerchio scuro. */
+.set-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+button.set-sq { min-height: 132px; border-radius: 28px; padding: 18px; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; gap: 14px; text-align: left; font-size: 18px; font-weight: 700; }
+.set-sq .ic { flex: none; width: 50px; height: 50px; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+button.set-sq.green { background: var(--green); color: var(--green-ink); } .set-sq.green .ic { background: var(--green-ink); color: var(--green); }
+button.set-sq.red { background: var(--red); color: var(--red-ink); } .set-sq.red .ic { background: var(--red-ink); color: var(--red); }
+.home-actions button.set-sq { min-height: 0; padding: 12px; gap: 6px; justify-content: center; align-items: center; text-align: center; }
+.home-actions .set-sq .ic { width: 46px; height: 46px; }
+.home-actions .lbl { font-size: 24px; }
+
+/* Stile "Trasparente" (Impostazioni → Aspetto): vale per tutta l'app.
+   Niente backdrop-filter: con tante card rallenterebbe l'iPhone. Il velo del colore di fondo lascia appena intravedere i disegni.
+   --card-flat è lo stesso colore ma coprente, per ciò che sta sopra altro contenuto. */
+:root[data-cards="trasparente"] {
+  --card: color-mix(in srgb, color-mix(in srgb, var(--text) 9%, var(--bg)) 75%, transparent);
+  --card-flat: color-mix(in srgb, var(--text) 6.75%, var(--bg));
+  --card-2: color-mix(in srgb, var(--text) 9%, transparent);
+  --edge: color-mix(in srgb, var(--text) 14%, transparent);
+  --veil: var(--card);
+}
+:root[data-theme="light"][data-cards="trasparente"] {
+  --card: rgba(255, 255, 255, .7); --card-flat: color-mix(in srgb, #FFFFFF 70%, var(--bg)); --card-2: rgba(17, 19, 23, .06);
+}
+[data-cards="trasparente"] :is(.card, .tile, .status-card, .action-sm, .searchbox, .list-btn, .round-btn, .mv, .set-btn, .sq-actions .neutral, .chip) { border: 1px solid var(--edge); }
+[data-cards="trasparente"] :is(.sheet, .swipe-body, .date-clear) { background: var(--card-flat) !important; }
+[data-cards="trasparente"] :is(.order-row.held, .preset.dragging, .preset.dragging .swipe-body, .chip.dragging:not(.on)) { background: color-mix(in srgb, var(--text) 16%, var(--bg)) !important; }
+[data-cards="trasparente"] .preset.dragging { box-shadow: 0 12px 26px rgba(0, 0, 0, .55); }
+[data-cards="trasparente"] :is(.products-card, .hero, .scan-card, .primary, .chip.on, .seg button.on, .adv-btn.on, .icon-grid button.on, .round-btn.ai, .big-stepper .plus, .lot-edit.strong, .voice-choice button.on, .banner.update, .tag, .medi-ic, .medi-home) { --tint: var(--azure); --ink: var(--azure-text); }
+[data-cards="trasparente"] :is(button.go, .set-sq.green, .confirm-in, .stepper .plus, .resume, .toast) { --tint: var(--green); --ink: var(--green-text); }
+[data-cards="trasparente"] :is(button.stop, .set-sq.red, .confirm-out, .k-scarico .stepper .plus, .k-scarico .card .big-stepper .plus, .tile.lv-riordinare, .hero.h-riordinare, .danger.solid, .swipe-del) { --tint: var(--red); --ink: var(--red-text); }
+[data-cards="trasparente"] :is(.confirm-fix, .tile.lv-calo, .hero.h-calo, .voice-warn button) { --tint: var(--yellow); --ink: var(--yellow-text); }
+[data-cards="trasparente"] :is(.products-card, .hero, .scan-card, .primary, .chip.on, .set-sq, .seg button.on, .adv-btn.on, .icon-grid button.on, .round-btn.ai, .big-stepper .plus, .lot-edit.strong, .voice-choice button.on, .banner.update, .tag, .medi-ic, button.go, button.stop, .confirm-in, .confirm-out, .confirm-fix, .stepper .plus, .tile.lv-riordinare, .tile.lv-calo, .danger.solid, .voice-warn button) {
+  background: color-mix(in srgb, color-mix(in srgb, var(--tint) 26%, var(--bg)) 77%, transparent) !important;
+  color: var(--ink) !important; border: 1px solid color-mix(in srgb, var(--tint) 38%, transparent) !important;
+}
+/* Questi stanno sopra altro contenuto: stesso colore, ma coprente. */
+[data-cards="trasparente"] :is(.medi-home, .toast, .resume, .swipe-del, .voice-ok) {
+  background: color-mix(in srgb, var(--tint) 22%, var(--bg)) !important;
+  color: var(--ink) !important; border: 1px solid color-mix(in srgb, var(--tint) 38%, transparent) !important;
+}
+[data-cards="trasparente"] :is(.hero, .scan-card) :is(.set-min, .pack-chip, .sc-undo, .sc-chips span) { background: color-mix(in srgb, currentColor 14%, transparent) !important; color: inherit; }
+[data-cards="trasparente"] .hero .bar { background: color-mix(in srgb, currentColor 18%, transparent); }
+[data-cards="trasparente"] .hero .bar > div { background: currentColor; }
+[data-cards="trasparente"] .tile:is(.lv-riordinare, .lv-calo) .ring .track { stroke: color-mix(in srgb, currentColor 20%, transparent); }
+[data-cards="trasparente"] .stack > input.text { background: var(--card); border: 1px solid var(--edge); }
+/* Impostazioni: quattro tasti come Scansiona e Storico, colorata solo l'icona. */
+button.set-btn { min-height: 76px; border-radius: 26px; padding: 10px 8px; gap: 10px; font-size: 17px; }
+.set-btn svg { flex: none; } .set-btn .lbl { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.2; } .set-btn small { font-size: 12px; color: var(--muted); }
+.set-btn.azure svg { color: var(--azure-text); } .set-btn.yellow svg { color: var(--yellow-text); } .set-btn.green svg { color: var(--green-text); } .set-btn.red svg { color: var(--red-text); }
+/* Scheda materiale: segno nel cerchio scuro come in Home. */
+.sq-actions .ic { flex: none; width: 46px; height: 46px; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+.sq-actions .go .ic { background: var(--green-ink); color: var(--green); } .sq-actions .stop .ic { background: var(--red-ink); color: var(--red); }
+/* Imposta scorta minima: come il tasto in Impostazioni, scuro con icona gialla. */
+.list-btn.ph-in svg { color: var(--green-text); } .list-btn.ph-out svg { color: var(--red-text); }
+.sq-actions .go .ic, .sq-actions .stop .ic { width: 28px; height: 28px; }
+.sq-actions .neutral .ic { height: 28px; width: 28px; }

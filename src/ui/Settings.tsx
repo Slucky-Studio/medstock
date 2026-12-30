@@ -2,6 +2,7 @@ import { QtyInput } from "./QtyInput.tsx";
 import { DEFAULT_WARN_DAYS } from "../domain/index.ts";
 import { useRefresh } from "./useRefresh.ts";
 import { useEffect, useState } from "react";
+import { Icon } from "./Icons.tsx";
 import type { Screen } from "./App.tsx";
 import { createBackup, hasAnyData, lastBackupAt, markBackupDone, readBackupFile, restoreBackup, saveFile, type ReadResult } from "../storage/backupRepo.ts";
 import { rebuildStock } from "../storage/stockRepo.ts";
@@ -86,18 +87,24 @@ export function Settings({ go }: { go: (s: Screen) => void }) {
               <span className="pv" style={{ background: "var(--bg)" }}><PreviewBg bg={v} /></span>{l}
             </button>))}
         </div>
+        <h2 style={{ marginTop: 14 }}>Stile delle card</h2>
+        <div className="seg" role="radiogroup" aria-label="Stile delle card">
+          {([["pieno", "Pieno"], ["trasparente", "Trasparente"]] as const).map(([v, l]) =>
+            <button key={v} role="radio" aria-checked={(st.cardStyle ?? "pieno") === v} className={(st.cardStyle ?? "pieno") === v ? "on" : ""} onClick={() => void upd({ cardStyle: v })}>{l}</button>)}
+        </div>
         <h2 style={{ marginTop: 14 }}>Il tuo nome</h2>
         <input className="text" placeholder="per il saluto in Home" defaultValue={st.name} onBlur={(e) => void upd({ name: e.target.value.trim() })} />
       </section>}
 
-      <button className="list-row card" onClick={() => go({ name: "minstock" })}><b style={{ fontWeight: 500 }}>Scorte minime</b><span className="muted small">{mins ? `${mins.set} su ${mins.all} ›` : "›"}</span></button>
-
-      <button className="list-row card" onClick={() => go({ name: "names" })}><b style={{ fontWeight: 500 }}>Materiali</b><span className="muted small">›</span></button>
-
-      <button className="list-row card" onClick={() => go({ name: "kits", type: "carico" })}><b style={{ fontWeight: 500 }}>Carichi rapidi</b><span className="muted small">›</span></button>
-      <button className="list-row card" onClick={() => go({ name: "kits", type: "scarico" })}><b style={{ fontWeight: 500 }}>Scarichi rapidi</b><span className="muted small">›</span></button>
-      <button className="list-row card" onClick={() => go({ name: "autos", type: "carico" })}><b style={{ fontWeight: 500 }}>Carichi automatici</b><span className="muted small">›</span></button>
-      <button className="list-row card" onClick={() => go({ name: "autos", type: "scarico" })}><b style={{ fontWeight: 500 }}>Scarichi automatici</b><span className="muted small">›</span></button>
+      <div className="set-grid">
+        {([["azure", "scatola", "Materiali", { name: "names" }], ["yellow", "soglia", "Scorte minime", { name: "minstock" }],
+          ["green", "piu", "Carichi", { name: "movehub", type: "carico" }], ["red", "meno", "Scarichi", { name: "movehub", type: "scarico" }]] as const).map(([color, icon, label, to]) => (
+          <button key={label} className={`set-btn ${color}`} onClick={() => go(to)}>
+            <Icon name={icon} size={28} stroke={icon === "piu" || icon === "meno" ? 2.2 : 1.8} />
+            <span className="lbl">{label}{label === "Scorte minime" && mins && <small>{mins.set} su {mins.all}</small>}</span>
+          </button>
+        ))}
+      </div>
 
       {st && <section className="card">
         <h2>Avviso di autonomia</h2>

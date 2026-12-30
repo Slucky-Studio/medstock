@@ -55,7 +55,9 @@ export async function applyCatalog(catalog: CatalogFile): Promise<CatalogDiff> {
     for (const ch of diff.changed) {
       const old = await db.products.get(ch.id), fresh = toRow(ch.id, ch.incoming, now);
       const kept = old?.needByUser ? { ...fresh, needPerWeek: old.needPerWeek, needPerMonth: old.needPerMonth, needByUser: true } : fresh;
-      const row = old?.myDetails ? { ...kept, ...old.myDetails, myDetails: old.myDetails } : kept;
+      const detailed = old?.myDetails ? { ...kept, ...old.myDetails, myDetails: old.myDetails } : kept;
+      // Anche l'icona scelta dall'utente resta.
+      const row = old && old.catalogIcon !== undefined ? { ...detailed, icon: old.icon ?? null, catalogIcon: detailed.icon ?? null } : detailed;
       // Il nome scelto dall'utente resta anche dopo una nuova importazione.
       await db.products.put(old?.catalogName && old.name !== row.name ? { ...row, name: old.name, catalogName: row.name } : row);
       await replaceCodesAndPackages(ch.id, ch.incoming);
@@ -90,6 +92,15 @@ export async function renameProduct(id: string, name: string | null): Promise<vo
     if (!c.ok) throw new Error(c.error);
     if (isAppOnly(p)) { await db.products.put({ ...rest, name: c.name }); return; }
     await db.products.put(c.name === original ? { ...rest, name: original } : { ...rest, name: c.name, catalogName: original });
+  });
+}
+
+/** Cambia l'icona di un materiale; resta anche dopo una nuova importazione del catalogo. */
+export async function setIcon(id: string, icon: string): Promise<void> {
+  await db.transaction("rw", db.products, async () => {
+    const p = await db.products.get(id);
+    if (!p) throw new Error("Materiale non trovato.");
+    await db.products.put({ ...p, icon, catalogIcon: p.catalogIcon !== undefined ? p.catalogIcon : p.icon ?? null });
   });
 }
 

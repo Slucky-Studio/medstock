@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { flushSync } from "react-dom";
 
 const EDGE = 28;          // px dal bordo sinistro in cui deve iniziare il gesto
 const COMMIT = 0.33;      // frazione di larghezza oltre la quale si torna indietro
@@ -92,8 +93,18 @@ export function useEdgeSwipe(
       const speed = dx / Math.max(1, Date.now() - startT);
       if (dx > w * COMMIT || (speed > FAST && dx > 40)) {
         paint(w, true);
-        // Finita l'animazione si torna indietro; la pagina sotto viene rimessa a posto prima di essere disegnata.
-        window.setTimeout(() => { r.current.onBack(); topEl = underEl = null; unlock = requestAnimationFrame(() => { unlock = requestAnimationFrame(release); }); }, MS);
+        // Finita l'animazione, prima si sposta lo scorrimento mentre le due pagine sono ancora fisse (non si vede),
+        // e solo dopo due fotogrammi si cambia schermata: su iPhone, fatto insieme, si vedeva un lampo.
+        window.setTimeout(() => {
+          const y = r.current.underScroll();
+          document.body.style.minHeight = `${y + window.innerHeight}px`;
+          window.scrollTo(0, y);
+          unlock = requestAnimationFrame(() => { unlock = requestAnimationFrame(() => {
+            flushSync(() => r.current.onBack());
+            topEl = underEl = null;
+            unlock = requestAnimationFrame(() => { unlock = requestAnimationFrame(release); });
+          }); });
+        }, MS + 30);
       } else {
         paint(0, true);
         window.setTimeout(() => { if (!topEl) return; clear(); window.scrollTo(0, startScroll); }, MS);

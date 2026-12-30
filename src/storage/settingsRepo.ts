@@ -3,7 +3,7 @@ import { db, type ThresholdRow } from "./db.ts";
 
 export type Theme = "dark" | "light" | "auto";
 export type Background = "nero" | "scaffali" | "puntini" | "quadretti" | "onde" | "pillole";
-export interface AppSettings { theme: Theme; background: Background; name: string; /** ordine dei filtri in Prodotti */ chipOrder: string[]; /** scorciatoie tolte */ chipHidden?: string[]; /** scorciatoie aggiunte */ chipExtra?: string[]; /** ordine delle card nelle schede dei materiali */ cardOrder?: string[]; /** sotto questi giorni di autonomia si avvisa */ warnDays?: number }
+export interface AppSettings { theme: Theme; background: Background; name: string; /** ordine dei filtri in Prodotti */ chipOrder: string[]; /** scorciatoie tolte */ chipHidden?: string[]; /** scorciatoie aggiunte */ chipExtra?: string[]; /** ordine delle card nelle schede dei materiali */ cardOrder?: string[]; /** sotto questi giorni di autonomia si avvisa */ warnDays?: number; /** colori pieni o trasparenti, in tutta l'app */ cardStyle?: "pieno" | "trasparente" }
 
 export const DEFAULT_SETTINGS: AppSettings = { theme: "dark", background: "scaffali", name: "", chipOrder: [] };
 
@@ -24,6 +24,7 @@ export function applySettings(s: AppSettings): void {
   const dark = s.theme === "dark" || (s.theme === "auto" && window.matchMedia("(prefers-color-scheme: dark)").matches);
   document.documentElement.dataset.theme = dark ? "dark" : "light";
   document.documentElement.dataset.bg = s.background;
+  document.documentElement.dataset.cards = s.cardStyle ?? "pieno";
   document.querySelector('meta[name="theme-color"]')?.setAttribute("content", dark ? "#0E0F11" : "#F4F5F2");
   window.dispatchEvent(new CustomEvent("medstock-settings", { detail: s }));
 }

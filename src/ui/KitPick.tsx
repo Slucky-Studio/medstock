@@ -31,7 +31,7 @@ export function KitPick({ type, onOpen, onManage }: { type: KitType; onOpen: (id
       <p className="muted" style={{ margin: 0 }}>{del ? "Cosa è arrivato?" : "Cosa prendi?"}</p>
       {kits.map((k) => (
         <button key={k.id} className="card kit-card" onClick={() => onOpen(k.id)}>
-          <span className={`kit-ic ${del ? "in" : "out"}`}><Icon name={del ? "pacco" : "esci"} size={26} /></span>
+          <span className={`kit-ic ${del ? "in" : "out"}`}><Icon name="rapido" size={28} /></span>
           <span className="kit-card-t"><b>{k.name}</b><span className="muted small">{countLabel(k)}</span></span>
           <span className="muted">›</span>
         </button>))}

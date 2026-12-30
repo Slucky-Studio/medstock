@@ -4,12 +4,13 @@ import { allTotals } from "../storage/stockRepo.ts";
 import { CodesEditor, NeedEditor, NeedInputs, parseNeed, UNITS } from "./MaterialExtras.tsx";
 import { getRules, setRule } from "../storage/photoRepo.ts";
 import type { KitItem } from "../domain/index.ts";
-import { addProduct, deleteProduct, listProducts, renameProduct, restoreProduct } from "../storage/catalogRepo.ts";
+import { addProduct, deleteProduct, listProducts, renameProduct, restoreProduct, setIcon } from "../storage/catalogRepo.ts";
 import type { ProductRow } from "../storage/db.ts";
 import { Icon, MATERIAL_ICONS } from "./Icons.tsx";
 import { CameraView } from "./CameraView.tsx";
 import { QtyInput } from "./QtyInput.tsx";
 import { Sheet } from "./Sheet.tsx";
+import { requestRefresh } from "./useRefresh.ts";
 
 const errText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
@@ -28,8 +29,9 @@ export function NamesList() {
     <div className="stack">
       <button className="list-btn primary" onClick={() => setAdding(true)}>+ Nuovo materiale</button>
       {active.map((p) => (
-        <button key={p.id} className="list-row card" onClick={() => setOpen(p)} style={{ minHeight: 60 }}>
-          <span style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 2, textAlign: "left" }}><b style={{ fontWeight: 500 }}>{p.name}</b>
+        <button key={p.id} className="list-row card" onClick={() => setOpen(p)} style={{ minHeight: 60, gap: 14 }}>
+          <Icon name={p.icon ?? "scatola"} />
+          <span style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 2, textAlign: "left" }}><b style={{ fontWeight: 500 }}>{p.name}</b>
             {p.catalogName && <span className="muted small">nel catalogo: {p.catalogName}</span>}
             {p.notionPageId.startsWith("app:") && <span className="muted small">solo nell'app</span>}</span>
           <span className="muted"><Icon name="matita" size={17} /></span>
@@ -53,6 +55,8 @@ export function NamesList() {
 
 function NameSheet({ p, inStock, others, onClose }: { p: ProductRow; inStock: number; others: ProductRow[]; onClose: (changed: boolean) => void }) {
   const [text, setText] = useState(p.name);
+  const [icon, setIconShown] = useState(p.icon ?? "scatola");
+  const pickIcon = (i: string) => void setIcon(p.id, i).then(() => { setIconShown(i); requestRefresh(); }, (e: unknown) => setErr(errText(e)));
   const [err, setErr] = useState<string | null>(null);
   const [asking, setAsking] = useState(false);
   const save = (name: string | null) => void renameProduct(p.id, name).then(() => onClose(true), (e: unknown) => setErr(errText(e)));
@@ -65,6 +69,8 @@ function NameSheet({ p, inStock, others, onClose }: { p: ProductRow; inStock: nu
       {err && <div className="banner warn">{err}</div>}
       <button className="primary big" disabled={!text.trim() || text.trim() === p.name} onClick={() => save(text)}>Salva</button>
       {p.catalogName && <button className="list-btn" onClick={() => save(null)}>Rimetti «{p.catalogName}»</button>}
+      <span className="muted small">Icona (si salva subito)</span>
+      <div className="icon-grid">{MATERIAL_ICONS.map((i) => <button key={i} className={i === icon ? "on" : ""} aria-label={i} aria-pressed={i === icon} onClick={() => pickIcon(i)}><Icon name={i} /></button>)}</div>
       <NeedEditor p={p} />
       <CodesEditor id={p.id} unitLabel={p.unitLabel} />
       <Together id={p.id} name={p.name} others={others} />
