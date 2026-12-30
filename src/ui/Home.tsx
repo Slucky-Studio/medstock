@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import { autoNotice } from "../storage/autoRepo.ts";
+import { useRefresh } from "./useRefresh.ts";
 import type { Screen } from "./App.tsx";
 import { flushSync } from "react-dom";
 import { MediIcon } from "./MediIcon.tsx";
@@ -17,6 +19,11 @@ export function Home({ go }: { go: (s: Screen) => void }) {
     void getSettings().then((s) => setName(s.name.trim()));
     void Promise.all([lastBackupAt(), hasAnyData()]).then(([last, has]) => setDue(backupDue(last, new Date(), 30, has) ? { last } : null));
   }, []);
+
+  const [auto, setAuto] = useState({ pending: 0, done: 0, failed: 0 });
+  const loadAuto = () => void autoNotice().then(setAuto);
+  useEffect(loadAuto, []);
+  useRefresh(loadAuto);
 
   if (rows === null) return null;
   // Il campo va attivato dentro il tocco, altrimenti iOS non apre la tastiera.
@@ -56,6 +63,9 @@ export function Home({ go }: { go: (s: Screen) => void }) {
           </div>
           <div className="status-pills">
             {/* L'avviso del backup è una pillola, per non far scorrere la Home. */}
+            {auto.pending > 0 && <button className="pill t-yellow tap" onClick={() => go({ name: "autos" })}><Icon name="pacco" size={13} stroke={2.4} />{auto.pending === 1 ? "Carico da confermare" : `${auto.pending} carichi da confermare`}</button>}
+            {auto.failed > 0 && <button className="pill t-red tap" onClick={() => go({ name: "autos" })}><Icon name="storico" size={13} stroke={2.4} />Automatico non riuscito</button>}
+            {auto.done > 0 && <button className="pill t-grey tap" onClick={() => go({ name: "autos" })}><Icon name="storico" size={13} stroke={2.4} />{auto.done === 1 ? "1 scarico automatico" : `${auto.done} scarichi automatici`}</button>}
             {due && <button className="pill t-yellow tap" onClick={() => go({ name: "settings" })}><i className="sw" />Fai il backup</button>}
             {c.riordinare > 0 && <button className="pill t-red tap" onClick={() => go({ name: "products", filter: "Da ordinare" })}><Icon name="carrello" size={13} stroke={2.4} />{c.riordinare} da ordinare</button>}
             {c.calo > 0 && <button className="pill t-yellow tap" onClick={() => go({ name: "products", filter: "In calo" })}><Icon name="giu" size={13} stroke={2.4} />{c.calo} in calo</button>}

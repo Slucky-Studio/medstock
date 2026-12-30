@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState, useEffect } from "react";
 import { requestRefresh } from "./useRefresh.ts";
 import { useEdgeSwipe } from "./useEdgeSwipe.ts";
 import { usePwa } from "./usePwa.ts";
@@ -20,7 +20,8 @@ import { Settings } from "./Settings.tsx";
 import { NamesList } from "./NamesList.tsx";
 import { PhotoUnload } from "./PhotoUnload.tsx";
 import { PhotoLoad } from "./PhotoLoad.tsx";
-import { PhotoLook } from "./PhotoLook.tsx";
+import { Autos } from "./Autos.tsx";
+import { runAutos } from "../storage/autoRepo.ts";
 import { MinStockList } from "./MinStockList.tsx";
 import { VoicePanel, type MediAnswer } from "./VoicePanel.tsx";
 import { Background } from "./Background.tsx";
@@ -29,7 +30,7 @@ import { Icon } from "./Icons.tsx";
 /** Navigazione a stato interno: l'URL non cambia mai (evita i problemi della fotocamera nelle PWA iOS). */
 export type Screen =
   | { name: "home" } | { name: "scan" } | { name: "products"; filter?: string } | { name: "import" }
-  | { name: "medi"; init?: MediAnswer } | { name: "history" } | { name: "settings" } | { name: "minstock" } | { name: "names" } | { name: "photo" } | { name: "photoin" } | { name: "photolook"; file: File }
+  | { name: "medi"; init?: MediAnswer } | { name: "history" } | { name: "settings" } | { name: "minstock" } | { name: "names" } | { name: "photo" } | { name: "photoin" } | { name: "autos"; type?: "carico" | "scarico"; productId?: string }
   | { name: "kitpick"; type: KitType } | { name: "kitrun"; id: string } | { name: "delivery"; id: string } | { name: "kits"; type: KitType } | { name: "kitedit"; type: KitType; id: string | null }
   | { name: "scanflow"; mode: ScanMode }
   | { name: "pick"; kind: "carico" | "scarico"; gs1?: { lot: string | null; expiry: string | null } | null }
@@ -38,7 +39,7 @@ export type Screen =
 
 const TITLES: Record<Screen["name"], string> = {
   home: "", medi: "", scan: "Prova scansione", scanflow: "", products: "Materiali", import: "Importa catalogo", product: "", history: "Storico",
-  move: "", settings: "Impostazioni", minstock: "Scorte minime", names: "Materiali", photo: "Scarica da foto", photoin: "Carica da foto", photolook: "Da foto", kitrun: "Scarico rapido", kitpick: "", kits: "", kitedit: "", delivery: "Carico rapido", pick: "",
+  move: "", settings: "Impostazioni", minstock: "Scorte minime", names: "Materiali", photo: "Scarica da foto", photoin: "Carica da foto", autos: "Automatismi", kitrun: "Scarico rapido", kitpick: "", kits: "", kitedit: "", delivery: "Carico rapido", pick: "",
 };
 
 interface Layer { s: Screen; uid: number }
@@ -53,6 +54,14 @@ export function App() {
   const uiAt = useRef<Record<number, unknown>>({});
   const restoreTo = useRef<number | null>(null);
   const layerRefs = useRef(new Map<number, HTMLDivElement>());
+
+  // Gli automatismi dovuti si registrano all'apertura e quando l'app torna in primo piano.
+  useEffect(() => {
+    const run = () => { if (document.visibilityState === "visible") void runAutos().then((n) => { if (n) requestRefresh(); }, () => undefined); };
+    run();
+    document.addEventListener("visibilitychange", run);
+    return () => document.removeEventListener("visibilitychange", run);
+  }, []);
 
   const go = (s: Screen) => {
     scrollAt.current[depth] = window.scrollY;
@@ -103,6 +112,7 @@ export function App() {
       : screen.name === "scanflow" ? (screen.mode === "carico" ? "Carica" : screen.mode === "scarico" ? "Scarica" : "Scansiona")
       : screen.name === "kits" || screen.name === "kitpick" ? (screen.type === "carico" ? "Carichi rapidi" : "Scarichi rapidi")
       : screen.name === "kitedit" ? (screen.type === "carico" ? "Carico rapido" : "Scarico rapido")
+      : screen.name === "autos" && screen.type ? (screen.type === "carico" ? "Carichi automatici" : "Scarichi automatici")
       : TITLES[screen.name];
     return <>
       {screen.name !== "home" && screen.name !== "medi" && (
@@ -122,13 +132,13 @@ export function App() {
         {screen.name === "medi" && <VoicePanel init={screen.init} go={go} onBack={back} onClose={() => go({ name: "home" })} />}
         {screen.name === "scan" && <ScanTest onOpenProduct={(id) => go({ name: "product", id, from: screen })} />}
         {screen.name === "products" && <Products {...uiFor<ProductsUi>()} initial={(uiAt.current[i] as ProductsUi | undefined) ?? (screen.filter ? { q: "", filter: screen.filter } : undefined)} onOpen={(id) => go({ name: "product", id, from: screen })} />}
-        {screen.name === "scanflow" && <ScanFlow key={screen.mode} mode={screen.mode} onPhotoFile={screen.mode === "cerca" ? (file) => replace({ name: "photolook", file }) : undefined} onPhoto={screen.mode === "cerca" ? undefined : () => replace({ name: screen.mode === "scarico" ? "photo" : "photoin" })} onKits={screen.mode === "cerca" ? undefined : () => replace({ name: "kitpick", type: screen.mode === "carico" ? "carico" : "scarico" })}
+        {screen.name === "scanflow" && <ScanFlow key={screen.mode} mode={screen.mode} onPhoto={screen.mode === "cerca" ? undefined : () => replace({ name: screen.mode === "scarico" ? "photo" : "photoin" })} onKits={screen.mode === "cerca" ? undefined : () => replace({ name: "kitpick", type: screen.mode === "carico" ? "carico" : "scarico" })}
           onOpenProduct={(id) => replace({ name: "product", id, from: { name: "home" } })}
           onContinue={(id, prefill) => replace({ name: "move", id, kind: screen.mode === "scarico" ? "scarico" : "carico", from: { name: "home" }, prefill })}
           onPickList={(gs1) => screen.mode === "cerca" ? replace({ name: "products" }) : replace({ name: "pick", kind: screen.mode, gs1 })} />}
         {screen.name === "pick" && <Products {...uiFor<ProductsUi>()} pickFor={screen.kind} onOpen={(id) => replace({ name: "move", id, kind: screen.kind, from: { name: "home" },
           prefill: screen.gs1 ? { scans: [], lot: screen.gs1.lot, expiry: screen.gs1.expiry } : undefined })} />}
-        {screen.name === "product" && <ProductDetail key={screen.id} id={screen.id} onMove={(kind) => go({ name: "move", id: screen.id, kind, from: screen })} />}
+        {screen.name === "product" && <ProductDetail key={screen.id} id={screen.id} onAutos={() => go({ name: "autos", productId: screen.id })} onMove={(kind) => go({ name: "move", id: screen.id, kind, from: screen })} />}
         {screen.name === "move" && <MovementForm key={screen.id + screen.kind} productId={screen.id} kind={screen.kind} prefill={screen.prefill} onDone={back} />}
         {screen.name === "kitpick" && <KitPick type={screen.type} onOpen={(id) => go(screen.type === "carico" ? { name: "delivery", id } : { name: "kitrun", id })} onManage={() => go({ name: "kits", type: screen.type })} />}
         {screen.name === "kitrun" && <KitRun id={screen.id} onManage={() => go({ name: "kitedit", type: "scarico", id: screen.id })} onDone={() => go({ name: "home" })} onOpenProduct={(id) => go({ name: "product", id, from: screen })} />}
@@ -141,8 +151,7 @@ export function App() {
         {screen.name === "names" && <NamesList />}
         {screen.name === "photoin" && <PhotoLoad onDone={() => go({ name: "home" })} />}
         {screen.name === "photo" && <PhotoUnload onDone={() => go({ name: "home" })} />}
-        {screen.name === "photolook" && <PhotoLook file={screen.file} onFile={(file) => replace({ name: "photolook", file })}
-          onOpen={(id) => go({ name: "product", id, from: screen })} onOne={(id) => replace({ name: "product", id, from: { name: "home" } })} />}
+        {screen.name === "autos" && <Autos type={screen.type} productId={screen.productId} />}
         {screen.name === "import" && <ImportCatalog onDone={() => replace({ name: "products" })} />}
       </main>
     </>;

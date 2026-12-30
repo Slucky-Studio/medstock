@@ -12,6 +12,7 @@ import { Icon } from "./Icons.tsx";
 import { LotSuggestions } from "./LotSuggestions.tsx";
 import { QtyInput } from "./QtyInput.tsx";
 import { UnknownCodes } from "./UnknownCodes.tsx";
+import { ManualCode } from "./ManualCode.tsx";
 
 interface Line extends DeliveryLine { key: string; manual: boolean }
 
@@ -29,6 +30,8 @@ export function PhotoLoad({ onDone }: { onDone: () => void }) {
   const [unknown, setUnknown] = useState<string[]>([]);
   const last = useRef<{ texts: string[]; reads: PhotoRead[] }>({ texts: [], reads: [] });
   const [busy, setBusy] = useState(false);
+  const [noRead, setNoRead] = useState(false);
+  const [typing, setTyping] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [done, setDone] = useState<{ groupId: string; undone: boolean; lines: { key: string; name: string; text: string }[] } | null>(null);
 
@@ -43,17 +46,23 @@ export function PhotoLoad({ onDone }: { onDone: () => void }) {
   const patch = (key: string, x: Partial<Line>) => setLines((ls) => ls.map((l) => (l.key === key ? { ...l, ...x } : l)));
   const add = (productId: string) => { setErr(null); setLines((ls) => [...ls, { key: `${productId}|m${Date.now()}`, productId, qty: 1, lotNumber: null, expiry: null, manual: true }]); };
 
+  /** Codici letti da una foto o scritti a mano. */
+  const take = async (texts: string[]) => {
+    const r = await readPhoto(texts);
+    last.current = { texts, reads: r.reads };
+    setShots((n) => n + 1); setUnknown(r.unknown);
+    if (!r.reads.length) setErr("Nessun materiale riconosciuto nella foto. Riprova più vicino e con più luce, oppure aggiungi a mano.");
+    setLines((prev) => addShot(prev, r.reads));
+  };
+
   const onPhoto = async (file: File | undefined) => {
     if (!file) return;
     setBusy(true); setErr(null);
     try {
       const res = await decode(await imageFileToImageData(file), true);
       if (!res.ok) throw new Error(`Errore di lettura: ${res.error}`);
-      const texts = res.symbols.map((s) => s.text), r = await readPhoto(texts);
-      last.current = { texts, reads: r.reads };
-      setShots((n) => n + 1); setUnknown(r.unknown);
-      if (!r.reads.length) setErr("Nessun materiale riconosciuto nella foto. Riprova più vicino e con più luce, oppure aggiungi a mano.");
-      setLines((prev) => addShot(prev, r.reads));
+      setNoRead(!res.symbols.length);
+      await take(res.symbols.map((s) => s.text));
     } catch (e) { setErr(errText(e)); }
     finally { setBusy(false); }
   };
@@ -117,6 +126,8 @@ export function PhotoLoad({ onDone }: { onDone: () => void }) {
     <div className="stack k-carico">
       {!lines.length && <p className="muted" style={{ margin: 0 }}>Appoggia il materiale arrivato con le etichette in vista e scatta una foto, o scegline una dalla libreria. Poi controlli la lista.</p>}
       {shots === 0 && photoButton("Scatta o Scegli foto", "primary big")}
+      {noRead && <button className="list-btn" onClick={() => setTyping(true)}><Icon name="matita" size={18} />Non lo legge? Inserisci manualmente</button>}
+      {typing && <ManualCode onClose={() => setTyping(false)} onCode={(code) => { setTyping(false); setNoRead(false); setErr(null); void take([code]).then(() => setErr(null), (e: unknown) => setErr(errText(e))); }} />}
       <UnknownCodes texts={unknown} onAdded={() => void onAdded()} />
       {lines.length > 0 && <section className="card">
         <h2>Verranno aggiunti</h2>

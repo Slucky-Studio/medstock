@@ -6,14 +6,18 @@ import { Icon } from "./Icons.tsx";
 
 /** Un codice rimasto sempre inquadrato non si conta di nuovo: deve sparire per almeno questo tempo. */
 const ABSENT_MS = 1200;
+/** Dopo questo tempo senza letture si propone di scrivere il codice. */
+const STUCK_MS = 8000;
 
 /**
  * Fotocamera che si accende da sola e segnala i codici "nuovi" (comparsi nel riquadro).
  * Torcia, se l'iPhone la permette, e foto per i codici piccoli.
  */
-export function CameraView({ onSymbols, paused = false, badge }: {
+export function CameraView({ onSymbols, onManual, paused = false, badge }: {
   onSymbols: (symbols: DecodedSymbol[], source: "camera" | "foto") => void;
   paused?: boolean;
+  /** Se c'è, quando non legge compare la proposta di scrivere il codice. */
+  onManual?: () => void;
   /** Etichetta in alto a sinistra, es. "Letto ✓". */
   badge?: string | null;
 }) {
@@ -26,6 +30,9 @@ export function CameraView({ onSymbols, paused = false, badge }: {
   const cbRef = useRef(onSymbols);
   cbRef.current = onSymbols;
 
+  const [stuck, setStuck] = useState(false);
+  const readAt = useRef(Date.now());
+  const gotCode = () => { readAt.current = Date.now(); setStuck(false); };
   const [running, setRunning] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [torch, setTorchState] = useState<boolean | null>(null);
@@ -67,6 +74,13 @@ export function CameraView({ onSymbols, paused = false, badge }: {
   }, []);
 
   useEffect(() => {
+    if (!running || paused) return;
+    readAt.current = Date.now();
+    const t = setInterval(() => { if (Date.now() - readAt.current >= STUCK_MS) setStuck(true); }, 1000);
+    return () => clearInterval(t);
+  }, [running, paused]);
+
+  useEffect(() => {
     if (!running) return;
     let stop = false;
     const tick = async () => {
@@ -79,6 +93,7 @@ export function CameraView({ onSymbols, paused = false, badge }: {
           const res = await decode(img, false);
           busyRef.current = false;
           if (!stop && res.ok && res.symbols.length) {
+            gotCode();
             const now = Date.now();
             const texts = [...new Set(res.symbols.map((s) => s.text))];
             const fresh = texts.filter((t) => now - (lastSeen.current.get(t) ?? 0) > ABSENT_MS);
@@ -103,8 +118,8 @@ export function CameraView({ onSymbols, paused = false, badge }: {
     try {
       const res = await decode(await imageFileToImageData(file), true);
       if (!res.ok) setError(`Errore di lettura: ${res.error}`);
-      else if (!res.symbols.length) setError("Nessun codice trovato nella foto. Riprova più vicino e con più luce.");
-      else cbRef.current(res.symbols, "foto");
+      else if (!res.symbols.length) { setStuck(true); setError("Nessun codice trovato nella foto. Riprova più vicino e con più luce."); }
+      else { gotCode(); setError(null); cbRef.current(res.symbols, "foto"); }
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally { setBusyPhoto(false); }
@@ -136,6 +151,7 @@ export function CameraView({ onSymbols, paused = false, badge }: {
       </div>
       <canvas ref={canvasRef} hidden />
       {error && <div className="banner warn">{error}</div>}
+      {stuck && onManual && <button className="list-btn" onClick={onManual}>Non lo legge? Scrivi il codice</button>}
     </div>
   );
 }

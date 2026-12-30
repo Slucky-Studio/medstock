@@ -26,7 +26,7 @@ export function NamesList() {
   const active = rows.filter((p) => p.status === "active"), deleted = rows.filter((p) => p.status === "deleted");
   return (
     <div className="stack">
-      <button className="primary big" onClick={() => setAdding(true)}>+ Nuovo materiale</button>
+      <button className="list-btn primary" onClick={() => setAdding(true)}>+ Nuovo materiale</button>
       {active.map((p) => (
         <button key={p.id} className="list-row card" onClick={() => setOpen(p)} style={{ minHeight: 60 }}>
           <span style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 2, textAlign: "left" }}><b style={{ fontWeight: 500 }}>{p.name}</b>

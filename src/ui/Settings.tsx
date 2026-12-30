@@ -94,8 +94,10 @@ export function Settings({ go }: { go: (s: Screen) => void }) {
 
       <button className="list-row card" onClick={() => go({ name: "names" })}><b style={{ fontWeight: 500 }}>Materiali</b><span className="muted small">›</span></button>
 
-      <button className="list-row card" onClick={() => go({ name: "kits", type: "scarico" })}><b style={{ fontWeight: 500 }}>Scarichi rapidi</b><span className="muted small">›</span></button>
       <button className="list-row card" onClick={() => go({ name: "kits", type: "carico" })}><b style={{ fontWeight: 500 }}>Carichi rapidi</b><span className="muted small">›</span></button>
+      <button className="list-row card" onClick={() => go({ name: "kits", type: "scarico" })}><b style={{ fontWeight: 500 }}>Scarichi rapidi</b><span className="muted small">›</span></button>
+      <button className="list-row card" onClick={() => go({ name: "autos", type: "carico" })}><b style={{ fontWeight: 500 }}>Carichi automatici</b><span className="muted small">›</span></button>
+      <button className="list-row card" onClick={() => go({ name: "autos", type: "scarico" })}><b style={{ fontWeight: 500 }}>Scarichi automatici</b><span className="muted small">›</span></button>
 
       {st && <section className="card">
         <h2>Avviso di autonomia</h2>

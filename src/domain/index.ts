@@ -19,3 +19,4 @@ export * from "./voice/index.ts";
 export * from "./catalog/rename.ts";
 export * from "./stock/photo.ts";
 export * from "./codes/suggest.ts";
+export * from "./stock/auto.ts";

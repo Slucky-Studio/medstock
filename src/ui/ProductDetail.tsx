@@ -12,6 +12,8 @@ import { MovementList } from "./MovementList.tsx";
 import { MinStockSheet } from "./MinStockSheet.tsx";
 import { AssignLotSheet } from "./AssignLotSheet.tsx";
 import { AutonomyCard } from "./Autonomy.tsx";
+import { dayText, everyText } from "./Autos.tsx";
+import { listAutos, type Auto } from "../storage/autoRepo.ts";
 import { CardOrderSheet, cardOrder } from "./CardOrderSheet.tsx";
 import { getSettings, saveSettings } from "../storage/settingsRepo.ts";
 import { CodesEditor, DetailsSheet, NeedEditor } from "./MaterialExtras.tsx";
@@ -22,7 +24,7 @@ import { LEVEL_LABEL } from "./useInventory.ts";
 type Data = Awaited<ReturnType<typeof getProduct>>;
 type Bal = Awaited<ReturnType<typeof productBalances>>;
 
-export function ProductDetail({ id, onMove }: { id: string; onMove: (kind: MovementKind) => void }) {
+export function ProductDetail({ id, onMove, onAutos }: { id: string; onMove: (kind: MovementKind) => void; onAutos: () => void }) {
   const [data, setData] = useState<Data | undefined>(undefined);
   const [bal, setBal] = useState<Bal | null>(null);
   const [min, setMin] = useState<number | null>(null);
@@ -34,6 +36,10 @@ export function ProductDetail({ id, onMove }: { id: string; onMove: (kind: Movem
   const [details, setDetails] = useState(false);
   const [moving, setMoving] = useState(false);
   const [order, setOrder] = useState(() => cardOrder(undefined));
+  const [autos, setAutos] = useState<Auto[]>([]);
+  const loadAutos = () => void listAutos().then((l) => setAutos(l.filter((a) => a.items.some((i) => i.productId === id))));
+  useEffect(loadAutos, [id]); // eslint-disable-line react-hooks/exhaustive-deps
+  useRefresh(loadAutos);
   useEffect(() => { void getSettings().then((x) => setOrder(cardOrder(x.cardOrder))); }, [id]);
   const reload = () => {
     void productBalances(id).then(setBal);
@@ -121,6 +127,8 @@ export function ProductDetail({ id, onMove }: { id: string; onMove: (kind: Movem
             <button className="stop" onClick={() => onMove("scarico")} disabled={total === 0}><Icon name="esci" size={26} />Scarica</button>
             <button className="neutral" onClick={() => onMove("rettifica")}><Icon name="correggi" size={26} />Correggi<br />giacenza</button>
           </div>)}
+
+      {autos.map((a) => <button key={a.id} className="list-btn" onClick={onAutos}><Icon name="storico" size={16} /> {a.type === "scarico" ? "Scarico" : "Carico"} automatico: {a.type === "scarico" ? "−" : "+"}{a.items.find((i) => i.productId === id)?.qty} {everyText(a.everyWeeks)} · {a.paused ? "in pausa" : dayText(a.nextDate)}</button>)}
 
       {order.map((c) => <Fragment key={c}>{cards[c]}</Fragment>)}
       <button className="list-btn" onClick={() => setMoving(true)}>≡ Sposta le card</button>

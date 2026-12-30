@@ -10,6 +10,7 @@ import { StockError } from "../storage/stockRepo.ts";
 import { Icon } from "./Icons.tsx";
 import { QtyInput } from "./QtyInput.tsx";
 import { UnknownCodes } from "./UnknownCodes.tsx";
+import { ManualCode } from "./ManualCode.tsx";
 
 const errText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
@@ -26,6 +27,8 @@ export function PhotoUnload({ onDone }: { onDone: () => void }) {
   const [unknown, setUnknown] = useState<string[]>([]);
   const lastTexts = useRef<string[]>([]);
   const [busy, setBusy] = useState(false);
+  const [noRead, setNoRead] = useState(false);
+  const [typing, setTyping] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [done, setDone] = useState<{ groupId: string; undone: boolean; lines: { name: string; text: string }[] } | null>(null);
   const [tick, setTick] = useState(0);
@@ -49,19 +52,25 @@ export function PhotoUnload({ onDone }: { onDone: () => void }) {
   const key = JSON.stringify(lines);
   useEffect(() => { let live = true; void planPhoto(lines).then((p) => { if (live) setPlan(p); }); return () => { live = false; }; }, [key, tick]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  /** Codici letti da una foto o scritti a mano. */
+  const take = async (texts: string[]) => {
+    const r = await readPhoto(texts);
+    lastTexts.current = texts;
+    setReads((prev) => [...prev, r.reads]);
+    setShots((n) => n + 1); setUnknown(r.unknown);
+    // Si ricontano solo i materiali presenti in questa foto: le altre correzioni restano.
+    setFixed((f) => Object.fromEntries(Object.entries(f).filter(([id]) => !r.reads.some((x) => x.productId === id))));
+    if (!r.reads.length) setErr("Nessun materiale riconosciuto nella foto. Riprova più vicino e con più luce, oppure aggiungi a mano.");
+  };
+
   const onPhoto = async (file: File | undefined) => {
     if (!file) return;
     setBusy(true); setErr(null);
     try {
       const res = await decode(await imageFileToImageData(file), true);
       if (!res.ok) throw new Error(`Errore di lettura: ${res.error}`);
-      const texts = res.symbols.map((s) => s.text), r = await readPhoto(texts);
-      lastTexts.current = texts;
-      setReads((prev) => [...prev, r.reads]);
-      setShots((n) => n + 1); setUnknown(r.unknown);
-      // Si ricontano solo i materiali presenti in questa foto: le altre correzioni restano.
-      setFixed((f) => Object.fromEntries(Object.entries(f).filter(([id]) => !r.reads.some((x) => x.productId === id))));
-      if (!r.reads.length) setErr("Nessun materiale riconosciuto nella foto. Riprova più vicino e con più luce, oppure aggiungi a mano.");
+      setNoRead(!res.symbols.length);
+      await take(res.symbols.map((s) => s.text));
     } catch (e) { setErr(errText(e)); }
     finally { setBusy(false); }
   };
@@ -115,6 +124,8 @@ export function PhotoUnload({ onDone }: { onDone: () => void }) {
     <div className="stack k-scarico">
       {!lines.length && <p className="muted" style={{ margin: 0 }}>Appoggia i materiali con le etichette in vista e scatta una foto. Poi controlli la lista.</p>}
       {shots === 0 && photoButton("Scatta o Scegli foto", "primary big")}
+      {noRead && <button className="list-btn" onClick={() => setTyping(true)}><Icon name="matita" size={18} />Non lo legge? Inserisci manualmente</button>}
+      {typing && <ManualCode onClose={() => setTyping(false)} onCode={(code) => { setTyping(false); setNoRead(false); setErr(null); void take([code]).then(() => setErr(null), (e: unknown) => setErr(errText(e))); }} />}
       <UnknownCodes texts={unknown} onAdded={(t, id) => void onAdded(t, id)} />
       {short && <div className="banner warn"><strong>Manca del materiale: non tolgo niente.</strong><span>Correggi le righe in rosso, oppure porta la quantità a 0 per saltarle.</span></div>}
       {lines.length > 0 && <section className="card">

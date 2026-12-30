@@ -39,8 +39,8 @@ export function KitList({ type, onEdit }: { type: KitType; onEdit: (id: string |
           <span style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 2 }}><b style={{ fontWeight: 500 }}>{k.name}</b>
             <span className="muted small">{countLabel(k)}{type === "scarico" ? ` · di solito ${k.defaultCount}` : ""}</span></span><span className="muted">›</span>
         </button>))}
-      <button className="primary big" onClick={() => onEdit(null)}>{type === "carico" ? "Nuovo carico rapido" : "Nuovo scarico rapido"}</button>
-      <label className="button big">Importa da file
+      <button className="list-btn primary" onClick={() => onEdit(null)}>{type === "carico" ? "+ Carico rapido" : "+ Scarico rapido"}</button>
+      <label className="button list-btn">Importa da file
         <input type="file" accept="application/json,.json" hidden onChange={(e) => { void onFile(e.target.files?.[0]); e.target.value = ""; }} />
       </label>
     </div>

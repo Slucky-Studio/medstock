@@ -7,6 +7,7 @@ import { productBalances } from "../storage/stockRepo.ts";
 import type { ProductRow } from "../storage/db.ts";
 import { Icon } from "./Icons.tsx";
 import { UnknownCodes } from "./UnknownCodes.tsx";
+import { ManualCode } from "./ManualCode.tsx";
 
 export type ScanMode = "carico" | "scarico" | "cerca";
 
@@ -42,11 +43,9 @@ async function resolve(symbols: DecodedSymbol[]): Promise<{ found: Resolved[]; u
   return { found: [...byProduct.values()], unknown };
 }
 
-export function ScanFlow({ mode, onPhotoFile, onOpenProduct, onContinue, onPickList, onKits, onPhoto }: {
+export function ScanFlow({ mode, onOpenProduct, onContinue, onPickList, onKits, onPhoto }: {
   /** Carico o scarico: una sola foto con più materiali. */
   onPhoto?: () => void;
-  /** Solo "Scansiona": foto da leggere senza muovere nulla. */
-  onPhotoFile?: (file: File) => void;
   /** Consegne nel carico, kit pronti nello scarico. */
   onKits?: () => void;
   mode: ScanMode;
@@ -61,6 +60,7 @@ export function ScanFlow({ mode, onPhotoFile, onOpenProduct, onContinue, onPickL
   const [choices, setChoices] = useState<Resolved[] | null>(null);
   const [unknownCodes, setUnknownCodes] = useState<string[]>([]);
   const [adding, setAdding] = useState(false);
+  const [typing, setTyping] = useState(false);
   const [badge, setBadge] = useState<string | null>(null);
   const unknownGs1 = useRef<{ lot: string | null; expiry: string | null } | null>(null);
   const sessionRef = useRef<ScanSession | null>(null);
@@ -136,20 +136,17 @@ export function ScanFlow({ mode, onPhotoFile, onOpenProduct, onContinue, onPickL
 
       {onKits && !session && <button className="list-btn" onClick={onKits}><Icon name="pacco" size={18} />{mode === "carico" ? "Carichi rapidi" : "Scarichi rapidi"}</button>}
 
-      <CameraView onSymbols={(s) => void onSymbols(s)} badge={badge} paused={adding} />
+      <CameraView onSymbols={(s) => void onSymbols(s)} badge={badge} paused={adding || typing} onManual={session ? undefined : () => setTyping(true)} />
+      <p className="muted small" style={{ margin: 0, textAlign: "center" }}><Icon name="foto" size={14} /> Tocca l'icona della fotocamera nel riquadro per scattare o scegliere una foto.</p>
+      {typing && <ManualCode onClose={() => setTyping(false)} onCode={(text) => { setTyping(false); void onSymbols([{ format: "", text, symbologyIdentifier: "", bytesHex: "" }]); }} />}
 
       <UnknownCodes texts={unknownCodes} onOpenChange={setAdding} onAdded={(_t, id) => onOpenProduct(id)} />
 
       {onPhoto && !session && <button className="list-btn" onClick={onPhoto}><Icon name="foto" size={18} /> {mode === "carico" ? "Carica" : "Scarica"} da una foto</button>}
 
-      {onPhotoFile && <label className="button list-btn">
-        <Icon name="galleria" size={18} />Scatta o Scegli foto
-        <input type="file" accept="image/*" hidden onChange={(e) => { const file = e.target.files?.[0]; e.target.value = ""; if (file) onPhotoFile(file); }} />
-      </label>}
-
       {choices && (
         <section className="card">
-          <h2>Questo codice corrisponde a più prodotti</h2>
+          <h2>Materiali trovati</h2>
           <div className="stack">{choices.map((c) => <button key={c.product.id} onClick={() => onOpenProduct(c.product.id)}>{c.product.name}</button>)}</div>
         </section>
       )}
@@ -178,9 +175,13 @@ export function ScanFlow({ mode, onPhotoFile, onOpenProduct, onContinue, onPickL
         </section>
       )}
 
-      {mode !== "cerca"
-        ? <button className="list-btn" onClick={() => onPickList(session ? null : unknownGs1.current)}><Icon name="cerca" size={18} />{session ? "Non è questo? Scegli dalla lista" : "Senza codice? Scegli dalla lista"}</button>
-        : <button className="list-btn" onClick={() => onPickList(null)}><Icon name="cerca" size={18} />Non lo trova? Cerca per nome</button>}
+      <div className="stack" style={{ gap: 8 }}>
+        {!session && <span className="muted small">{mode === "cerca" ? "Non lo trova?" : "Senza codice o non lo legge?"}</span>}
+        {mode !== "cerca"
+          ? <button className="list-btn" onClick={() => onPickList(session ? null : unknownGs1.current)}><Icon name="cerca" size={18} />{session ? "Non è questo? Scegli dalla lista" : "Scegli dalla lista"}</button>
+          : <button className="list-btn" onClick={() => onPickList(null)}><Icon name="cerca" size={18} />Cerca per nome</button>}
+        {!session && <button className="list-btn" onClick={() => setTyping(true)}><Icon name="matita" size={18} />Inserisci manualmente</button>}
+      </div>
     </div>
   );
 }
