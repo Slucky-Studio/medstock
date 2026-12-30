@@ -502,11 +502,11 @@ label.button.primary, label.button.list-btn { display: flex; align-items: center
 .shelf .slot > .lv-calo { color: var(--yellow-ink); }
 
 .set-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-.home-actions button.home-mv { position: relative; min-height: 0; padding: 12px; border-radius: 28px; flex-direction: column; justify-content: center; gap: 8px; }
+.home-actions button.home-mv { position: relative; min-height: 0; padding: 12px; border-radius: 28px; flex-direction: column; justify-content: center; gap: 6px; }
 .home-actions .lbl { font-size: 22px; font-weight: 700; }
-.home-mv .sign { position: absolute; top: 20px; right: 20px; width: 40px; height: 40px; border-radius: 20px; display: flex; align-items: center; justify-content: center; background: #0E0F11; }
-.home-actions button.home-mv.in { background: var(--green); color: var(--green-ink); } .home-mv.in .sign { color: var(--green); }
-.home-actions button.home-mv.out { background: var(--red); color: var(--red-ink); } .home-mv.out .sign { color: var(--red); }
+.home-actions button.home-mv.in { background: var(--green); color: var(--green-ink); } .home-mv.in .ic { background: var(--green-ink); color: var(--green); }
+.home-actions button.home-mv.out { background: var(--red); color: var(--red-ink); } .home-mv.out .ic { background: var(--red-ink); color: var(--red); }
+.home-mv .ic { flex: none; width: 46px; height: 46px; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
 
 /* Stile "Trasparente" (Impostazioni → Aspetto): vale per tutta l'app.
    Niente backdrop-filter: con tante card rallenterebbe l'iPhone. Il velo del colore di fondo lascia appena intravedere i disegni.
