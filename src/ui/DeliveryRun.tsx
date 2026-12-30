@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { scrollToTop } from "./scroll.ts";
 import { singularUnit, unitCount } from "../domain/index.ts";
 import { listKits, loadDelivery, undoKit, type DeliveryLine } from "../storage/kitRepo.ts";
 import { listProducts } from "../storage/catalogRepo.ts";
@@ -70,7 +71,7 @@ export function DeliveryRun({ id, onManage, onDone }: { id: string; onManage: ()
     try {
       const groupId = await loadDelivery(kit.name, used);
       setDone({ groupId, label: kit.name, undone: false, lines: used.map((l) => { const p = byId.get(l.productId); return { name: p?.name ?? l.productId, text: `+${unitCount(l.qty, p?.unitLabel ?? "")}` }; }) });
-      window.scrollTo(0, 0);
+      scrollToTop();
     } catch (e) { setErr(e instanceof StockError ? e.message : String(e)); }
     finally { setBusy(false); }
   };

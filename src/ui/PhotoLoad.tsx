@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { scrollToTop } from "./scroll.ts";
 import { countPhotos, singularUnit, unitCount, type PhotoRead } from "../domain/index.ts";
 import { imageFileToImageData } from "../scanner/camera.ts";
 import { decode, warmUpDecoder } from "../scanner/decoder.ts";
@@ -118,7 +119,7 @@ export function PhotoLoad({ onDone }: { onDone: () => void }) {
     setBusy(true); setErr(null);
     void loadDelivery("Carico da foto", used, "scansione").then((groupId) => {
       setDone({ groupId, undone: false, lines: used.map((l) => ({ key: l.key, name: nameOf(l.productId), text: `+${unitCount(l.qty, byId.get(l.productId)?.unitLabel ?? "")}` })) });
-      window.scrollTo(0, 0);
+      scrollToTop();
     }, (e: unknown) => setErr(errText(e))).finally(() => setBusy(false));
   };
 

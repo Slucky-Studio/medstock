@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, useEffect } from "react";
+import { useRef, useState, useEffect } from "react";
 import { requestRefresh } from "./useRefresh.ts";
 import { useEdgeSwipe } from "./useEdgeSwipe.ts";
 import { usePwa } from "./usePwa.ts";
@@ -46,13 +46,11 @@ interface Layer { s: Screen; uid: number }
 let nextUid = 1;
 
 export function App() {
-  // Pila di schermate: quelle sotto restano montate (nascoste), così tornando indietro compaiono subito.
+  // Pila di schermate: quelle sotto restano disegnate (coperte), così tornando indietro sono già lì.
   const [stack, setStack] = useState<Layer[]>([{ s: { name: "home" }, uid: 0 }]);
   const depth = stack.length - 1;
   const pwa = usePwa();
-  const scrollAt = useRef<number[]>([]);
   const uiAt = useRef<Record<number, unknown>>({});
-  const restoreTo = useRef<number | null>(null);
   const layerRefs = useRef(new Map<number, HTMLDivElement>());
 
   // Gli automatismi dovuti si registrano all'apertura e quando l'app torna in primo piano.
@@ -64,47 +62,28 @@ export function App() {
   }, []);
 
   const go = (s: Screen) => {
-    scrollAt.current[depth] = window.scrollY;
     const nextDepth = s.name === "home" ? 0 : depth + 1;
     for (const k of Object.keys(uiAt.current)) if (Number(k) >= nextDepth) delete uiAt.current[Number(k)];
     setStack((st) => (s.name === "home" ? [{ s, uid: nextUid++ }] : [...st, { s, uid: nextUid++ }]));
-    restoreTo.current = 0;
   };
   const back = () => {
     if (stack.length <= 1) return;
     delete uiAt.current[depth];
-    restoreTo.current = scrollAt.current[depth - 1] ?? 0;
     setStack((st) => (st.length > 1 ? st.slice(0, -1) : st));
     requestRefresh();
   };
-  const replace = (s: Screen) => { delete uiAt.current[depth]; setStack((st) => [...st.slice(0, -1), { s, uid: nextUid++ }]); restoreTo.current = 0; };
+  const replace = (s: Screen) => { delete uiAt.current[depth]; setStack((st) => [...st.slice(0, -1), { s, uid: nextUid++ }]); };
 
-  // Prima che lo schermo venga disegnato: rimette a posto i livelli e lo scorrimento.
-  useLayoutEffect(() => {
-    for (const el of layerRefs.current.values()) resetLayer(el);
-    const y = restoreTo.current;
-    if (y === null) return;
-    restoreTo.current = null;
-    window.scrollTo(0, y);
-    if (y === 0) return;
-    // Su iPhone lo scorrimento "per inerzia" può continuare dopo il gesto: per circa mezzo secondo si rimette la posizione.
-    let frames = 0, raf = 0, stop = false;
-    const cancel = () => { stop = true; };
-    window.addEventListener("touchstart", cancel, { once: true, passive: true });
-    window.addEventListener("wheel", cancel, { once: true, passive: true });
-    const tick = () => {
-      if (stop) return;
-      frames++;
-      if (Math.abs(window.scrollY - y) > 1) window.scrollTo(0, y);
-      if (frames < 36 || (Math.abs(window.scrollY - y) > 1 && frames < 120)) raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => { stop = true; cancelAnimationFrame(raf); window.removeEventListener("touchstart", cancel); window.removeEventListener("wheel", cancel); };
-  }, [stack]);
+  // Su iPhone, chiusa la tastiera, la pagina può restare spostata in su: si rimette al suo posto.
+  useEffect(() => {
+    const fix = () => window.setTimeout(() => { if (!document.activeElement?.matches("input, textarea, select")) window.scrollTo(0, 0); }, 50);
+    window.addEventListener("focusout", fix);
+    return () => window.removeEventListener("focusout", fix);
+  }, []);
 
   const top = () => layerRefs.current.get(stack[depth]!.uid) ?? null;
   const under = () => (depth > 0 ? layerRefs.current.get(stack[depth - 1]!.uid) ?? null : null);
-  useEdgeSwipe(top, under, () => scrollAt.current[depth - 1] ?? 0, stack.length > 1, back);
+  useEdgeSwipe(top, under, stack.length > 1, back);
 
   const render = (screen: Screen, i: number) => {
     const uiFor = <T,>() => ({ initial: uiAt.current[i] as T | undefined, onUi: (v: T) => { uiAt.current[i] = v; } });
@@ -168,20 +147,16 @@ export function App() {
 
   return (
     <>
-      <Background />
       {stack.map((l, i) => (
-        <div key={l.uid} className="app layer" hidden={i !== depth} aria-hidden={i !== depth}
-          ref={(el) => { if (el) layerRefs.current.set(l.uid, el); else layerRefs.current.delete(l.uid); }}>
-          {/* Le schermate con la fotocamera o un modulo aperto non restano accese sotto le altre. */}
-          {(i === depth || !["scan", "scanflow", "move"].includes(l.s.name)) && render(l.s, i)}
+        <div key={l.uid} className="layer" data-top={i === depth ? "" : undefined} aria-hidden={i !== depth}
+          ref={(el) => { if (!el) { layerRefs.current.delete(l.uid); return; } layerRefs.current.set(l.uid, el); el.inert = i !== depth; }}>
+          <Background />
+          <div className="app">
+            {/* Le schermate con la fotocamera o un modulo aperto non restano accese sotto le altre. */}
+            {(i === depth || !["scan", "scanflow", "move"].includes(l.s.name)) && render(l.s, i)}
+          </div>
         </div>
       ))}
     </>
   );
-}
-
-/** Toglie gli stili messi durante il gesto. */
-export function resetLayer(el: HTMLElement) {
-  delete el.dataset.peek;
-  for (const k of ["position", "top", "left", "right", "transform", "transition", "zIndex", "pointerEvents", "display", "background", "boxShadow", "minHeight", "opacity"] as const) el.style[k] = "";
 }

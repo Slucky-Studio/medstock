@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { scrollToTop } from "./scroll.ts";
 import { kitLineQty, maxKits, unitCount, type KitLinePlan } from "../domain/index.ts";
 import { listKits, planKit, undoKit, unloadKit } from "../storage/kitRepo.ts";
 import { listProducts } from "../storage/catalogRepo.ts";
@@ -80,7 +81,7 @@ export function KitRun({ id, onManage, onDone, onOpenProduct }: { id: string; on
     try {
       const groupId = await unloadKit(label, lines);
       setDone({ groupId, label, undone: false, lines: lines.map((l) => { const p = products.get(l.productId); return { name: p?.name ?? l.productId, text: unitCount(l.qty, p?.unitLabel ?? "") }; }) });
-      window.scrollTo(0, 0);
+      scrollToTop();
     } catch (e) { setErr(e instanceof StockError ? e.message : String(e)); setTick((t) => t + 1); }
     finally { setBusy(false); }
   };

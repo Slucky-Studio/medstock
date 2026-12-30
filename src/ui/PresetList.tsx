@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type PointerEvent as RPointerEvent } from "react";
+import { scrollerOf } from "./scroll.ts";
 import { flushSync } from "react-dom";
 import { PRESET_MAX, moveItem, type Preset } from "../domain/index.ts";
 import { deletePreset, listPresets, reorderPresets, restorePresets, savePreset } from "../storage/presetRepo.ts";
@@ -43,10 +44,10 @@ export function PresetList({ onPick }: { onPick: (text: string) => void }) {
     const frame = () => {
       const s = g.current; if (!s.dragging || !s.el) return;
       const by = s.clientY < 90 ? -6 : s.clientY > window.innerHeight - 90 ? 6 : 0;
-      if (by) window.scrollBy(0, by);
+      const sc = scrollerOf(box.current!); if (by) sc.scrollBy(0, by);
       const h = s.heights[s.from]!, top = s.tops[s.from]!, last = s.rows.length - 1, first = s.tops[0]!;
       const max = s.tops[last]! + s.heights[last]! - h;
-      const dy = Math.max(first - top - 12, Math.min(max - top + 12, s.clientY - s.y + window.scrollY - s.scroll));
+      const dy = Math.max(first - top - 12, Math.min(max - top + 12, s.clientY - s.y + sc.scrollTop - s.scroll));
       s.el.style.transform = `translate3d(0, ${dy}px, 0) scale(1.02)`;
       const middle = top + dy + h / 2;
       let to = s.from;
@@ -87,7 +88,7 @@ export function PresetList({ onPick }: { onPick: (text: string) => void }) {
       const rows = [...box.current.querySelectorAll<HTMLElement>("[data-preset]")], from = rows.findIndex((r) => r.dataset.preset === id);
       if (from < 0 || s.el) return;
       const base = box.current.getBoundingClientRect().top;
-      Object.assign(s, { dragging: true, el: rows[from], rows, from, to: from, scroll: window.scrollY,
+      Object.assign(s, { dragging: true, el: rows[from], rows, from, to: from, scroll: scrollerOf(box.current).scrollTop,
         tops: rows.map((r) => r.getBoundingClientRect().top - base), heights: rows.map((r) => r.getBoundingClientRect().height) });
       rows[from]!.querySelectorAll(".pressed").forEach((x) => x.classList.remove("pressed"));
       rows[from]!.classList.add("dragging"); box.current.classList.add("reordering");

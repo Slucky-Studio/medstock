@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { scrollToTop } from "./scroll.ts";
 import { companionsFor, countPhotos, unitCount, type KitItem, type KitLinePlan, type PhotoRead } from "../domain/index.ts";
 import { imageFileToImageData } from "../scanner/camera.ts";
 import { decode, warmUpDecoder } from "../scanner/decoder.ts";
@@ -116,7 +117,7 @@ export function PhotoUnload({ onDone }: { onDone: () => void }) {
     setBusy(true); setErr(null);
     void unloadPhoto(lines).then((groupId) => {
       setDone({ groupId, undone: false, lines: lines.filter((l) => l.qty > 0).map((l) => ({ name: nameOf(l.productId)?.name ?? l.productId, text: unitCount(l.qty, nameOf(l.productId)?.unitLabel ?? "") })) });
-      window.scrollTo(0, 0);
+      scrollToTop();
     }, (e: unknown) => { setErr(e instanceof StockError ? e.message : errText(e)); setTick((t) => t + 1); }).finally(() => setBusy(false));
   };
 
