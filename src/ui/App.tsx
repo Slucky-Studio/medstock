@@ -133,9 +133,9 @@ export function App() {
         {screen.name === "photo" && <PhotoUnload onDone={() => go({ name: "home" })} />}
         {screen.name === "movehub" && <div className="stack">
           {([["kits", "rapidi"], ["autos", "automatici"]] as const).map(([name, kind]) => (
-            <button key={name} className="card kit-card" onClick={() => go({ name, type: screen.type })}>
+            <button key={name} className="card kit-card hub" onClick={() => go({ name, type: screen.type })}>
               <span className={`kit-ic ${screen.type === "carico" ? "in" : "out"}`}><Icon name={name === "kits" ? "rapido" : "automatico"} size={28} /></span>
-              <span className="kit-card-t"><b>{screen.type === "carico" ? "Carichi" : "Scarichi"} {kind}</b></span><span className="muted">›</span>
+              <span className="kit-card-t"><b>{screen.type === "carico" ? "Carichi" : "Scarichi"} {kind}</b></span>
             </button>
           ))}
         </div>}
