@@ -279,17 +279,11 @@ input.text, select.text { width: 100%; min-height: 52px; border: 0; border-radiu
 input[type="date"].text { -webkit-appearance: none; appearance: none; display: flex; align-items: center; line-height: 52px; text-align: left; }
 input[type="date"].text::-webkit-date-and-time-value { text-align: left; margin: 0; }
 
-/* Esempio nel campo scadenza vuoto (il campo data non ha un "placeholder" vero) */
-.date-wrap { position: relative; display: block; }
-.date-ph { position: absolute; left: 16px; top: 0; bottom: 0; display: flex; align-items: center; color: var(--muted); font-size: 16px; pointer-events: none; }
-.date-wrap input.empty:not(:focus) { color: transparent; }
-.date-wrap input:focus + .date-ph { display: none; }
 
 .pack-chip { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; background: rgba(6, 32, 51, .12); border-radius: 999px; padding: 5px 12px; font-size: 14px; }
 
 /* Stesso grigio per tutti gli esempi nei campi (lotto, scadenza, nota, ricerca) */
 input::placeholder, textarea::placeholder { color: var(--muted); opacity: .6; }
-.date-ph { color: var(--muted); opacity: .6; }
 
 /* Riquadro della scheda prodotto colorato come la sua mattonella: rosso da ordinare, giallo in calo */
 .hero.h-riordinare { background: var(--red); color: var(--red-ink); }
@@ -307,8 +301,6 @@ input::placeholder, textarea::placeholder { color: var(--muted); opacity: .6; }
 .lot-sugg { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; }
 .lot-sugg-list { display: flex; flex-wrap: wrap; gap: 8px; }
 
-input[type="month"].text { -webkit-appearance: none; appearance: none; display: flex; align-items: center; line-height: 52px; text-align: left; }
-input[type="month"].text::-webkit-date-and-time-value { text-align: left; margin: 0; }
 .lot-sugg .chip:not(.on), .card .chip:not(.on) { background: var(--card-2); }
 
 /* Pillole della Home toccabili */
@@ -444,14 +436,20 @@ button.pressed, .button.pressed, select.pressed { scale: .95; filter: brightness
 .chips { position: relative; }
 .chips > .chip-add { width: 38px; min-width: 38px; padding: 0; font-size: 22px; line-height: 1; justify-content: center; }
 
+/* Scadenza: due liste (mese in numero e anno) dentro un unico campo */
+.duo > * { min-width: 0; }
+.exp-pick { position: relative; display: flex; align-items: center; height: 52px; min-width: 0; border-radius: 18px; background: var(--card-2); padding: 0 46px 0 6px; }
+.exp-pick select { -webkit-appearance: none; appearance: none; border: 0; background: transparent; color: var(--text); font: inherit; font-size: 16px; height: 52px; padding: 0 6px; min-width: 0; text-align: center; text-align-last: center; border-radius: 12px; }
+.exp-pick select.empty { color: var(--muted); }
+.exp-pick select.missing { color: var(--red); font-weight: 700; }
+:root[data-theme="light"] .exp-pick select.missing { color: var(--red-text); }
+.exp-sep { color: var(--muted); font-size: 16px; }
+
 /* ✕ per togliere la scadenza */
 .date-clear { position: absolute; right: 6px; top: 50%; translate: 0 -50%; width: 38px; height: 38px; min-height: 38px; padding: 0; border: 0; border-radius: 19px; background: var(--card); color: var(--text); font-size: 15px; display: inline-flex; align-items: center; justify-content: center; }
 .card .date-clear { background: var(--card) !important; }
 /* Numero scrivibile nella scorta minima */
 .big-stepper .val input.kit-in { width: 100%; max-width: 160px; height: 62px; font-size: 48px; font-weight: 700; text-align: center; }
-.duo > *, .date-wrap, .date-wrap input { min-width: 0; }
-.date-wrap input[type="month"]::-webkit-calendar-picker-indicator { opacity: 0; width: 0; margin: 0; padding: 0; }
-.date-wrap input[type="month"]:not(.empty) { padding-right: 46px; }
 .icon-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
 .icon-grid button { min-height: 50px; padding: 0; border-radius: 16px; background: var(--card-2); display: flex; align-items: center; justify-content: center; }
 .icon-grid button.on { background: var(--azure); color: var(--azure-ink); }
